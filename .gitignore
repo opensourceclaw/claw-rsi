@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.egg-info/
+.env/
+.venv/
+venv/
+
+# Coverage
+htmlcov/
+.coverage
+.coverage.*
+
+# TypeScript / Node
+node_modules/
+dist_ts/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+logs/
+
+# OpenClaw memory
+.claw-mem/
