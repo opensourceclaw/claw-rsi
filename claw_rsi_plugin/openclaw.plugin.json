@@ -1,0 +1,30 @@
+{
+  "id": "claw-rsi",
+  "name": "ClawRSI Recursive Self-Improvement",
+  "description": "Recursive Self-Improvement loop that observes, analyzes, proposes, and verifies improvements to the agent system",
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "dryRun": {
+        "type": "boolean",
+        "description": "If true, proposals are computed but never applied (default: false)"
+      },
+      "autoApply": {
+        "type": "boolean",
+        "description": "If true, verified proposals are applied automatically (default: false)"
+      },
+      "maxProposals": {
+        "type": "integer",
+        "description": "Maximum proposals per cycle (default: 3)"
+      }
+    }
+  },
+  "activation": {
+    "onStartup": false
+  },
+  "contracts": {
+    "tools": [
+      "rsi_run_cycle"
+    ]
+  }
+}

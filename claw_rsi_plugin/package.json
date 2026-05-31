@@ -1,0 +1,27 @@
+{
+  "name": "@opensourceclaw/openclaw-claw-rsi",
+  "version": "0.1.0",
+  "description": "Claw RSI Plugin — Recursive Self-Improvement loop for OpenClaw agents",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "openclaw": ">=2026.3.28"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0"
+  },
+  "keywords": [
+    "openclaw",
+    "plugin",
+    "rsi",
+    "self-improvement",
+    "claw-rsi"
+  ],
+  "author": "Peter Cheng",
+  "license": "Apache-2.0"
+}
