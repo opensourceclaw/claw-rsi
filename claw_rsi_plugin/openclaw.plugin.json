@@ -2,7 +2,7 @@
   "id": "claw-rsi",
   "format": "openclaw",
   "name": "ClawRSI Recursive Self-Improvement",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "Recursive Self-Improvement loop that observes, analyzes, proposes, and verifies improvements to the agent system. v1.0 integrates real claw-mem health metrics.",
   "configSchema": {
     "type": "object",

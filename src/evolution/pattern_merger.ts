@@ -1,0 +1,210 @@
+import { MinedPattern } from "./types";
+
+// ---------------------------------------------------------------------------
+// PatternMerger — Merge, deduplicate, and generalize mined patterns from
+// multiple mining sessions using Jaccard similarity.
+// ---------------------------------------------------------------------------
+
+export interface PatternMergerConfig {
+  jaccardThreshold?: number;
+  minConfidence?: number;
+}
+
+const DEFAULT_JACCARD_THRESHOLD = 0.7;
+const DEFAULT_MIN_CONFIDENCE = 0.3;
+
+function makeId(): string {
+  return Math.random().toString(16).slice(2, 14);
+}
+
+export class PatternMerger {
+  private jaccardThreshold: number;
+  private minConfidence: number;
+
+  constructor(config?: PatternMergerConfig) {
+    this.jaccardThreshold = config?.jaccardThreshold ?? DEFAULT_JACCARD_THRESHOLD;
+    this.minConfidence = config?.minConfidence ?? DEFAULT_MIN_CONFIDENCE;
+  }
+
+  // -----------------------------------------------------------------------
+  // Jaccard similarity
+  // -----------------------------------------------------------------------
+
+  /**
+   * Compute Jaccard similarity between two strings by tokenizing into words,
+   * lowercasing, filtering out short tokens (length <= 2), then computing
+   * |intersection| / |union|. Returns a value in [0, 1].
+   */
+  jaccardSimilarity(a: string, b: string): number {
+    const tokenize = (s: string): Set<string> => {
+      const tokens = s
+        .toLowerCase()
+        .split(/[^a-zA-Z0-9_]+/)
+        .filter((t) => t.length > 2);
+      return new Set(tokens);
+    };
+
+    const setA = tokenize(a);
+    const setB = tokenize(b);
+
+    if (setA.size === 0 && setB.size === 0) return 1;
+    if (setA.size === 0 || setB.size === 0) return 0;
+
+    // Intersection
+    let intersection = 0;
+    for (const token of setA) {
+      if (setB.has(token)) intersection++;
+    }
+
+    const union = setA.size + setB.size - intersection;
+    return union === 0 ? 0 : intersection / union;
+  }
+
+  // -----------------------------------------------------------------------
+  // Merge
+  // -----------------------------------------------------------------------
+
+  /**
+   * Merge an incoming batch of patterns into an existing library.
+   *
+   * For each incoming pattern, find the best matching existing pattern by
+   * Jaccard similarity. If similarity >= threshold:
+   *   - Combine frequencies (existing.freq + incoming.freq)
+   *   - Keep the max confidence
+   *   - Update lastSeen to the later timestamp
+   *   - Skip if the merged result falls below minConfidence or freq < 1
+   * Otherwise:
+   *   - Add the incoming pattern as a new entry with a fresh ID.
+   */
+  merge(existing: MinedPattern[], incoming: MinedPattern[]): MinedPattern[] {
+    const merged = [...existing.map((p) => ({ ...p }))]; // shallow clone
+    const usedIndices = new Set<number>();
+
+    for (const inc of incoming) {
+      let bestIdx = -1;
+      let bestSimilarity = 0;
+
+      for (let i = 0; i < merged.length; i++) {
+        // Only consider each existing pattern once per call for merging
+        if (usedIndices.has(i)) continue;
+        const sim = this.jaccardSimilarity(inc.content, merged[i].content);
+        if (sim > bestSimilarity) {
+          bestSimilarity = sim;
+          bestIdx = i;
+        }
+      }
+
+      if (bestIdx >= 0 && bestSimilarity >= this.jaccardThreshold) {
+        // Merge into the existing pattern
+        const existingPattern = merged[bestIdx];
+        existingPattern.frequency += inc.frequency;
+        existingPattern.confidence = Math.max(existingPattern.confidence, inc.confidence);
+        existingPattern.lastSeen = Math.max(existingPattern.lastSeen, inc.lastSeen);
+
+        // Skip if below thresholds
+        if (
+          existingPattern.confidence < this.minConfidence ||
+          existingPattern.frequency < 1
+        ) {
+          // Remove the weak merged pattern
+          merged.splice(bestIdx, 1);
+        } else {
+          usedIndices.add(bestIdx);
+        }
+      } else {
+        // No good match — add as a new pattern with fresh ID
+        merged.push({
+          ...inc,
+          id: makeId(),
+        });
+      }
+    }
+
+    return merged;
+  }
+
+  // -----------------------------------------------------------------------
+  // Generalize
+  // -----------------------------------------------------------------------
+
+  /**
+   * Given an array of similar patterns (same type, Jaccard > 0.5 but
+   * below threshold), attempt to create a single generalized pattern by
+   * replacing specific values (URLs, numbers, identifiers) with generic
+   * placeholders.
+   *
+   * Returns the generalized pattern, or null if generalization is not
+   * possible (e.g. fewer than 2 patterns, not of the same type, or no
+   * variable segments detected).
+   */
+  generalize(similar: MinedPattern[]): MinedPattern | null {
+    if (similar.length < 2) return null;
+
+    const type = similar[0].type;
+    // All must share the same type
+    if (!similar.every((p) => p.type === type)) return null;
+
+    const contents = similar.map((p) => p.content);
+
+    // Tokenize each content string into words
+    const tokenized: string[][] = contents.map((c) =>
+      c.split(/(\s+)/).filter((t) => t.trim().length > 0),
+    );
+
+    // Find the minimum token count across all content strings
+    const minLen = Math.min(...tokenized.map((t) => t.length));
+    if (minLen === 0) return null;
+
+    // For each token position, check whether tokens differ
+    const generalizedTokens: string[] = [];
+    let hasVariableSegment = false;
+
+    for (let pos = 0; pos < minLen; pos++) {
+      const tokensAtPos = new Set(tokenized.map((t) => t[pos]));
+
+      if (tokensAtPos.size === 1) {
+        // All the same — keep as-is
+        generalizedTokens.push(tokenized[0][pos]);
+      } else {
+        // Tokens differ — try to classify the specific value
+        const sample = tokenized[0][pos];
+        if (/^https?:\/\/[^\s]+$/.test(sample)) {
+          generalizedTokens.push("<url>");
+        } else if (/^\d+([.,]\d+)?$/.test(sample)) {
+          generalizedTokens.push("<number>");
+        } else if (/^[A-Z][a-z]+|[A-Z]+$/.test(sample) && sample.length > 2) {
+          generalizedTokens.push("<name>");
+        } else if (/^["'].*["']$/.test(sample) || /^`.*`$/.test(sample)) {
+          generalizedTokens.push("<string>");
+        } else if (/^[a-z_]\w*$/.test(sample)) {
+          generalizedTokens.push("<param>");
+        } else {
+          // Keep as-is if we cannot classify
+          generalizedTokens.push(tokenized[0][pos]);
+        }
+        hasVariableSegment = true;
+      }
+    }
+
+    if (!hasVariableSegment) return null;
+
+    const generalizedContent = generalizedTokens.join("");
+
+    // Compute combined frequency and best confidence
+    const totalFrequency = similar.reduce((sum, p) => sum + p.frequency, 0);
+    const maxConfidence = Math.max(...similar.map((p) => p.confidence));
+    const earliestSeen = Math.min(...similar.map((p) => p.firstSeen));
+    const latestSeen = Math.max(...similar.map((p) => p.lastSeen));
+
+    return {
+      id: makeId(),
+      type,
+      content: generalizedContent,
+      source: similar[0].source, // keep source from first (more established)
+      frequency: totalFrequency,
+      confidence: maxConfidence,
+      firstSeen: earliestSeen,
+      lastSeen: latestSeen,
+    };
+  }
+}

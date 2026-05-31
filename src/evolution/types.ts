@@ -82,3 +82,52 @@ export interface EvolveReport {
   rollbacks: RollbackState[];
   auditLog: AuditEntry[];
 }
+
+// ---------------------------------------------------------------------------
+// v3.0 — Pattern Evolution types
+// ---------------------------------------------------------------------------
+
+export type MinedPatternType =
+  | "api_usage"
+  | "architecture"
+  | "code_style"
+  | "error_recovery"
+  | "config_pattern";
+
+export interface MinedPattern {
+  id: string;
+  type: MinedPatternType;
+  content: string;
+  source: string;
+  frequency: number;
+  confidence: number;
+  firstSeen: number;
+  lastSeen: number;
+}
+
+export interface ExecutionTrajectory {
+  id: string;
+  project: string;
+  session: string;
+  stdout: string[];
+  files: Record<string, string>;
+  errors: Array<{ error: string; context: string }>;
+  config: Record<string, unknown>;
+  timestamp: number;
+}
+
+export interface ProjectResult {
+  project: string;
+  patternId: string;
+  success: boolean;
+  appliedAt: number;
+  metrics?: Record<string, number>;
+}
+
+export interface PatternLibraryConfig {
+  jaccardThreshold?: number;
+  minFrequency?: number;
+  minConfidence?: number;
+  minProjects?: number;
+  maxPatterns?: number;
+}
