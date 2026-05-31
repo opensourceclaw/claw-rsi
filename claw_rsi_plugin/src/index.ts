@@ -14,6 +14,10 @@ import {
   ImprovementScorer,
   FailureAggregator,
   NeoclawBridge,
+  ProposalGenerator,
+  ProposalValidator,
+  AutoRollback,
+  AuditLineage,
 } from "../../src";
 import type { RSIConfig } from "../../src/rsi_loop";
 
@@ -50,8 +54,8 @@ const plugin = {
   id: "claw-rsi",
   name: "ClawRSI Recursive Self-Improvement",
   description:
-    "Recursive Self-Improvement loop that observes, analyzes, proposes, and verifies improvements to the agent system. v1.0 integrates mem + cog + rl health metrics.",
-  version: "1.1.0",
+    "Recursive Self-Improvement loop with v2.0 auto-fix engine — observes, analyzes, proposes, verifies, and evolves improvements to the agent system.",
+  version: "2.0.0",
 
   register(api: any) {
     const config: RSIConfig = api.pluginConfig || {};
@@ -86,7 +90,7 @@ const plugin = {
       (_toolCtx: any) => ({
         name: "rsi_run_cycle",
         description:
-          "Run one complete RSI cycle: observe cross-module health metrics (mem/cog/rl), analyze for issues, generate improvement proposals, and verify them against safety gates",
+          "Run one complete RSI cycle: observe cross-module health metrics (mem/cog/rl), analyze for issues, generate improvement proposals, verify against safety gates, and run the v2.0 auto-fix engine to evolve and validate proposals",
         parameters: {
           type: "object",
           properties: {
@@ -103,7 +107,18 @@ const plugin = {
           };
 
           const observer = createCrossModuleObserver();
-          const loop = new RSILoop({ config: loopConfig, observer });
+          const evoGenerator = new ProposalGenerator();
+          const evoValidator = new ProposalValidator();
+          const evoRollback = new AutoRollback();
+          const evoAudit = new AuditLineage();
+          const loop = new RSILoop({
+            config: loopConfig,
+            observer,
+            proposalGenerator: evoGenerator,
+            proposalValidator: evoValidator,
+            autoRollback: evoRollback,
+            auditLineage: evoAudit,
+          });
           const result = loop.runCycle();
 
           // Compute improvement scores from snapshot (v1.0)
@@ -169,6 +184,28 @@ const plugin = {
                 }
               : null,
             improvementScores,
+
+            // v2.0 — evolution summary
+            evolution: result.evolve
+              ? {
+                  proposalCount: result.evolve.proposals.length,
+                  validatedCount: result.evolve.validated.length,
+                  rejectedCount: result.evolve.rejected.length,
+                  rollbackCount: result.evolve.rollbacks.filter((r) => r.regressed).length,
+                  proposals: result.evolve.proposals.map((p) => ({
+                    id: p.id,
+                    title: p.title,
+                    targetModule: p.targetModule,
+                    action: p.action,
+                    risk: p.risk,
+                  })),
+                  audit: result.evolve.auditLog.map((e) => ({
+                    proposalId: e.proposalId,
+                    finalStatus: e.finalStatus,
+                  })),
+                }
+              : null,
+
             neoclawSignals,
           };
         },

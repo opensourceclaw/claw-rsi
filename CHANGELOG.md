@@ -4,6 +4,27 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [2.0.0] - 2026-05-31
+
+### Added
+
+- **Auto-Fix Engine** (`evolution/`): 4 new modules for self-improvement:
+  - `ProposalGenerator`: Generate improvement proposals from health scores with configurable maxN, improvementFactor, minPotential
+  - `ProposalValidator`: Three-gate validation (Safety, Plausibility, Governance/claw-gov L1-L6)
+  - `AutoRollback`: Baseline snapshot tracking + regression detection (5% threshold)
+  - `AuditLineage`: Full proposal lifecycle tracking (generate→validate→apply→rollback)
+- **Neoclaw Bridge** (`cortex/neoclaw_bridge.ts`): Typed Failure Signal integration with neoclaw v5.2.0 FailureClassifier
+- **Evolution stage**: RSILoop now has an "evolve" stage after the classic O-A-M-V cycle
+- **EvoProposal types**: First-class proposal types with targetModule, action, risk, rationale
+
+### Tests
+
+- 83 vitest tests across 5 test files (26 new for evolution, 4 for neoclaw bridge)
+
+### Dependencies
+
+- Added `neoclaw` as optional peer dependency (graceful fallback)
+
 ## [1.0.0] - 2026-05-31
 
 ### Added

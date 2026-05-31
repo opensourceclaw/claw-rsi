@@ -17,6 +17,10 @@ htmlcov/
 node_modules/
 dist_ts/
 
+# Stale compiled output (should never appear in src/)
+src/**/*.js
+src/**/*.d.ts
+
 # OS
 .DS_Store
 Thumbs.db
