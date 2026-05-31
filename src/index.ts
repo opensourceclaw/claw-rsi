@@ -60,3 +60,16 @@ export type {
   AuditEntry,
   EvolveReport,
 } from "./evolution/types";
+
+// v3.0 — Pattern Evolution
+export { PatternMiner } from "./evolution/pattern_miner";
+export { PatternMerger } from "./evolution/pattern_merger";
+export { CrossProjectValidator } from "./evolution/pattern_cross_validator";
+export { PatternLibrary } from "./evolution/pattern_library";
+export type {
+  MinedPattern,
+  MinedPatternType,
+  ExecutionTrajectory,
+  ProjectResult,
+  PatternLibraryConfig,
+} from "./evolution/types";
