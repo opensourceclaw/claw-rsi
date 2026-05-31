@@ -40,3 +40,23 @@ export type { ModuleMetrics, ModuleScore, ImprovementReport, TrendDirection } fr
 // v1.1 — Neoclaw Bridge
 export { NeoclawBridge } from "./cortex/neoclaw_bridge";
 export type { TypedFailureSignal, FailureSeverityLevel } from "./cortex/types";
+
+// v2.0 — Evolution (Auto-Fix Engine)
+export { ProposalGenerator } from "./evolution/proposal_generator";
+export type { ProposalGeneratorConfig } from "./evolution/proposal_generator";
+export { ProposalValidator } from "./evolution/proposal_validator";
+export type { ValidatorConfig } from "./evolution/proposal_validator";
+export { AutoRollback } from "./evolution/auto_rollback";
+export type { RollbackConfig, BaselineStore } from "./evolution/auto_rollback";
+export { AuditLineage } from "./evolution/audit_lineage";
+export type {
+  EvoProposal,
+  EvoTarget,
+  EvoAction,
+  EvoRisk,
+  GateResult,
+  ValidationResult,
+  RollbackState,
+  AuditEntry,
+  EvolveReport,
+} from "./evolution/types";
