@@ -1,8 +1,8 @@
 # claw-rsi v3.0 — Pattern Evolution
 
-> **对齐**: neoclaw v6.0.0 (Collective Superintelligence — 前期)
+> **消费方**: devclaw v5.3.0+ (Self-Evolving Engineer — 全自动模式)
 > **时间窗**: 2027 Q1
-> **依赖**: neoclaw v6.0.0, devclaw v5.2.0 ✅, 以及所有 v2.0 依赖
+> **依赖**: claw-mem v5.0.0 ✅, claw-cog v5.0.0 ✅, claw-rl v5.0.0 ✅, claw-gov v5.0.0 ✅
 
 ---
 
