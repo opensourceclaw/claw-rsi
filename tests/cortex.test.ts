@@ -1,6 +1,7 @@
 // claw-rsi v1.0 — Cortex module test suite
 import { describe, it, expect } from "vitest";
 import { FailureAggregator, type FailureSignal } from "../src/cortex/failure_aggregator";
+import type { TypedFailureSignal } from "../src/cortex/types";
 import { ImprovementScorer, type ModuleMetrics } from "../src/cortex/improvement_scorer";
 
 // ===========================================================================
@@ -104,6 +105,68 @@ describe("FailureAggregator", () => {
 
     const report = agg.aggregate(signals);
     expect(report.failures[0].trend).toBe("up");
+  });
+});
+
+// ===========================================================================
+// FailureAggregator.aggregateTyped (v1.1 — TypedFailureSignal)
+// ===========================================================================
+
+describe("FailureAggregator.aggregateTyped", () => {
+  it("groups typed failure signals by type and counts occurrences", () => {
+    const agg = new FailureAggregator();
+    const now = Date.now();
+    const signals: TypedFailureSignal[] = [
+      { type: "timeout", severity: "high", source: "neoclaw", timestamp: now - 1000 },
+      { type: "timeout", severity: "medium", source: "neoclaw", timestamp: now - 2000 },
+      { type: "network", severity: "low", source: "neoclaw", timestamp: now - 3000 },
+    ];
+
+    const report = agg.aggregateTyped(signals);
+    expect(report.totalTypes).toBe(2);
+    expect(report.totalOccurrences).toBe(3);
+    expect(report.failures[0].type).toBe("timeout");
+    expect(report.failures[0].totalCount).toBe(2);
+    expect(report.failures[1].type).toBe("network");
+    expect(report.failures[1].totalCount).toBe(1);
+  });
+
+  it("takes max severity across typed events within the same type", () => {
+    const agg = new FailureAggregator();
+    const now = Date.now();
+    const signals: TypedFailureSignal[] = [
+      { type: "crash", severity: "low", source: "neoclaw", timestamp: now },
+      { type: "crash", severity: "critical", source: "neoclaw", timestamp: now + 1 },
+    ];
+
+    const report = agg.aggregateTyped(signals);
+    expect(report.failures).toHaveLength(1);
+    expect(report.failures[0].maxSeverity).toBe("critical");
+  });
+
+  it("detects upward trend from timestamp distribution", () => {
+    const agg = new FailureAggregator();
+    const now = Date.now();
+    // 3 recent events + 1 old event → newer half dominates → "up"
+    const signals: TypedFailureSignal[] = [
+      { type: "timeout", severity: "high", source: "neoclaw", timestamp: now },
+      { type: "timeout", severity: "high", source: "neoclaw", timestamp: now + 1 },
+      { type: "timeout", severity: "high", source: "neoclaw", timestamp: now + 2 },
+      { type: "timeout", severity: "high", source: "neoclaw", timestamp: now - 10000 },
+    ];
+
+    const report = agg.aggregateTyped(signals);
+    expect(report.failures).toHaveLength(1);
+    expect(report.failures[0].trend).toBe("up");
+  });
+
+  it("handles empty typed signals gracefully", () => {
+    const agg = new FailureAggregator();
+    const report = agg.aggregateTyped([]);
+    expect(report.totalTypes).toBe(0);
+    expect(report.totalOccurrences).toBe(0);
+    expect(report.failures).toHaveLength(0);
+    expect(report.topIssues).toHaveLength(0);
   });
 });
 

@@ -5,13 +5,16 @@
  * and produces a ranked frequency report + trend analysis.
  *
  * v1.0 — simple heuristic aggregation, no LLM.
+ * v1.1 — aggregateTyped() for neoclaw event-style failures.
  */
+
+import type { FailureTrend, TypedFailureSignal } from "./types";
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
-export type FailureTrend = "up" | "down" | "stable";
+export type { FailureTrend } from "./types";
 
 export interface FailureSignal {
   /** Failure type / category label */
@@ -77,6 +80,27 @@ function predominantTrend(trends: FailureTrend[]): FailureTrend {
   const down = trends.filter((t) => t === "down").length;
   if (up > down) return "up";
   if (down > up) return "down";
+  return "stable";
+}
+
+/**
+ * Infer trend from a list of timestamps by splitting the time range
+ * in half and comparing event density in each half.
+ */
+function inferTrendFromTimestamps(timestamps: number[]): FailureTrend {
+  if (timestamps.length < 2) return "stable";
+
+  const sorted = [...timestamps].sort((a, b) => a - b);
+  const minTime = sorted[0];
+  const maxTime = sorted[sorted.length - 1];
+  if (minTime === maxTime) return "stable";
+
+  const midTime = (minTime + maxTime) / 2;
+  const older = sorted.filter((t) => t <= midTime).length;
+  const newer = sorted.filter((t) => t > midTime).length;
+
+  if (newer > older) return "up";
+  if (newer < older) return "down";
   return "stable";
 }
 
@@ -183,5 +207,89 @@ export class FailureAggregator {
       })),
     ];
     return this.aggregate(allSignals);
+  }
+
+  /**
+   * Aggregate individual typed failure signals (event-style, from sources
+   * like neoclaw) into a ranked report.
+   *
+   * Unlike `aggregate()` which works with pre-counted session signals,
+   * this method treats each signal as an independent event: it groups
+   * by type, counts occurrences, takes the highest severity, and
+   * infers trend from the timestamp distribution.
+   *
+   * v1.1 — neoclaw bridge integration.
+   */
+  aggregateTyped(signals: TypedFailureSignal[]): AggregationReport {
+    if (signals.length === 0) {
+      return {
+        failures: [],
+        totalTypes: 0,
+        totalOccurrences: 0,
+        trendingUp: 0,
+        topIssues: [],
+        timestamp: Date.now(),
+      };
+    }
+
+    // Group by type
+    const groups = new Map<string, { count: number; severities: string[]; timestamps: number[] }>();
+    for (const s of signals) {
+      const entry = groups.get(s.type) || { count: 0, severities: [], timestamps: [] };
+      entry.count += 1;
+      entry.severities.push(s.severity);
+      entry.timestamps.push(s.timestamp);
+      groups.set(s.type, entry);
+    }
+
+    // Build aggregated list
+    const failures: AggregatedFailure[] = [];
+    for (const [type, g] of groups) {
+      const topSeverity = g.severities.reduce(
+        (a, b) => maxSeverity(a as "low" | "medium" | "high" | "critical", b as "low" | "medium" | "high" | "critical"),
+        "low" as const,
+      );
+      failures.push({
+        type,
+        totalCount: g.count,
+        sessionCount: 1,
+        trend: inferTrendFromTimestamps(g.timestamps),
+        maxSeverity: topSeverity as AggregatedFailure["maxSeverity"],
+        rank: 0,
+      });
+    }
+
+    // Sort: totalCount descending, then severity weight as tiebreaker
+    failures.sort((a, b) => {
+      if (b.totalCount !== a.totalCount) return b.totalCount - a.totalCount;
+      return (SEVERITY_WEIGHT[b.maxSeverity] || 0) - (SEVERITY_WEIGHT[a.maxSeverity] || 0);
+    });
+
+    // Assign ranks
+    for (let i = 0; i < failures.length; i++) {
+      failures[i].rank = i + 1;
+    }
+
+    // Compute summary fields
+    const totalOccurrences = failures.reduce((s, f) => s + f.totalCount, 0);
+    const trendingUp = failures.filter((f) => f.trend === "up").length;
+
+    // Top issues: highest-ranked with upward trend or critical/high severity
+    const topIssues = failures
+      .filter((f) => f.trend === "up" || f.maxSeverity === "critical" || f.maxSeverity === "high")
+      .slice(0, 5)
+      .map((f) => {
+        const trendArrow = f.trend === "up" ? "↑" : f.trend === "down" ? "↓" : "→";
+        return `[${f.rank}] ${f.type}: ${f.totalCount} occurrences, ${trendArrow} trend (${f.maxSeverity})`;
+      });
+
+    return {
+      failures,
+      totalTypes: failures.length,
+      totalOccurrences,
+      trendingUp,
+      topIssues,
+      timestamp: Date.now(),
+    };
   }
 }
