@@ -9,3 +9,30 @@ export { Analyzer, AnalysisReport, Finding, Severity } from "./analyzer";
 export { Proposer, ImprovementProposal, ProposalDomain } from "./proposer";
 export { Verifier, Verdict } from "./verifier";
 export { RSILoop, RSIConfig, RSICycleResult, CycleStage } from "./rsi_loop";
+export {
+  createMemCollectors,
+  memHitRateCollector,
+  memCacheSizeCollector,
+  memHealthScoreCollector,
+} from "./mem_collectors";
+
+// v1.0 — claw-cog bridge
+export {
+  createCogCollectors,
+  cogConfidenceCollector,
+  cogCalibrationCollector,
+  cogTemporalCollector,
+} from "./cog_collectors";
+
+// v1.0 — claw-rl bridge
+export {
+  createRlCollectors,
+  rlTrainingProgressCollector,
+  rlRewardWeightCollector,
+} from "./rl_collectors";
+
+// v1.0 — Cortex modules
+export { FailureAggregator } from "./cortex/failure_aggregator";
+export type { FailureSignal, AggregatedFailure, AggregationReport, FailureTrend } from "./cortex/failure_aggregator";
+export { ImprovementScorer } from "./cortex/improvement_scorer";
+export type { ModuleMetrics, ModuleScore, ImprovementReport, TrendDirection } from "./cortex/improvement_scorer";

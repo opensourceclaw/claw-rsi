@@ -5,17 +5,51 @@
  * Uses the official OpenClaw plugin register(api) pattern for protocol compatibility.
  */
 
-import { RSILoop } from "../../src/rsi_loop";
+import {
+  RSILoop,
+  Observer,
+  createMemCollectors,
+  createCogCollectors,
+  createRlCollectors,
+  ImprovementScorer,
+} from "../../src";
 import type { RSIConfig } from "../../src/rsi_loop";
 
 // ── Plugin Definition ─────────────────────────────────────────────────────────
+
+/**
+ * Helper: create an Observer wired with all available module collectors.
+ */
+function createCrossModuleObserver(): Observer {
+  const observer = new Observer();
+  observer.unregister("healthScore");
+  observer.unregister("coverageScore");
+  observer.unregister("performanceScore");
+
+  // mem collectors
+  for (const { metricName, label, collector } of createMemCollectors()) {
+    observer.register(metricName, label, collector);
+  }
+
+  // cog collectors (graceful fallback if claw-cog unavailable)
+  for (const { metricName, label, collector } of createCogCollectors()) {
+    observer.register(metricName, label, collector);
+  }
+
+  // rl collectors (graceful fallback if claw-rl unavailable)
+  for (const { metricName, label, collector } of createRlCollectors()) {
+    observer.register(metricName, label, collector);
+  }
+
+  return observer;
+}
 
 const plugin = {
   id: "claw-rsi",
   name: "ClawRSI Recursive Self-Improvement",
   description:
-    "Recursive Self-Improvement loop that observes, analyzes, proposes, and verifies improvements to the agent system",
-  version: "0.1.0",
+    "Recursive Self-Improvement loop that observes, analyzes, proposes, and verifies improvements to the agent system. v1.0 integrates mem + cog + rl health metrics.",
+  version: "1.0.0",
 
   register(api: any) {
     const config: RSIConfig = api.pluginConfig || {};
@@ -26,7 +60,7 @@ const plugin = {
       (_toolCtx: any) => ({
         name: "rsi_run_cycle",
         description:
-          "Run one complete RSI cycle: observe health metrics, analyze for issues, generate improvement proposals, and verify them against safety gates",
+          "Run one complete RSI cycle: observe cross-module health metrics (mem/cog/rl), analyze for issues, generate improvement proposals, and verify them against safety gates",
         parameters: {
           type: "object",
           properties: {
@@ -41,8 +75,42 @@ const plugin = {
             ...config,
             dryRun: params.dryRun ?? config.dryRun ?? false,
           };
-          const loop = new RSILoop({ config: loopConfig });
+
+          const observer = createCrossModuleObserver();
+          const loop = new RSILoop({ config: loopConfig, observer });
           const result = loop.runCycle();
+
+          // Compute improvement scores from snapshot (v1.0)
+          let improvementScores: Record<string, unknown> | null = null;
+          if (result.snapshot) {
+            const scorer = new ImprovementScorer();
+            const { sourceLabels } = result.snapshot;
+            const metricsByModule: Record<string, Record<string, number>> = {};
+            for (const [key, label] of Object.entries(sourceLabels)) {
+              if (label && label !== "system") {
+                if (!metricsByModule[label]) metricsByModule[label] = {};
+                const snap = result.snapshot as unknown as Record<string, number>;
+                const val = snap[key] ?? 0;
+                metricsByModule[label][key] = val;
+              }
+            }
+            const moduleMetrics = Object.entries(metricsByModule).map(
+              ([module, metrics]) => ({ module, metrics }),
+            );
+            if (moduleMetrics.length > 0) {
+              const improvementReport = scorer.score(moduleMetrics);
+              improvementScores = {
+                overallPotential: improvementReport.overallPotential,
+                recommendations: improvementReport.recommendations,
+                modules: improvementReport.modules.map((m) => ({
+                  module: m.module,
+                  potential: m.improvementPotential,
+                  trend: m.trend,
+                  priority: m.priority,
+                })),
+              };
+            }
+          }
 
           return {
             success: result.success,
@@ -68,14 +136,70 @@ const plugin = {
                   healthScore: result.snapshot.healthScore,
                   coverageScore: result.snapshot.coverageScore,
                   performanceScore: result.snapshot.performanceScore,
+                  sourceLabels: result.snapshot.sourceLabels,
                 }
               : null,
+            improvementScores,
           };
         },
       }),
       { names: ["rsi_run_cycle"] },
     );
+
+    // ── Tool: rsi_status ──────────────────────────────────────────────────
+
+    api.registerTool(
+      (_toolCtx: any) => ({
+        name: "rsi_status",
+        description:
+          "Print cross-module health report (mem/cog/rl) with improvement scores — analogous to 'rsi status' CLI",
+        parameters: {
+          type: "object",
+          properties: {},
+        },
+        execute: async () => {
+          const observer = createCrossModuleObserver();
+          const snapshot = observer.collect();
+
+          const scorer = new ImprovementScorer();
+          // Group metrics by source label
+          const metricsByModule: Record<string, Record<string, number>> = {};
+          for (const [key, label] of Object.entries(snapshot.sourceLabels)) {
+            if (label && label !== "system") {
+              if (!metricsByModule[label]) metricsByModule[label] = {};
+              const snap = snapshot as unknown as Record<string, number>;
+              const val = snap[key] ?? 0;
+              metricsByModule[label][key] = val;
+            }
+          }
+          const moduleMetrics = Object.entries(metricsByModule).map(
+            ([module, metrics]) => ({ module, metrics }),
+          );
+          const report = moduleMetrics.length > 0 ? scorer.score(moduleMetrics) : null;
+
+          return {
+            snapshot: {
+              healthScore: snapshot.healthScore,
+              coverageScore: snapshot.coverageScore,
+              performanceScore: snapshot.performanceScore,
+              sourceLabels: snapshot.sourceLabels,
+            },
+            improvement: report
+              ? {
+                  overallPotential: report.overallPotential,
+                  modules: report.modules.map((m) => ({
+                    name: m.module,
+                    potential: m.improvementPotential,
+                    trend: m.trend,
+                    priority: m.priority,
+                  })),
+                  recommendations: report.recommendations,
+                }
+              : null,
+          };
+        },
+      }),
+      { names: ["rsi_status"] },
+    );
   },
 };
-
-export default plugin;
