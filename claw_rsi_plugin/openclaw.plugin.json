@@ -1,5 +1,6 @@
 {
   "id": "claw-rsi",
+  "format": "openclaw",
   "name": "ClawRSI Recursive Self-Improvement",
   "description": "Recursive Self-Improvement loop that observes, analyzes, proposes, and verifies improvements to the agent system",
   "configSchema": {

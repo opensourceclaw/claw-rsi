@@ -5,7 +5,7 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && cp -r dist/claw_rsi_plugin/src/* dist/ && rm -rf dist/claw_rsi_plugin dist/src",
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
