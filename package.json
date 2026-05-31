@@ -1,6 +1,6 @@
 {
   "name": "claw-rsi",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Recursive Self-Improvement loop for OpenClaw agents — observe, analyze, propose, verify",
   "main": "dist_ts/src/index.js",
   "types": "dist_ts/src/index.d.ts",
