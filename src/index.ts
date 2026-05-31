@@ -36,3 +36,7 @@ export { FailureAggregator } from "./cortex/failure_aggregator";
 export type { FailureSignal, AggregatedFailure, AggregationReport, FailureTrend } from "./cortex/failure_aggregator";
 export { ImprovementScorer } from "./cortex/improvement_scorer";
 export type { ModuleMetrics, ModuleScore, ImprovementReport, TrendDirection } from "./cortex/improvement_scorer";
+
+// v1.1 — Neoclaw Bridge
+export { NeoclawBridge } from "./cortex/neoclaw_bridge";
+export type { TypedFailureSignal, FailureSeverityLevel } from "./cortex/types";

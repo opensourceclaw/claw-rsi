@@ -2,7 +2,7 @@
   "id": "claw-rsi",
   "format": "openclaw",
   "name": "ClawRSI Recursive Self-Improvement",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Recursive Self-Improvement loop that observes, analyzes, proposes, and verifies improvements to the agent system. v1.0 integrates real claw-mem health metrics.",
   "configSchema": {
     "type": "object",
@@ -26,7 +26,8 @@
   },
   "contracts": {
     "tools": [
-      "rsi_run_cycle"
+      "rsi_run_cycle",
+      "rsi_pull_signals"
     ]
   }
 }

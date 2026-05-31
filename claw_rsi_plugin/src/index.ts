@@ -12,6 +12,8 @@ import {
   createCogCollectors,
   createRlCollectors,
   ImprovementScorer,
+  FailureAggregator,
+  NeoclawBridge,
 } from "../../src";
 import type { RSIConfig } from "../../src/rsi_loop";
 
@@ -49,10 +51,34 @@ const plugin = {
   name: "ClawRSI Recursive Self-Improvement",
   description:
     "Recursive Self-Improvement loop that observes, analyzes, proposes, and verifies improvements to the agent system. v1.0 integrates mem + cog + rl health metrics.",
-  version: "1.0.0",
+  version: "1.1.0",
 
   register(api: any) {
     const config: RSIConfig = api.pluginConfig || {};
+
+    // ── Neoclaw signal helper ────────────────────────────────────────────────
+
+    function pullNeoclawSignals(): Record<string, unknown> | null {
+      try {
+        const bridge = new NeoclawBridge();
+        if (!bridge.isAvailable) return null;
+        const signals = bridge.pullFailureSignals();
+        if (signals.length === 0) return null;
+        const agg = new FailureAggregator();
+        const report = agg.aggregateTyped(signals);
+        return {
+          signalCount: signals.length,
+          report: {
+            totalTypes: report.totalTypes,
+            totalOccurrences: report.totalOccurrences,
+            trendingUp: report.trendingUp,
+            topIssues: report.topIssues,
+          },
+        };
+      } catch {
+        return null; // silent degradation
+      }
+    }
 
     // ── Tool: rsi_run_cycle ──────────────────────────────────────────────────
 
@@ -112,6 +138,9 @@ const plugin = {
             }
           }
 
+          // v1.1 — auto-pull neoclaw failure signals (non-blocking, silent degradation)
+          const neoclawSignals = pullNeoclawSignals();
+
           return {
             success: result.success,
             message: result.message,
@@ -140,6 +169,7 @@ const plugin = {
                 }
               : null,
             improvementScores,
+            neoclawSignals,
           };
         },
       }),
@@ -200,6 +230,66 @@ const plugin = {
         },
       }),
       { names: ["rsi_status"] },
+    );
+
+    // ── Tool: rsi_pull_signals (v1.1) ─────────────────────────────────────────
+
+    api.registerTool(
+      (_toolCtx: any) => ({
+        name: "rsi_pull_signals",
+        description:
+          "Pull typed failure signals from neoclaw and return an aggregated report. Gracefully degrades if neoclaw is unavailable.",
+        parameters: {
+          type: "object",
+          properties: {},
+        },
+        execute: async () => {
+          const bridge = new NeoclawBridge();
+          if (!bridge.isAvailable) {
+            return {
+              available: false,
+              signals: [],
+              message: "neoclaw is not available — bridge degraded",
+            };
+          }
+
+          const signals = bridge.pullFailureSignals();
+          const stats = bridge.getStatistics();
+
+          let aggregateReport: Record<string, unknown> | null = null;
+          if (signals.length > 0) {
+            const agg = new FailureAggregator();
+            const report = agg.aggregateTyped(signals);
+            aggregateReport = {
+              totalTypes: report.totalTypes,
+              totalOccurrences: report.totalOccurrences,
+              trendingUp: report.trendingUp,
+              topIssues: report.topIssues,
+              failures: report.failures.map((f) => ({
+                type: f.type,
+                count: f.totalCount,
+                trend: f.trend,
+                severity: f.maxSeverity,
+                rank: f.rank,
+              })),
+            };
+          }
+
+          return {
+            available: true,
+            signalCount: signals.length,
+            signals: signals.map((s) => ({
+              type: s.type,
+              severity: s.severity,
+              agentId: s.agentId,
+              timestamp: s.timestamp,
+            })),
+            aggregateReport,
+            statistics: stats,
+          };
+        },
+      }),
+      { names: ["rsi_pull_signals"] },
     );
   },
 };
