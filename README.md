@@ -1,8 +1,8 @@
 # ClawRSI — Recursive Self-Improvement Engine
 
-**Status**: 🚧 Prototype (v0.1)
-**Current Version**: 0.1.0
-**Repository**: https://github.com/opensourceclaw/claw-rsi (pending)
+**Status**: ✅ Active
+**Current Version**: 3.0.0
+**Repository**: https://github.com/opensourceclaw/claw-rsi
 
 ---
 
