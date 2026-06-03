@@ -18,8 +18,8 @@ import {
   ProposalValidator,
   AutoRollback,
   AuditLineage,
-} from "../../src";
-import type { RSIConfig } from "../../src/rsi_loop";
+} from "../../dist_ts/src";
+import type { RSIConfig } from "../../dist_ts/src/rsi_loop";
 
 // ── Plugin Definition ─────────────────────────────────────────────────────────
 
@@ -330,3 +330,5 @@ const plugin = {
     );
   },
 };
+
+export default plugin;
