@@ -29,5 +29,6 @@
       "rsi_run_cycle",
       "rsi_pull_signals"
     ]
-  }
+  },
+  "kind": "improvement"
 }
