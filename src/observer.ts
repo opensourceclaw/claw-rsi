@@ -25,19 +25,19 @@ export interface HealthSnapshot {
 }
 
 // ---------------------------------------------------------------------------
-// Default collectors
+// Default collectors — return 0 as sentinel (real collectors override these)
 // ---------------------------------------------------------------------------
 
 function defaultHealthCollector(): number {
-  return 0.85 + Math.random() * 0.15; // 0.85 – 1.00
+  return 0; // overridden by real collectors
 }
 
 function defaultCoverageCollector(): number {
-  return 0.70 + Math.random() * 0.30; // 0.70 – 1.00
+  return 0;
 }
 
 function defaultPerformanceCollector(): number {
-  return 0.75 + Math.random() * 0.25; // 0.75 – 1.00
+  return 0;
 }
 
 // ---------------------------------------------------------------------------
