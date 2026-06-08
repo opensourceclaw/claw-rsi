@@ -9,7 +9,7 @@
  *   - cogCalibrationCollector: calibration score (confidence/correctness alignment)
  *   - cogTemporalCollector:    temporal awareness from getTemporalState()
  */
-import type { MetricCollector } from "./observer";
+import type { MetricCollector } from "./observer.js";
 
 // ---------------------------------------------------------------------------
 // Helpers

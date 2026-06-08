@@ -5,7 +5,7 @@
  * and flags regressions. Actual rollback is the consumer's responsibility.
  */
 
-import type { EvoProposal, RollbackState } from "./types";
+import type { EvoProposal, RollbackState } from "./types.js";
 
 // ---------------------------------------------------------------------------
 // Types

@@ -7,7 +7,7 @@
  * M-ratio) and training-curve analysis from claw-rl.
  */
 
-import { HealthSnapshot } from "./observer";
+import { HealthSnapshot } from "./observer.js";
 
 // ---------------------------------------------------------------------------
 // Types

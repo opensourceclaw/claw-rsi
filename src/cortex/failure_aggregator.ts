@@ -8,13 +8,13 @@
  * v1.1 — aggregateTyped() for neoclaw event-style failures.
  */
 
-import type { FailureTrend, TypedFailureSignal } from "./types";
+import type { FailureTrend, TypedFailureSignal } from "./types.js";
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
-export type { FailureTrend } from "./types";
+export type { FailureTrend } from "./types.js";
 
 export interface FailureSignal {
   /** Failure type / category label */

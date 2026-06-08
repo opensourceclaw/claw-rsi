@@ -10,7 +10,7 @@
  * v1.0 — integrates claw-mem (mem), with claw-cog and claw-rl as
  * future extension points.
  */
-import { Observer, createMemCollectors, RSILoop } from "./index";
+import { Observer, createMemCollectors, RSILoop } from "./index.js";
 
 // ---------------------------------------------------------------------------
 // Helpers

@@ -1,13 +1,13 @@
-import { PatternMiner } from "./pattern_miner";
-import { PatternMerger } from "./pattern_merger";
-import { CrossProjectValidator } from "./pattern_cross_validator";
+import { PatternMiner } from "./pattern_miner.js";
+import { PatternMerger } from "./pattern_merger.js";
+import { CrossProjectValidator } from "./pattern_cross_validator.js";
 import type {
   ExecutionTrajectory,
   MinedPattern,
   MinedPatternType,
   PatternLibraryConfig,
   ProjectResult,
-} from "./types";
+} from "./types.js";
 
 const DEFAULTS = {
   jaccardThreshold: 0.7,

@@ -1,4 +1,4 @@
-import type { MinedPattern, ProjectResult } from "./types";
+import type { MinedPattern, ProjectResult } from "./types.js";
 
 /**
  * Validates patterns across multiple projects to ensure they generalise

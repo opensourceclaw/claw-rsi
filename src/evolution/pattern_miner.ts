@@ -2,7 +2,7 @@ import {
   ExecutionTrajectory,
   MinedPattern,
   MinedPatternType,
-} from "./types";
+} from "./types.js";
 
 // ---------------------------------------------------------------------------
 // PatternMiner — Extract usage, architecture, style, error, and config patterns

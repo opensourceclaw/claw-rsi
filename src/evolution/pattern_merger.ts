@@ -1,4 +1,4 @@
-import { MinedPattern } from "./types";
+import { MinedPattern } from "./types.js";
 
 // ---------------------------------------------------------------------------
 // PatternMerger — Merge, deduplicate, and generalize mined patterns from

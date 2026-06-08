@@ -4,18 +4,18 @@
  * Public API exports.
  */
 
-export { Observer, HealthSnapshot, MetricCollector } from "./observer";
-export { Analyzer, AnalysisReport, Finding, Severity } from "./analyzer";
-export { Proposer, ImprovementProposal, ProposalDomain } from "./proposer";
-export { Verifier, Verdict } from "./verifier";
-export { RSILoop, RSIConfig, RSICycleResult, CycleStage } from "./rsi_loop";
+export { Observer, HealthSnapshot, MetricCollector } from "./observer.js";
+export { Analyzer, AnalysisReport, Finding, Severity } from "./analyzer.js";
+export { Proposer, ImprovementProposal, ProposalDomain } from "./proposer.js";
+export { Verifier, Verdict } from "./verifier.js";
+export { RSILoop, RSIConfig, RSICycleResult, CycleStage } from "./rsi_loop.js";
 export {
   createMemCollectors,
   memHitRateCollector,
   coverageScoreCollector,
   performanceScoreCollector,
   memHealthScoreCollector,
-} from "./mem_collectors";
+} from "./mem_collectors.js";
 
 // v1.0 — claw-cog bridge
 export {
@@ -23,33 +23,33 @@ export {
   cogConfidenceCollector,
   cogCalibrationCollector,
   cogTemporalCollector,
-} from "./cog_collectors";
+} from "./cog_collectors.js";
 
 // v1.0 — claw-rl bridge
 export {
   createRlCollectors,
   rlTrainingProgressCollector,
   rlRewardWeightCollector,
-} from "./rl_collectors";
+} from "./rl_collectors.js";
 
 // v1.0 — Cortex modules
-export { FailureAggregator } from "./cortex/failure_aggregator";
-export type { FailureSignal, AggregatedFailure, AggregationReport, FailureTrend } from "./cortex/failure_aggregator";
-export { ImprovementScorer } from "./cortex/improvement_scorer";
-export type { ModuleMetrics, ModuleScore, ImprovementReport, TrendDirection } from "./cortex/improvement_scorer";
+export { FailureAggregator } from "./cortex/failure_aggregator.js";
+export type { FailureSignal, AggregatedFailure, AggregationReport, FailureTrend } from "./cortex/failure_aggregator.js";
+export { ImprovementScorer } from "./cortex/improvement_scorer.js";
+export type { ModuleMetrics, ModuleScore, ImprovementReport, TrendDirection } from "./cortex/improvement_scorer.js";
 
 // v1.1 — Neoclaw Bridge
-export { NeoclawBridge } from "./cortex/neoclaw_bridge";
-export type { TypedFailureSignal, FailureSeverityLevel } from "./cortex/types";
+export { NeoclawBridge } from "./cortex/neoclaw_bridge.js";
+export type { TypedFailureSignal, FailureSeverityLevel } from "./cortex/types.js";
 
 // v2.0 — Evolution (Auto-Fix Engine)
-export { ProposalGenerator } from "./evolution/proposal_generator";
-export type { ProposalGeneratorConfig } from "./evolution/proposal_generator";
-export { ProposalValidator } from "./evolution/proposal_validator";
-export type { ValidatorConfig } from "./evolution/proposal_validator";
-export { AutoRollback } from "./evolution/auto_rollback";
-export type { RollbackConfig, BaselineStore } from "./evolution/auto_rollback";
-export { AuditLineage } from "./evolution/audit_lineage";
+export { ProposalGenerator } from "./evolution/proposal_generator.js";
+export type { ProposalGeneratorConfig } from "./evolution/proposal_generator.js";
+export { ProposalValidator } from "./evolution/proposal_validator.js";
+export type { ValidatorConfig } from "./evolution/proposal_validator.js";
+export { AutoRollback } from "./evolution/auto_rollback.js";
+export type { RollbackConfig, BaselineStore } from "./evolution/auto_rollback.js";
+export { AuditLineage } from "./evolution/audit_lineage.js";
 export type {
   EvoProposal,
   EvoTarget,
@@ -60,17 +60,17 @@ export type {
   RollbackState,
   AuditEntry,
   EvolveReport,
-} from "./evolution/types";
+} from "./evolution/types.js";
 
 // v3.0 — Pattern Evolution
-export { PatternMiner } from "./evolution/pattern_miner";
-export { PatternMerger } from "./evolution/pattern_merger";
-export { CrossProjectValidator } from "./evolution/pattern_cross_validator";
-export { PatternLibrary } from "./evolution/pattern_library";
+export { PatternMiner } from "./evolution/pattern_miner.js";
+export { PatternMerger } from "./evolution/pattern_merger.js";
+export { CrossProjectValidator } from "./evolution/pattern_cross_validator.js";
+export { PatternLibrary } from "./evolution/pattern_library.js";
 export type {
   MinedPattern,
   MinedPatternType,
   ExecutionTrajectory,
   ProjectResult,
   PatternLibraryConfig,
-} from "./evolution/types";
+} from "./evolution/types.js";

@@ -9,7 +9,7 @@
  *   - rlTrainingProgressCollector:  estimated training progress (0-1)
  *   - rlRewardWeightCollector:      reward signal stability / ratio
  */
-import type { MetricCollector } from "./observer";
+import type { MetricCollector } from "./observer.js";
 
 // ---------------------------------------------------------------------------
 // Helpers

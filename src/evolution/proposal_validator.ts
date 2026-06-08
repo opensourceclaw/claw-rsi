@@ -7,7 +7,7 @@
  *   3. Governance  — dynamic claw-gov gate (graceful pass if unavailable)
  */
 
-import type { EvoProposal, EvoTarget, EvoAction, GateResult, ValidationResult } from "./types";
+import type { EvoProposal, EvoTarget, EvoAction, GateResult, ValidationResult } from "./types.js";
 
 // ---------------------------------------------------------------------------
 // Types

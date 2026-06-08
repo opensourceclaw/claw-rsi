@@ -8,7 +8,7 @@
 import type { ImprovementReport, ModuleScore } from "../cortex/improvement_scorer";
 import type { AnalysisReport } from "../analyzer";
 import type { HealthSnapshot } from "../observer";
-import type { EvoProposal, EvoTarget, EvoAction, EvoRisk } from "./types";
+import type { EvoProposal, EvoTarget, EvoAction, EvoRisk } from "./types.js";
 
 // ---------------------------------------------------------------------------
 // Types
