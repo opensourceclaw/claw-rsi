@@ -12,7 +12,8 @@ export { RSILoop, RSIConfig, RSICycleResult, CycleStage } from "./rsi_loop";
 export {
   createMemCollectors,
   memHitRateCollector,
-  memCacheSizeCollector,
+  coverageScoreCollector,
+  performanceScoreCollector,
   memHealthScoreCollector,
 } from "./mem_collectors";
 
