@@ -6,8 +6,8 @@
   "bin": {
     "rsi": "./dist_ts/src/cli.js"
   },
-  "main": "dist_ts/src/index.js",
-  "types": "dist_ts/src/index.d.ts",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
