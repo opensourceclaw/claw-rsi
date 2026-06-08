@@ -40,6 +40,22 @@ export {
   ctxPerformanceCollector,
 } from "./ctx_collectors.js";
 
+// v2.2 — claw-sec bridge
+export {
+  createSecCollectors,
+  secHealthCollector,
+  secCoverageCollector,
+  secPerformanceCollector,
+} from "./sec_collectors.js";
+
+// v2.2 — claw-gov bridge
+export {
+  createGovCollectors,
+  govHealthCollector,
+  govCoverageCollector,
+  govPerformanceCollector,
+} from "./gov_collectors.js";
+
 // v1.0 — Cortex modules
 export { FailureAggregator } from "./cortex/failure_aggregator.js";
 export type { FailureSignal, AggregatedFailure, AggregationReport, FailureTrend } from "./cortex/failure_aggregator.js";
