@@ -8,7 +8,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { getMemoryManager } from "claw-mem";
-import type { MetricCollector } from "./observer";
+import type { MetricCollector } from "./observer.js";
 
 // ---------------------------------------------------------------------------
 // Helpers

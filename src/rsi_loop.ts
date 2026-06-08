@@ -14,14 +14,14 @@
  * downstream modules themselves.
  */
 
-import { Observer, HealthSnapshot } from "./observer";
-import { Analyzer, AnalysisReport } from "./analyzer";
-import { Proposer, ImprovementProposal } from "./proposer";
-import { Verifier, Verdict } from "./verifier";
+import { Observer, HealthSnapshot } from "./observer.js";
+import { Analyzer, AnalysisReport } from "./analyzer.js";
+import { Proposer, ImprovementProposal } from "./proposer.js";
+import { Verifier, Verdict } from "./verifier.js";
 
 // v2.0 — Evolution
-import { ImprovementScorer } from "./cortex/improvement_scorer";
-import type { ModuleMetrics } from "./cortex/improvement_scorer";
+import { ImprovementScorer } from "./cortex/improvement_scorer.js";
+import type { ModuleMetrics } from "./cortex/improvement_scorer.js";
 
 import type {
   EvoProposal,
@@ -29,11 +29,11 @@ import type {
   ValidationResult,
   RollbackState,
   AuditEntry,
-} from "./evolution/types";
-import { ProposalGenerator } from "./evolution/proposal_generator";
-import { ProposalValidator } from "./evolution/proposal_validator";
-import { AutoRollback } from "./evolution/auto_rollback";
-import { AuditLineage } from "./evolution/audit_lineage";
+} from "./evolution/types.js";
+import { ProposalGenerator } from "./evolution/proposal_generator.js";
+import { ProposalValidator } from "./evolution/proposal_validator.js";
+import { AutoRollback } from "./evolution/auto_rollback.js";
+import { AuditLineage } from "./evolution/audit_lineage.js";
 
 // ---------------------------------------------------------------------------
 // Types

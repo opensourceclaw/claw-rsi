@@ -6,7 +6,7 @@
  */
 
 import crypto from "crypto";
-import { AnalysisReport, Finding } from "./analyzer";
+import { AnalysisReport, Finding } from "./analyzer.js";
 
 // ---------------------------------------------------------------------------
 // Types

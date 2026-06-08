@@ -9,8 +9,8 @@
  * v1.0+ will delegate to claw-gov L1-L6 and run sandboxed PEV-Loop simulations.
  */
 
-import { ImprovementProposal, ProposalDomain } from "./proposer";
-import { HealthSnapshot } from "./observer";
+import { ImprovementProposal, ProposalDomain } from "./proposer.js";
+import { HealthSnapshot } from "./observer.js";
 
 // ---------------------------------------------------------------------------
 // Types

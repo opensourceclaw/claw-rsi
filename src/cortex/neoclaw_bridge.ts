@@ -8,7 +8,7 @@
  * v1.1 — initial bridge for neoclaw v5.2.0 FailureClassifier.
  */
 
-import type { TypedFailureSignal } from "./types";
+import type { TypedFailureSignal } from "./types.js";
 
 // ---------------------------------------------------------------------------
 // Lazy loader

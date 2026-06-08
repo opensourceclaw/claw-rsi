@@ -10,7 +10,7 @@ import type {
   ValidationResult,
   RollbackState,
   AuditEntry,
-} from "./types";
+} from "./types.js";
 
 // ---------------------------------------------------------------------------
 // AuditLineage

@@ -11,7 +11,7 @@
  *   - Cross-module weighting based on metric type
  */
 
-import type { AggregationReport } from "./failure_aggregator";
+import type { AggregationReport } from "./failure_aggregator.js";
 
 // ---------------------------------------------------------------------------
 // Types
