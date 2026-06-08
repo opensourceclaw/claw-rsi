@@ -1,6 +1,7 @@
 {
   "name": "claw-rsi",
-  "version": "3.1.0",
+  "version": "4.0.0",
+  "type": "module",
   "description": "Recursive Self-Improvement loop for OpenClaw agents — observe, analyze, propose, verify",
   "bin": {
     "rsi": "./dist_ts/src/cli.js"
@@ -14,9 +15,9 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "claw-cog": "file:../claw-cog",
-    "claw-mem": "file:../claw-mem",
-    "neoclaw": "file:../neoclaw"
+    "claw-cog": "file:../../claw-cog",
+    "claw-mem": "file:../../claw-mem",
+    "neoclaw": "file:../../neoclaw"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
