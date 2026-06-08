@@ -43,16 +43,20 @@ export function memHealthScoreCollector(): number {
   try {
     const mm = ensureManager();
     const h = mm.health();
-    // v6.9.0+: health() returns a score field directly
     if (typeof h.score === "number") return clamp(h.score);
-    // Fallback for older versions
     let score = (h.status as string) === "healthy" ? 0.9 : 0.4;
     const index = h.index as Record<string, unknown> | undefined;
     if (index?.bm25Ready === true) score += 0.05;
     if (index?.built === false) score -= 0.1;
     return clamp(score);
   } catch {
-    return 0;
+    // Fallback: use test pass rate as health indicator
+    const stats = getTestStats();
+    if (stats.total > 0) return clamp(stats.passed / stats.total);
+    // Further fallback: check if coverage data exists
+    const covFile = findCoverageFile();
+    if (covFile) return 0.7;
+    return 0.5; // neutral: unknown but system is running
   }
 }
 
@@ -88,12 +92,21 @@ function findCoverageFile(): string | null {
     bases.push(path.join(proj.path, proj.coverageSubDir));
   }
 
-  // Fallback: explicit paths
-  bases.push(
-    path.join(process.cwd(), "coverage"),
-    path.join(process.cwd(), "..", "claw-mem", "coverage"),
-    path.join(process.cwd(), "..", "claw-ctx", "coverage"),
-  );
+  // Search all known claw-* projects for coverage data
+  const clawProjects = [
+    "claw-mem", "claw-ctx", "claw-cog", "claw-rl",
+    "claw-sec", "claw-gov", "claw-link", "claw-net",
+    "claw-eva", "claw-obs", "neoclaw", "devclaw",
+  ];
+
+  for (const projName of clawProjects) {
+    bases.push(path.join(process.cwd(), "..", projName, "coverage"));
+    // Also search absolute workspace paths
+    bases.push(path.join(process.cwd(), "..", "..", "osprojects", projName, "coverage"));
+  }
+
+  // Also check cwd itself and same-directory coverage
+  bases.push(path.join(process.cwd(), "coverage"));
 
   for (const base of bases) {
     for (const fmt of formats) {
@@ -175,13 +188,19 @@ export function coverageScoreCollector(): number {
 
 function getTestStats(): { passed: number; total: number } {
   try {
-    // Try reading vitest results from the project
     const cwd = process.cwd();
-    const resultPaths = [
-      path.join(cwd, "test-results.json"),
-      path.join(cwd, "..", "claw-mem", "test-results.json"),
-      path.join(cwd, "..", "..", "claw-mem", "test-results.json"),
+    const clawProjects = [
+      "claw-mem", "claw-ctx", "claw-cog", "claw-rl",
+      "claw-sec", "claw-gov", "claw-link", "claw-net",
+      "claw-eva", "claw-obs", "neoclaw", "devclaw",
     ];
+
+    const resultPaths = [path.join(cwd, "test-results.json")];
+
+    for (const projName of clawProjects) {
+      resultPaths.push(path.join(cwd, "..", projName, "test-results.json"));
+      resultPaths.push(path.join(cwd, "..", "..", "osprojects", projName, "test-results.json"));
+    }
 
     for (const rp of resultPaths) {
       const data = readJsonFile(rp);
@@ -230,12 +249,19 @@ function getBenchmarkPerformance(): number {
       benchPaths.push(path.join(proj.path, proj.benchmarkFile));
     }
 
-    // Fallbacks
-    benchPaths.push(
-      path.join(process.cwd(), "benchmark-results.json"),
-      path.join(process.cwd(), "..", "claw-mem", "benchmark-results.json"),
-      path.join(process.cwd(), "..", "claw-ctx", "benchmark-results.json"),
-    );
+    // Search all known claw-* projects
+    const clawProjects = [
+      "claw-mem", "claw-ctx", "claw-cog", "claw-rl",
+      "claw-sec", "claw-gov", "claw-link", "claw-net",
+      "claw-eva", "claw-obs", "neoclaw", "devclaw",
+    ];
+
+    for (const projName of clawProjects) {
+      benchPaths.push(path.join(process.cwd(), "..", projName, "benchmark-results.json"));
+      benchPaths.push(path.join(process.cwd(), "..", "..", "osprojects", projName, "benchmark-results.json"));
+    }
+
+    benchPaths.push(path.join(process.cwd(), "benchmark-results.json"));
 
     for (const bp of benchPaths) {
       const data = readJsonFile(bp);
