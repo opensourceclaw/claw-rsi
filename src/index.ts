@@ -56,6 +56,15 @@ export {
   govPerformanceCollector,
 } from "./gov_collectors.js";
 
+// v2.3 — Extended module bridges
+export {
+  createEvaCollectors, evaHealthCollector, evaCoverageCollector, evaPerformanceCollector,
+  createObsCollectors, obsHealthCollector, obsCoverageCollector, obsPerformanceCollector,
+  createLinkCollectors, linkHealthCollector, linkCoverageCollector, linkPerformanceCollector,
+  createNetCollectors, netHealthCollector, netCoverageCollector, netPerformanceCollector,
+  createNeoclawCollectors, neoclawHealthCollector, neoclawCoverageCollector, neoclawPerformanceCollector,
+} from "./ext_collectors.js";
+
 // v1.0 — Cortex modules
 export { FailureAggregator } from "./cortex/failure_aggregator.js";
 export type { FailureSignal, AggregatedFailure, AggregationReport, FailureTrend } from "./cortex/failure_aggregator.js";
