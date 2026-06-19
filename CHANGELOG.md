@@ -4,17 +4,26 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [4.2.0] - 2026-06-19
+
+### Changed
+- **BREAKING**: Removed REST API (PatternQueryAPI) - returned to pure component approach
+- Removed `src/api/` (server.ts, routes.ts, index.ts)
+- Removed `src/store/pattern_store.ts`
+- Removed `src/cortex/cross_domain.ts`
+- Removed express dependency
+- Removed CLI --serve command
+- Removed neoclaw_bridge (incorrect dependency direction)
+
+### Note
+claw-rsi now returns to pure component/library approach.
+neoclaw/devclaw/deepclaw should import claw-rsi directly.
+
 ## [4.1.0] - 2026-06-19
 
 ### Added
 - PatternQueryAPI: Express REST API for pattern queries (7 endpoints)
-  - `src/api/server.ts` — HTTP server with `PatternQueryAPI` class
-  - `src/api/routes.ts` — REST routes with error handling
-- PatternStore: SQLite persistence for mined patterns
-  - `src/store/pattern_store.ts` — CRUD + aggregation + cross-domain storage
-- CrossDomainPatterns: cross-project pattern recognition via Jaccard similarity
-  - `src/cortex/cross_domain.ts` — keyword extraction + similarity matching
-- CLI: `rsi serve [port]` command to start PatternQueryAPI
+- *Reverted in v4.2.0*
 
 ## [3.0.1] - 2026-06-19
 
