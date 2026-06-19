@@ -143,6 +143,14 @@ function cmdCycle(dryRun: boolean): void {
   console.log();
 }
 
+async function cmdServe(port?: number): Promise<void> {
+  const { PatternQueryAPI } = await import("./api/server.js");
+  const api = new PatternQueryAPI({ port });
+  await api.start();
+  console.log(`claw-rsi PatternQueryAPI running on http://localhost:${port ?? 3001}`);
+  console.log("Endpoints: /health /api/v1/patterns /api/v1/stats /api/v1/patterns/search /api/v1/patterns/cross-domain");
+}
+
 function cmdHelp(): void {
   console.log(`
   claw-rsi — Recursive Self-Improvement
@@ -150,6 +158,7 @@ function cmdHelp(): void {
   Commands:
     rsi status             Print cross-module health report
     rsi cycle [--dry]      Run one O-A-M-V cycle
+    rsi serve [port]       Start PatternQueryAPI HTTP server (v4.1.0)
     rsi help               Show this help
 
   Modules:
@@ -172,6 +181,9 @@ switch (cmd) {
     break;
   case "cycle":
     cmdCycle(args.includes("--dry"));
+    break;
+  case "serve":
+    cmdServe(args[1] ? parseInt(args[1]) : undefined);
     break;
   case "help":
   case "--help":
