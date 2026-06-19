@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [4.2.0] - 2026-06-19
 
 ### Changed
+
 - **BREAKING**: Removed REST API (PatternQueryAPI) - returned to pure component approach
 - Removed `src/api/` (server.ts, routes.ts, index.ts)
 - Removed `src/store/pattern_store.ts`
@@ -16,18 +17,71 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Removed neoclaw_bridge (incorrect dependency direction)
 
 ### Note
+
 claw-rsi now returns to pure component/library approach.
 neoclaw/devclaw/deepclaw should import claw-rsi directly.
 
 ## [4.1.0] - 2026-06-19
 
 ### Added
+
 - PatternQueryAPI: Express REST API for pattern queries (7 endpoints)
+- PatternStore: JSON file storage for mined patterns (using claw-mem)
+- CrossDomainPatterns: cross-project pattern recognition via Jaccard similarity
+- CLI: `rsi serve [port]` command to start PatternQueryAPI
+
+### Changed
+
 - *Reverted in v4.2.0*
+
+## [4.0.6] - 2026-06-19
+
+### Fixed
+
+- RSI data collection fixes
+
+## [4.0.5] - 2026-06-19
+
+### Added
+
+- neoclaw collectors
+
+## [4.0.4] - 2026-06-19
+
+### Added
+
+- eva, obs, link, net collectors
+
+## [4.0.3] - 2026-06-19
+
+### Added
+
+- sec + gov collectors
+
+## [4.0.2] - 2026-06-19
+
+### Added
+
+- ctx_collectors for claw-ctx
+
+## [4.0.1] - 2026-06-19
+
+### Fixed
+
+- ESM fix build
+
+## [4.0.0] - 2026-06-08
+
+### Changed
+
+- **Major**: Migrated from CommonJS to ES Modules
+- Added `"type": "module"` to package.json
+- Compatible with devclaw ESM ecosystem
 
 ## [3.0.1] - 2026-06-19
 
 ### Fixed
+
 - ESM/CommonJS compatibility: removed stale CommonJS `.js` build artifacts from `src/`
   (conflicted with `"type": "module"` in package.json)
 - Added missing `memCacheSizeCollector` export in `mem_collectors.ts`
