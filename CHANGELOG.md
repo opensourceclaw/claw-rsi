@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [4.1.0] - 2026-06-19
+
+### Added
+- PatternQueryAPI: Express REST API for pattern queries (7 endpoints)
+  - `src/api/server.ts` — HTTP server with `PatternQueryAPI` class
+  - `src/api/routes.ts` — REST routes with error handling
+- PatternStore: SQLite persistence for mined patterns
+  - `src/store/pattern_store.ts` — CRUD + aggregation + cross-domain storage
+- CrossDomainPatterns: cross-project pattern recognition via Jaccard similarity
+  - `src/cortex/cross_domain.ts` — keyword extraction + similarity matching
+- CLI: `rsi serve [port]` command to start PatternQueryAPI
+
 ## [3.0.1] - 2026-06-19
 
 ### Fixed
