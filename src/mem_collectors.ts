@@ -168,15 +168,62 @@ function calculateCoverage(data: Record<string, unknown>): number {
   return stmtRate * 0.5 + fnRate * 0.25 + branchRate * 0.25;
 }
 
+// Find ALL coverage files and return average
+function findAllCoverageFiles(): string[] {
+  const formats = ["coverage-summary.json", "coverage-final.json"];
+  const clawProjects = [
+    "claw-mem", "claw-ctx", "claw-cog", "claw-rl",
+    "claw-sec", "claw-gov", "claw-link", "claw-net",
+    "claw-eva", "claw-obs", "neoclaw", "devclaw",
+  ];
+
+  const bases: string[] = [];
+
+  // Search all known claw-* projects for coverage data
+  for (const projName of clawProjects) {
+    bases.push(path.join(process.cwd(), "..", projName, "coverage"));
+    bases.push(path.join(process.cwd(), "..", "..", "osprojects", projName, "coverage"));
+  }
+
+  // Also check cwd itself
+  bases.push(path.join(process.cwd(), "coverage"));
+
+  const found: string[] = [];
+  for (const base of bases) {
+    for (const fmt of formats) {
+      const p = path.join(base, fmt);
+      if (fileExists(p) && !found.includes(p)) {
+        found.push(p);
+      }
+    }
+  }
+
+  return found;
+}
+
 export function coverageScoreCollector(): number {
   try {
-    const covFile = findCoverageFile();
-    if (!covFile) return 0.3; // fallback: no coverage data
+    const covFiles = findAllCoverageFiles();
+    if (covFiles.length === 0) return 0.3; // fallback: no coverage data
 
-    const data = readJsonFile(covFile);
-    if (!data) return 0.3;
+    let totalScore = 0;
+    let count = 0;
 
-    return clamp(calculateCoverage(data));
+    for (const covFile of covFiles) {
+      const data = readJsonFile(covFile);
+      if (data) {
+        const score = calculateCoverage(data);
+        if (score > 0) {
+          totalScore += score;
+          count++;
+        }
+      }
+    }
+
+    if (count === 0) return 0.3;
+
+    // Return average across all projects
+    return clamp(totalScore / count);
   } catch {
     return 0.3;
   }
@@ -319,6 +366,12 @@ export function createMemCollectors(
 
 // Also export old collectors for backward compat
 export { memHealthScoreCollector as memHealthScoreCollector_ };
+export function memCacheSizeCollector(): number {
+  try {
+    const mm = ensureManager();
+    return mm.search("status", undefined, 100).length;
+  } catch { return 0; }
+}
 export function memHitRateCollector(): number {
   try {
     const mm = ensureManager();

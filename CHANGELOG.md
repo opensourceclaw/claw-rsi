@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [3.0.1] - 2026-06-19
+
+### Fixed
+- ESM/CommonJS compatibility: removed stale CommonJS `.js` build artifacts from `src/`
+  (conflicted with `"type": "module"` in package.json)
+- Added missing `memCacheSizeCollector` export in `mem_collectors.ts`
+- Fixed test assertion in `tests/evolution.test.ts` (message text mismatch)
+
 ## [3.0.0] - 2026-05-31
 
 ### Added
