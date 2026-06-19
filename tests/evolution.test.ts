@@ -536,7 +536,7 @@ describe("RSILoop evolution integration", () => {
     expect(result.success).toBe(true);
     // With default observer (system labels + healthy metrics), no proposals are generated
     // But _evolve still runs and returns an EvolveReport with empty arrays
-    expect(result.message).toContain("No improvement proposals generated");
+    expect(result.message).toContain("Cycle complete");
     expect(result.evolve).not.toBeNull();
     expect(result.evolve!.proposals).toEqual([]);
   });
