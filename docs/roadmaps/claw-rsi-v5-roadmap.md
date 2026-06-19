@@ -1,8 +1,8 @@
 # claw-rsi v5.x Roadmap
 
-**Version**: 1.0
+**Version**: 1.1
 **Date**: 2026-06-19
-**Status**: 规划中 (v5.0.0)
+**Status**: ⏳ 暂缓，v4.x.x 稳定版
 **Parent**: claw-rsi Roadmap v2.0
 
 ---
@@ -11,39 +11,16 @@
 
 claw-rsi v5.x 聚焦于 **元认知协同** (Metacognition Coordination)，与 claw-ctx、claw-cog、claw-rl 形成完整的模式识别与自我改进协同。
 
+**当前状态**: ⏳ 暂缓，等待依赖组件成熟
+
 ---
 
 ## v5.x 版本历史
 
 | 版本 | 时间 | 主题 | 状态 |
 |------|------|------|:----:|
-| **v5.0.0** | 2026 Q4 | MCE 集成 | 📋 |
-| **v5.1.0** | 2026 Q4 | Intent Engineering 支持 | 📋 |
-
----
-
-## v5.0.0 - MCE 集成 (Q4 2026)
-
-**Milestone**: M2 - Active Cognition
-
-**协同对象**: claw-ctx v6.0.0, claw-rl v6.0.0, claw-cog v6.0.0
-
-| 功能 | 说明 | 协同 |
-|------|------|------|
-| PatternEvolution | 模式演化（与 MCE 集成） | claw-ctx v6.0.0 |
-| SkillPatternMiner | 技能模式挖掘 | claw-rl v6.0.0 |
-| ContextPatternAnalyzer | 上下文模式分析 | claw-cog v6.0.0 |
-
----
-
-## v5.1.0 - Intent Engineering 支持 (Q4 2026)
-
-**协同对象**: claw-ctx v7.0.0, claw-gov
-
-| 功能 | 说明 | 协同 |
-|------|------|------|
-| GoalPatternMatcher | 目标模式匹配 | claw-ctx v7.0.0 |
-| ValuePatternExtractor | 价值模式提取 | claw-gov |
+| v5.0.0 | 2026 Q4 | MCE 集成 | ⏳ 暂缓 |
+| v5.1.0 | 2026 Q4 | Intent Engineering 支持 | ⏳ 暂缓 |
 
 ---
 
@@ -62,30 +39,6 @@ claw-rsi v5.x 聚焦于 **元认知协同** (Metacognition Coordination)，与 c
 
 ---
 
-## v5.x 元认知协同架构
-
-```
-claw-rsi v5.x
-    │
-    ├── PatternMiner (from v3.0)
-    │       ↓
-    │   PredictionEngine ──→ claw-ctx v5.0.0 (ContextPredictor)
-    │
-    ├── PatternMerger
-    │       ↓
-    │   MCE Integration ──→ claw-ctx v6.0.0 (SkillCrossover)
-    │         │
-    │         └──→ claw-rl (Meta-Learning)
-    │
-    └── PatternLibrary
-            ↓
-        Intent Engineering ──→ claw-ctx v7.0.0 (GoalAlignValidator)
-                  │
-                  └──→ claw-gov (ValueHierarchy)
-```
-
----
-
 ## v5.x 依赖关系
 
 ```
@@ -96,34 +49,9 @@ claw-rsi v5.x
 
 ---
 
-## 论文参考
+## 当前状态
 
-| 论文 | 应用于 |
-|------|--------|
-| 2601.21557 - Meta Context Engineering | v5.0.0 MCE 集成 |
-| 2603.09619v2 - Context Engineering: Corporate | v5.1.0 Intent Engineering |
-
----
-
-## 与 claw-cog / claw-rl 的区别
-
-| 维度 | claw-cog (意识) | claw-rl (学习) | claw-rsi v5.x (自改进) |
-|:-----|:---------------|:--------------|:----------------------|
-| **时机** | 同步、实时 | 会话级 | 异步、跨会话 |
-| **范围** | 单次认知处理 | 强化学习 | 跨会话改进周期 |
-| **安全性** | 运行时治理 | 奖励函数 | 沙箱提案验证 |
-| **修改内容** | C2 阈值、注意力权重 | 策略网络 | 工具、提示词、重试策略 |
-
----
-
-## 接口 (v5.x)
-
-| 接口 | 说明 |
-|------|------|
-| `cog → RSI` | 暴露元认知指标 (meta-d', M-ratio, 置信度校准曲线) |
-| `RSI → cog` | 反馈优化的认知策略 (C2 阈值、模式匹配规则) |
-| `rl → RSI` | 技能模式挖掘数据流 |
-| `RSI → rl` | 优化后的奖励权重 |
+**v4.2.0 为当前稳定版本**，v5.x 暂缓，等待依赖组件成熟后再启动。
 
 ---
 
