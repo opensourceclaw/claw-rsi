@@ -16,8 +16,8 @@
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",
-    "claw-cog": "file:../../claw-cog",
-    "claw-mem": "file:../../claw-mem",
+    "claw-cog": "file:../claw-cog",
+    "claw-mem": "file:../claw-mem",
     "express": "^5.2.1",
     "neoclaw": "file:../../neoclaw"
   },
