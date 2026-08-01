@@ -95,6 +95,10 @@ export type {
   EvolveReport,
 } from "./evolution/types.js";
 
+// v5.0 — Capability Layer
+export { RSICapability } from "./capability/index.js";
+export type { IRSICapability, PatternSummary } from "./capability/index.js";
+
 // v3.0 — Pattern Evolution
 export { PatternMiner } from "./evolution/pattern_miner.js";
 export { PatternMerger } from "./evolution/pattern_merger.js";
