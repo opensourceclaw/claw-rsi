@@ -4,6 +4,35 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [5.0.1] - 2026-08-05
+
+### Fixed
+
+- Plugin manifest: version sync 3.0.0 -> 5.0.1
+- Plugin manifest: activation.onStartup set to true
+- Plugin manifest: added rsi_status tool to contracts
+- package.json version: 5.0.0 -> 5.0.1
+
+## [5.0.0] - 2026-06-20
+
+### Added
+
+- **IRSICapability**: DevClaw capability layer migration (`src/capability/`)
+  - `IRSICapability` interface with `runCycle()`, `getStatus()`, `pullSignals()`
+  - `RSICapability` implementation wrapping RSILoop
+- **DevClaw inbox protocol**: project-level inbox structure
+- **Governance collectors**: `gov_collectors.ts` for claw-gov metrics
+
+### Changed
+
+- **BREAKING**: Migrated to DevClaw Plugin Tool architecture
+- Plugin manifest format updated to OpenClaw standard
+- CLI entry point updated for DevClaw integration
+
+### Tests
+
+- 119 tests across 15 test files
+
 ## [4.2.0] - 2026-06-19
 
 ### Changed
