@@ -35,3 +35,10 @@ logs/
 
 # OpenClaw memory
 .claw-mem/
+
+# OpenClaw runtime artifacts
+.claw-mem-index/
+transcripts/
+openclaw_plugin/
+openclaw.plugin.json
+src/openclaw.plugin.json
