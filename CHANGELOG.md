@@ -4,6 +4,34 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [5.1.0] - 2026-08-09
+
+### Added
+
+- **RSIScheduler** (`src/scheduler.ts`): Automatic scheduled RSI cycle trigger with interval-based execution
+  - Configurable interval (default: 6h), dry-run mode (default: true), max proposals per cycle (default: 5)
+  - `start()`/`stop()`: Manage scheduled execution
+  - `triggerNow()`: Immediate cycle trigger with optional dry-run override
+  - `updateConfig()`: Runtime configuration changes
+  - `getStatus()`: Full state reporting (status, lastRun, nextRun, config)
+- **3 DevClaw Plugin Tools**:
+  - `rsi_run_cycle`: Trigger an RSI cycle with dry-run support
+  - `rsi_status`: Report scheduler state, last cycle, and health snapshot
+  - `rsi_pull_signals`: Pull health metrics and analysis report
+- **Capability Layer**: RSICapability integrates scheduler with start/stop/status methods
+
+### Changed
+
+- `RSICapability` now creates RSIScheduler automatically
+- Capability interface (`IRSICapability`) includes scheduler methods
+- `package.json`: 5.0.1 -> 5.1.0
+- Plugin manifest: 5.0.1 -> 5.1.0
+
+### Test Results
+
+- Build: Clean
+- Tests: 137 passed (119 existing + 18 new)
+
 ## [5.0.1] - 2026-08-05
 
 ### Fixed

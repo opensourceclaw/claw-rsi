@@ -1,6 +1,9 @@
-/** claw-rsi v5.0.0 — Capability Layer Types */
+/** claw-rsi v5.1.0 — Capability Layer Types */
 
 import type { RSICycleResult, HealthSnapshot, AnalysisReport } from "../index.js";
+import type { SchedulerConfig, SchedulerState } from "../scheduler.js";
+
+export type { SchedulerConfig, SchedulerState };
 
 export interface PatternSummary {
   id: string;
@@ -17,5 +20,11 @@ export interface IRSICapability {
   getHealth(): Promise<HealthSnapshot>;
   analyze(snapshot?: HealthSnapshot): Promise<AnalysisReport>;
   getPatterns(): Promise<PatternSummary[]>;
+
+  // v5.1.0 — Scheduler
+  getSchedulerStatus(): SchedulerState;
+  startScheduler(config?: Partial<SchedulerConfig>): void;
+  stopScheduler(): void;
+
   dispose(): Promise<void>;
 }
