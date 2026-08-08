@@ -99,6 +99,18 @@ export type {
 export { RSICapability } from "./capability/index.js";
 export type { IRSICapability, PatternSummary } from "./capability/index.js";
 
+// v5.1.0 — Scheduler
+export { RSIScheduler } from "./scheduler.js";
+export type { SchedulerConfig, SchedulerState } from "./scheduler.js";
+
+// v5.1.0 — Plugin Tools
+export { rsiRunCycle } from "./tools/rsi_run_cycle.js";
+export type { RunCycleInput, RunCycleOutput } from "./tools/rsi_run_cycle.js";
+export { rsiStatus } from "./tools/rsi_status.js";
+export type { StatusInput, StatusOutput } from "./tools/rsi_status.js";
+export { rsiPullSignals } from "./tools/rsi_pull_signals.js";
+export type { PullSignalsInput, PullSignalsOutput } from "./tools/rsi_pull_signals.js";
+
 // v3.0 — Pattern Evolution
 export { PatternMiner } from "./evolution/pattern_miner.js";
 export { PatternMerger } from "./evolution/pattern_merger.js";
