@@ -1,14 +1,23 @@
 {
-  "pipelineId": "pipeline-20260809-rsi520",
-  "version": "5.2.0",
+  "pipelineId": "pipeline-20260809-rsi530",
+  "version": "5.3.0",
   "project": "claw-rsi",
   "projectPath": "/Users/liantian/workspace/osprojects/claw-rsi",
-  "currentStage": "GOVERN",
-  "previousStage": "OBSERVE",
-  "currentSubStage": "audit",
-  "startedAt": "2026-08-09T08:29:00+08:00",
-  "completedAt": "2026-08-09T09:00:00+08:00",
-  "stages": ["PLAN", "CODE", "BUILD", "TEST", "RELEASE", "DEPLOY", "OPERATE", "OBSERVE", "GOVERN"],
+  "currentStage": "RELEASE",
+  "previousStage": "TEST",
+  "currentSubStage": "git-commit",
+  "startedAt": "2026-08-09T09:30:00+08:00",
+  "stages": [
+    "PLAN",
+    "CODE",
+    "BUILD",
+    "TEST",
+    "RELEASE",
+    "DEPLOY",
+    "OPERATE",
+    "OBSERVE",
+    "GOVERN"
+  ],
   "gates": {
     "plan-approval-gate": "passed",
     "requirements-review-gate": "passed",
@@ -19,15 +28,21 @@
     "build-gate": "passed",
     "build-compile-gate": "passed",
     "test-gate": "passed",
-    "release-gate": "passed",
-    "deploy-gate": "passed",
-    "deploy-execution-gate": "passed",
-    "operate-gate": "passed",
-    "operate-execution-gate": "passed",
-    "observe-gate": "passed",
-    "govern-gate": "passed",
-    "govern-review-gate": "passed"
+    "release-gate": "pending",
+    "deploy-gate": "pending",
+    "deploy-execution-gate": "pending",
+    "operate-gate": "pending",
+    "operate-execution-gate": "pending",
+    "observe-gate": "pending",
+    "govern-gate": "pending",
+    "govern-review-gate": "pending"
   },
-  "status": "completed",
-  "objective": "Effect Tracking & Proposal Prioritization - Second Full 9-Stage Pipeline"
+  "status": "in_progress",
+  "objective": "Improvement History Analysis - history store, pattern analysis, success rate stats, RL feedback",
+  "naming": {
+    "Friday": "ArchitectAgent",
+    "Jarvis": "CodeAgent",
+    "Edith": "TestAgent",
+    "Peter": "ProductOwner"
+  }
 }

@@ -119,6 +119,16 @@ export type { ProposalScore } from "./proposal-scorer.js";
 export { ProposalQueue } from "./proposal-queue.js";
 export type { ProposalStatus, QueueEntry } from "./proposal-queue.js";
 
+// v5.3.0 — History Analysis & RL Feedback
+export { HistoryStore } from "./history-store.js";
+export type { HistoryRecord, HistoryQuery } from "./history-store.js";
+export { PatternAnalyzer } from "./pattern-analyzer.js";
+export type { PatternInsight, InsightType } from "./pattern-analyzer.js";
+export { SuccessRateStats } from "./success-rate-stats.js";
+export type { CategoryStat, ModuleActionPairStat, ROIEntry, SuccessRateReport } from "./success-rate-stats.js";
+export { RLFeedback } from "./rl-feedback.js";
+export type { RLFSignal, RLFFeedback } from "./rl-feedback.js";
+
 // v3.0 — Pattern Evolution
 export { PatternMiner } from "./evolution/pattern_miner.js";
 export { PatternMerger } from "./evolution/pattern_merger.js";
