@@ -111,6 +111,14 @@ export type { StatusInput, StatusOutput } from "./tools/rsi_status.js";
 export { rsiPullSignals } from "./tools/rsi_pull_signals.js";
 export type { PullSignalsInput, PullSignalsOutput } from "./tools/rsi_pull_signals.js";
 
+// v5.2.0 — Effect Tracking & Proposal Prioritization
+export { EffectTracker } from "./effect-tracker.js";
+export type { EffectRecord, EffectSummary } from "./effect-tracker.js";
+export { ProposalScorer } from "./proposal-scorer.js";
+export type { ProposalScore } from "./proposal-scorer.js";
+export { ProposalQueue } from "./proposal-queue.js";
+export type { ProposalStatus, QueueEntry } from "./proposal-queue.js";
+
 // v3.0 — Pattern Evolution
 export { PatternMiner } from "./evolution/pattern_miner.js";
 export { PatternMerger } from "./evolution/pattern_merger.js";

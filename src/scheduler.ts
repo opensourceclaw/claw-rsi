@@ -1,10 +1,14 @@
 /**
- * claw-rsi v5.1.0 — RSIScheduler
- * Automatic scheduled RSI cycle trigger with dry-run mode.
+ * claw-rsi v5.2.0 — RSIScheduler
+ * Automatic scheduled RSI cycle trigger with dry-run mode and effect tracking.
  */
 
 import { RSILoop } from "./rsi_loop.js";
 import type { RSICycleResult } from "./rsi_loop.js";
+import { EffectTracker } from "./effect-tracker.js";
+import type { EffectSummary } from "./effect-tracker.js";
+import { Observer } from "./observer.js";
+import type { HealthSnapshot } from "./observer.js";
 
 export interface SchedulerConfig {
   intervalMs: number;
@@ -19,6 +23,7 @@ export interface SchedulerState {
   lastRunAt: number | null;
   nextRunAt: number | null;
   config: SchedulerConfig;
+  effects: EffectSummary;
 }
 
 const DEFAULT_CONFIG: SchedulerConfig = {
@@ -36,10 +41,14 @@ export class RSIScheduler {
   private lastRunAt: number | null = null;
   private nextRunAt: number | null = null;
   private status: SchedulerState["status"] = "idle";
+  private tracker: EffectTracker;
+  private observer: Observer;
 
-  constructor(loop: RSILoop, config?: Partial<SchedulerConfig>) {
+  constructor(loop: RSILoop, config?: Partial<SchedulerConfig>, observer?: Observer) {
     this.loop = loop;
     this.config = { ...DEFAULT_CONFIG, ...config };
+    this.tracker = new EffectTracker();
+    this.observer = observer ?? new Observer();
   }
 
   start(): void {
@@ -72,10 +81,32 @@ export class RSIScheduler {
     this.loop.config.dryRun = effectiveDryRun;
     this.loop.config.maxProposals = this.config.maxProposalsPerCycle;
 
+    // v5.2.0 — Capture before metrics for effect tracking
+    let beforeSnapshot: HealthSnapshot | null = null;
+    try {
+      beforeSnapshot = await this.observer.collect();
+    } catch {
+      // Non-critical: proceed without metrics
+    }
+
     try {
       const result = await this.loop.runCycle();
       this.lastRun = result;
       this.lastRunAt = Date.now();
+
+      // v5.2.0 — Record effects for applied proposals
+      if (!effectiveDryRun && beforeSnapshot && result.applied.length > 0) {
+        try {
+          const afterSnapshot = await this.observer.collect();
+          for (const proposal of result.applied) {
+            this.tracker.storePending(proposal.id, this.metricsFromSnapshot(beforeSnapshot));
+            this.tracker.recordAfter(proposal.id, this.metricsFromSnapshot(afterSnapshot));
+          }
+        } catch {
+          // Non-critical: effect tracking failure shouldn't break cycle
+        }
+      }
+
       return result;
     } finally {
       this.loop.config.dryRun = prevDryRun;
@@ -94,10 +125,25 @@ export class RSIScheduler {
       lastRunAt: this.lastRunAt,
       nextRunAt: this.nextRunAt,
       config: { ...this.config },
+      effects: this.tracker.getSummary(),
     };
+  }
+
+  getEffectTracker(): EffectTracker {
+    return this.tracker;
   }
 
   updateConfig(partial: Partial<SchedulerConfig>): void {
     this.config = { ...this.config, ...partial };
+  }
+
+  private metricsFromSnapshot(snapshot: HealthSnapshot): Record<string, number> {
+    const metrics: Record<string, number> = {};
+    for (const [key, value] of Object.entries(snapshot)) {
+      if (typeof value === "number") {
+        metrics[key] = value;
+      }
+    }
+    return metrics;
   }
 }
