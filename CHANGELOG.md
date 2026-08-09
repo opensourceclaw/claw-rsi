@@ -4,6 +4,37 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [5.2.0] - 2026-08-09
+
+### Added
+
+- **EffectTracker** (`src/effect-tracker.ts`): Before/after metrics recording with automatic effect classification
+  - `storePending()`/`recordAfter()`: Capture and compare metrics snapshots
+  - Effect classification: >5% gain = improved, >5% drop = regressed, otherwise neutral
+  - Persistence to `.devclaw/rsi-effects.json` with load support
+- **ProposalScorer** (`src/proposal-scorer.ts`): Proposal scoring by impact × effort × risk
+  - impact: gap between currentValue and expectedValue
+  - effort: based on EvoAction (tune=easy, replace=hard)
+  - risk: based on EvoRisk (low=0.9, medium=0.5, high=0.2)
+- **ProposalQueue** (`src/proposal-queue.ts`): Proposal lifecycle management
+  - Status: pending → approved → applied → verified / rejected / rolled_back
+  - `next()` returns highest-scored approved proposal
+  - Full status filtering via `getAll(status?)`
+- **Scheduler Effect Tracking**: triggerNow() captures before/after health snapshots for applied proposals
+- **rsi_status tool**: Now includes effect tracking summary
+
+### Changed
+
+- `RSIScheduler.getStatus()` now includes `effects: EffectSummary`
+- `RSIScheduler` constructor accepts optional `Observer` parameter
+- `package.json`: 5.1.0 -> 5.2.0
+- Plugin manifests: 5.1.0 -> 5.2.0
+
+### Test Results
+
+- Build: Clean
+- Tests: 161 passed (137 existing + 24 new)
+
 ## [5.1.0] - 2026-08-09
 
 ### Added
