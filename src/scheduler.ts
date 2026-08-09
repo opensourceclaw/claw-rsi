@@ -1,12 +1,14 @@
 /**
- * claw-rsi v5.2.0 — RSIScheduler
- * Automatic scheduled RSI cycle trigger with dry-run mode and effect tracking.
+ * claw-rsi v5.3.0 — RSIScheduler
+ * Automatic scheduled RSI cycle trigger with effect tracking and history store.
  */
 
 import { RSILoop } from "./rsi_loop.js";
 import type { RSICycleResult } from "./rsi_loop.js";
 import { EffectTracker } from "./effect-tracker.js";
 import type { EffectSummary } from "./effect-tracker.js";
+import { HistoryStore } from "./history-store.js";
+import type { HistoryRecord } from "./history-store.js";
 import { Observer } from "./observer.js";
 import type { HealthSnapshot } from "./observer.js";
 
@@ -24,6 +26,7 @@ export interface SchedulerState {
   nextRunAt: number | null;
   config: SchedulerConfig;
   effects: EffectSummary;
+  historySummary: { total: number; successRate: number };
 }
 
 const DEFAULT_CONFIG: SchedulerConfig = {
@@ -43,12 +46,14 @@ export class RSIScheduler {
   private status: SchedulerState["status"] = "idle";
   private tracker: EffectTracker;
   private observer: Observer;
+  private historyStore: HistoryStore;
 
   constructor(loop: RSILoop, config?: Partial<SchedulerConfig>, observer?: Observer) {
     this.loop = loop;
     this.config = { ...DEFAULT_CONFIG, ...config };
     this.tracker = new EffectTracker();
     this.observer = observer ?? new Observer();
+    this.historyStore = new HistoryStore();
   }
 
   start(): void {
@@ -107,6 +112,25 @@ export class RSIScheduler {
         }
       }
 
+      // v5.3.0 — Record applied/rejected proposals to HistoryStore
+      for (const proposal of [...result.applied, ...result.rejected]) {
+        const effectRecords = this.tracker.getHistory(proposal.id);
+        const domain = (proposal as any).domain ?? "unknown";
+        this.historyStore.record({
+          proposalId: proposal.id,
+          title: proposal.title ?? proposal.id,
+          targetModule: domain as any,
+          action: "tune" as any,
+          risk: "medium" as any,
+          finalStatus: result.applied.includes(proposal) ? "applied" : "rejected",
+          effect: effectRecords.length > 0 ? effectRecords[0] : null,
+          addedToQueueAt: Date.now(),
+          appliedAt: result.applied.includes(proposal) ? Date.now() : null,
+          verifiedAt: null,
+          recordedAt: Date.now(),
+        });
+      }
+
       return result;
     } finally {
       this.loop.config.dryRun = prevDryRun;
@@ -119,6 +143,13 @@ export class RSIScheduler {
   }
 
   getStatus(): SchedulerState {
+    const records = this.historyStore.getAll();
+    const withEffect = records.filter(r => r.effect);
+    const improved = withEffect.filter(r => r.effect!.effect === "improved").length;
+    const historySummary = {
+      total: records.length,
+      successRate: withEffect.length > 0 ? Math.round((improved / withEffect.length) * 1000) / 1000 : 0,
+    };
     return {
       status: this.status,
       lastRun: this.lastRun,
@@ -126,11 +157,16 @@ export class RSIScheduler {
       nextRunAt: this.nextRunAt,
       config: { ...this.config },
       effects: this.tracker.getSummary(),
+      historySummary,
     };
   }
 
   getEffectTracker(): EffectTracker {
     return this.tracker;
+  }
+
+  getHistory(): HistoryStore {
+    return this.historyStore;
   }
 
   updateConfig(partial: Partial<SchedulerConfig>): void {

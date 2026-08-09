@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [5.3.0] - 2026-08-09
+
+### Added
+- **HistoryStore**: Unified persistent store queryable by module/action/risk/effect/status/time
+- **PatternAnalyzer**: Action effectiveness, module hotspots, recurring issues, category correlations
+- **SuccessRateStats**: Success rate by targetModule/action/risk/pairs + ROI ranking
+- **RLFeedback**: claw-rl learning signals (positive/negative/neutral) from history
+- Scheduler auto-records proposals to HistoryStore + rsi_status includes historySummary
+
+### Changed
+- 161 -> 186 tests (25 new), package.json: 5.2.0 -> 5.3.0
+
 ## [5.2.0] - 2026-08-09
 
 ### Added
