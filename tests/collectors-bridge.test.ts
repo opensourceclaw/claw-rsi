@@ -61,6 +61,9 @@ function mockNoFiles(): void {
 beforeAll(() => {
   for (const mod of MODULES) {
     const dir = path.join(process.cwd(), "node_modules", mod);
+    // Registry-published package (package.json main → dist) would shadow the
+    // stub and make require() load real code; rebuild a bare stub dir instead.
+    fs.rmSync(dir, { recursive: true, force: true });
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, "index.js"), "module.exports = { default: {} };");
   }
