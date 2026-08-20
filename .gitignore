@@ -45,3 +45,6 @@ transcripts/
 openclaw_plugin/
 openclaw.plugin.json
 src/openclaw.plugin.json
+
+# Vitest coverage
+coverage/

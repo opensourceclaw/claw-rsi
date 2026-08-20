@@ -8,6 +8,11 @@ export default defineConfig({
     deps: {
       external: [/better-sqlite3/, /express/, /claw-mem/],
     },
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.ts"],
+      exclude: ["src/**/*.d.ts", "src/cli.ts"],
+    },
   },
   resolve: {
     conditions: ["node"],
