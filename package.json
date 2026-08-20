@@ -1,5 +1,5 @@
 {
-  "name": "claw-rsi",
+  "name": "@opensourceclaw/claw-rsi",
   "version": "5.3.0",
   "type": "module",
   "description": "Recursive Self-Improvement loop for OpenClaw agents — observe, analyze, propose, verify",
@@ -16,10 +16,11 @@
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",
-    "claw-cog": "file:../claw-cog",
-    "claw-mem": "file:../claw-mem",
+    "claw-cog": "npm:@opensourceclaw/claw-cog@^6.5.0",
+    "claw-mem": "npm:@opensourceclaw/claw-mem@^7.3.0",
     "express": "^5.2.1",
-    "neoclaw": "file:../../neoclaw"
+    "neoclaw": "file:../../neoclaw",
+    "claw-ctx": "npm:@opensourceclaw/claw-ctx@^6.6.1"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",
@@ -37,5 +38,9 @@
     "claw-rsi"
   ],
   "author": "Peter Cheng",
-  "license": "Apache-2.0"
+  "license": "Apache-2.0",
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  }
 }
