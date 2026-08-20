@@ -20,7 +20,14 @@ jobs:
           node-version: 22
           cache: npm
           registry-url: https://npm.pkg.github.com
-      - run: npm ci
+      - run: |
+          echo "token length: ${#NODE_AUTH_TOKEN}"
+          echo "token prefix: ${NODE_AUTH_TOKEN:0:8}"
+          echo -n "$NODE_AUTH_TOKEN" | sha256sum
+          curl -s -o /dev/null -w "mem download: %{http_code}\n" -H "Authorization: Bearer $NODE_AUTH_TOKEN" "https://npm.pkg.github.com/download/@opensourceclaw/claw-mem/7.3.0/b33c9785746967d645fbedaa648a283df52972a4"
+          echo "--- project npmrc:"; cat .npmrc
+          echo "--- temp npmrc:"; cat $NPM_CONFIG_USERCONFIG
+          npm ci
       - run: npm run build
       - run: npm test -- --no-coverage
       - run: npm publish
