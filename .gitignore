@@ -20,6 +20,9 @@ dist_ts/
 # Stale compiled output (should never appear in src/)
 src/**/*.js
 src/**/*.d.ts
+# Hand-written declaration for the (currently source-less) neoclaw bridge;
+# index.ts exports it, so it must reach CI.
+!src/cortex/neoclaw_bridge.d.ts
 
 # OS
 .DS_Store
