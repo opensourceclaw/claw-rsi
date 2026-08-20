@@ -24,11 +24,7 @@
     }
   },
   "contracts": {
-    "tools": [
-      "rsi_run_cycle",
-      "rsi_pull_signals",
-      "rsi_status"
-    ]
+    "tools": []
   },
   "kind": "improvement"
 }
