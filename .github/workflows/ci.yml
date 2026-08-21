@@ -36,6 +36,8 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
         run: npm ci && npm run build
       - run: npm ci
+      # ext-collectors 测试期望 neoclaw 模块不可用（degrade 0.3）；file: link 指向 CI stub 会导致 require 成功
+      - run: rm -rf node_modules/neoclaw
       - run: npm run build
 
   test:
@@ -66,5 +68,7 @@ jobs:
         working-directory: ../claw-mem
         run: npm ci && npm run build
       - run: npm ci
+      # ext-collectors 测试期望 neoclaw 模块不可用（degrade 0.3）；file: link 指向 CI stub 会导致 require 成功
+      - run: rm -rf node_modules/neoclaw
       - run: npm run build
       - run: npm test
