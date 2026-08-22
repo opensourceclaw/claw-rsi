@@ -8,6 +8,10 @@
   },
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js",
+    "./pi": "./pi_plugin/index.ts"
+  },
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
@@ -20,7 +24,11 @@
     "claw-mem": "npm:@opensourceclaw/claw-mem@^7.3.0",
     "express": "^5.2.1",
     "neoclaw": "file:../../neoclaw",
-    "claw-ctx": "npm:@opensourceclaw/claw-ctx@^6.6.1"
+    "claw-ctx": "npm:@opensourceclaw/claw-ctx@^6.6.1",
+    "@sinclair/typebox": "^0.34.52"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-agent-core": "^0.84.2"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",
@@ -28,7 +36,8 @@
     "@types/node": "^20.0.0",
     "@vitest/coverage-v8": "^1.6.1",
     "typescript": "^5.4.0",
-    "vitest": "^1.6.0"
+    "vitest": "^1.6.0",
+    "@earendil-works/pi-agent-core": "^0.84.2"
   },
   "keywords": [
     "openclaw",
