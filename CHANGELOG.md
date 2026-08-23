@@ -1,3 +1,9 @@
+## [5.5.0] - 2026-08-23
+
+### Added
+
+- **`rsi_run_cycle` 可选参数 `includeProposals`**（`pi_plugin/`）: `true` 时透出完整 `proposals` 数组（`ImprovementProposal[]`，含 id/domain/riskLevel/description），供消费方（如 matrix-pi 决策循环）做真实提案归一化；缺省/`false` 返回形状零变化。新增 `tests/pi-run-cycle-include-proposals.test.ts` 4 用例。
+
 ## [5.4.0] - 2026-08-22
 
 ### Added
