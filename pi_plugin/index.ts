@@ -1,5 +1,5 @@
 /**
- * claw-rsi v5.3.0 — pi agent Runtime Plugin Entry
+ * claw-rsi v5.5.0 — pi agent Runtime Plugin Entry
  *
  * Wraps the 3 RSI tools as pi agent AgentTool definitions.
  * Executes via direct function calls from src/ (TypeScript source),
@@ -73,10 +73,13 @@ export const rsiTools: AgentTool[] = [
       dryRun: Type.Optional(
         Type.Boolean({ description: "If true, proposals are computed but not applied" }),
       ),
+      includeProposals: Type.Optional(
+        Type.Boolean({ description: "If true, include the full proposals array in the result" }),
+      ),
     }),
     execute: async (id, params) =>
       run(() => {
-        const p = params as { dryRun?: boolean };
+        const p = params as { dryRun?: boolean; includeProposals?: boolean };
         const observer = createCrossModuleObserver();
         const loop = new RSILoop({
           config: { dryRun: p.dryRun ?? false },
@@ -100,6 +103,7 @@ export const rsiTools: AgentTool[] = [
                 performanceScore: result.snapshot.performanceScore,
               }
             : null,
+          proposals: p.includeProposals ? result.proposals : undefined,
         };
       }),
   },
