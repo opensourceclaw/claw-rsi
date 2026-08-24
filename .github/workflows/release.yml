@@ -20,6 +20,12 @@ jobs:
           node-version: 22
           cache: npm
           registry-url: https://npm.pkg.github.com
+      - name: Provide file dependencies (real claw-mem)
+        run: |
+          git clone --depth 1 https://github.com/opensourceclaw/claw-mem.git ../claw-mem
+      - name: Build claw-mem (static import target)
+        working-directory: ../claw-mem
+        run: npm ci && npm run build
       - name: Provide file dependency stubs (neoclaw)
         run: |
           mkdir -p ../../neoclaw

@@ -21,7 +21,7 @@
   "dependencies": {
     "better-sqlite3": "^12.11.1",
     "claw-cog": "npm:@opensourceclaw/claw-cog@^6.5.0",
-    "claw-mem": "npm:@opensourceclaw/claw-mem@^7.3.0",
+    "claw-mem": "file:../claw-mem",
     "express": "^5.2.1",
     "neoclaw": "file:../../neoclaw",
     "claw-ctx": "npm:@opensourceclaw/claw-ctx@^6.6.1",
