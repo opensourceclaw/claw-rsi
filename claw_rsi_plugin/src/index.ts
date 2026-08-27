@@ -55,7 +55,7 @@ const plugin = {
   name: "ClawRSI Recursive Self-Improvement",
   description:
     "Recursive Self-Improvement loop with v2.0 auto-fix engine — observes, analyzes, proposes, verifies, and evolves improvements to the agent system.",
-  version: "2.0.0",
+  version: "5.5.1",
 
   register(api: any) {
     const config: RSIConfig = api.pluginConfig || {};
