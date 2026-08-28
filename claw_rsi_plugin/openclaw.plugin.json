@@ -30,5 +30,6 @@
       "rsi_pull_signals"
     ]
   },
-  "kind": "improvement"
+  "kind": "improvement",
+  "license": "Apache-2.0"
 }

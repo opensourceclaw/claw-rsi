@@ -5,7 +5,7 @@
   "name": "Claw RSI Module",
   "description": "Recursive Self-Improvement for agent systems - observes, analyzes, proposes, and verifies improvements",
   "author": "OpenClaw Team",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/opensourceclaw/claw-rsi"
@@ -17,10 +17,23 @@
     "evolution-cycle",
     "health-check"
   ],
-  "entry": "./openclaw_plugin/index.ts",
+  "entry": "./claw_rsi_plugin/index.ts",
   "exports": {
-    ".": "./openclaw_plugin/index.ts",
+    ".": "./claw_rsi_plugin/index.ts",
     "./types": "./src/types.ts"
+  },
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "dryRun": {
+        "type": "boolean",
+        "description": "If true, proposals are computed but not applied",
+        "default": false
+      },
+      "workspaceDir": {
+        "type": "string"
+      }
+    }
   },
   "activation": {
     "onStartup": true

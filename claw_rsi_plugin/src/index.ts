@@ -2,9 +2,11 @@
  * claw-rsi OpenClaw Plugin
  * Recursive Self-Improvement loop — observe, analyze, propose, verify.
  *
- * Uses the official OpenClaw plugin register(api) pattern for protocol compatibility.
+ * Uses the modern definePluginEntry interface (openclaw/plugin-sdk/plugin-entry).
  */
 
+import { Type } from "@sinclair/typebox";
+import { definePluginEntry } from "openclaw/plugin-sdk/plugin-entry";
 import {
   RSILoop,
   Observer,
@@ -50,14 +52,13 @@ function createCrossModuleObserver(): Observer {
   return observer;
 }
 
-const plugin = {
+export default definePluginEntry({
   id: "claw-rsi",
   name: "ClawRSI Recursive Self-Improvement",
   description:
     "Recursive Self-Improvement loop with v2.0 auto-fix engine — observes, analyzes, proposes, verifies, and evolves improvements to the agent system.",
-  version: "5.5.1",
 
-  register(api: any) {
+  register(api) {
     const config: RSIConfig = api.pluginConfig || {};
 
     // ── Neoclaw signal helper ────────────────────────────────────────────────
@@ -86,21 +87,16 @@ const plugin = {
 
     // ── Tool: rsi_run_cycle ──────────────────────────────────────────────────
 
-    api.registerTool(
-      (_toolCtx: any) => ({
-        name: "rsi_run_cycle",
-        description:
-          "Run one complete RSI cycle: observe cross-module health metrics (mem/cog/rl), analyze for issues, generate improvement proposals, verify against safety gates, and run the v2.0 auto-fix engine to evolve and validate proposals",
-        parameters: {
-          type: "object",
-          properties: {
-            dryRun: {
-              type: "boolean",
-              description: "If true, proposals are computed but not applied",
-            },
-          },
-        },
-        execute: async (_callId: string, params: { dryRun?: boolean }) => {
+    api.registerTool({
+      name: "rsi_run_cycle",
+      description:
+        "Run one complete RSI cycle: observe cross-module health metrics (mem/cog/rl), analyze for issues, generate improvement proposals, verify against safety gates, and run the v2.0 auto-fix engine to evolve and validate proposals",
+      parameters: Type.Object({
+        dryRun: Type.Optional(
+          Type.Boolean({ description: "If true, proposals are computed but not applied" }),
+        ),
+      }),
+      async execute(_callId: string, params: { dryRun?: boolean }) {
           const loopConfig: RSIConfig = {
             ...config,
             dryRun: params.dryRun ?? config.dryRun ?? false,
@@ -209,22 +205,16 @@ const plugin = {
             neoclawSignals,
           };
         },
-      }),
-      { names: ["rsi_run_cycle"] },
-    );
+      });
 
     // ── Tool: rsi_status ──────────────────────────────────────────────────
 
-    api.registerTool(
-      (_toolCtx: any) => ({
-        name: "rsi_status",
-        description:
-          "Print cross-module health report (mem/cog/rl) with improvement scores — analogous to 'rsi status' CLI",
-        parameters: {
-          type: "object",
-          properties: {},
-        },
-        execute: async () => {
+    api.registerTool({
+      name: "rsi_status",
+      description:
+        "Print cross-module health report (mem/cog/rl) with improvement scores — analogous to 'rsi status' CLI",
+      parameters: Type.Object({}),
+      async execute() {
           const observer = createCrossModuleObserver();
           const snapshot = observer.collect();
 
@@ -265,22 +255,16 @@ const plugin = {
               : null,
           };
         },
-      }),
-      { names: ["rsi_status"] },
-    );
+      });
 
     // ── Tool: rsi_pull_signals (v1.1) ─────────────────────────────────────────
 
-    api.registerTool(
-      (_toolCtx: any) => ({
-        name: "rsi_pull_signals",
-        description:
-          "Pull typed failure signals from neoclaw and return an aggregated report. Gracefully degrades if neoclaw is unavailable.",
-        parameters: {
-          type: "object",
-          properties: {},
-        },
-        execute: async () => {
+    api.registerTool({
+      name: "rsi_pull_signals",
+      description:
+        "Pull typed failure signals from neoclaw and return an aggregated report. Gracefully degrades if neoclaw is unavailable.",
+      parameters: Type.Object({}),
+      async execute() {
           const bridge = new NeoclawBridge();
           if (!bridge.isAvailable) {
             return {
@@ -325,10 +309,6 @@ const plugin = {
             statistics: stats,
           };
         },
-      }),
-      { names: ["rsi_pull_signals"] },
-    );
+      });
   },
-};
-
-export default plugin;
+});
