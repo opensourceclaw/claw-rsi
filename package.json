@@ -27,8 +27,18 @@
     "claw-ctx": "npm:@opensourceclaw/claw-ctx@^6.6.1",
     "@sinclair/typebox": "^0.34.52"
   },
+  "openclaw": {
+    "extensions": [
+      "./claw_rsi_plugin/index.ts"
+    ],
+    "compat": {
+      "pluginApi": ">=2026.3.28",
+      "minGatewayVersion": "2026.3.28"
+    }
+  },
   "peerDependencies": {
-    "@earendil-works/pi-agent-core": "^0.84.2"
+    "@earendil-works/pi-agent-core": "^0.84.2",
+    "openclaw": ">=2026.3.28"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",

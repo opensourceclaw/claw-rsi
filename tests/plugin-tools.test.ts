@@ -39,8 +39,8 @@ describe("RSI plugin registration contract", () => {
     expect(manifest.contracts.tools).toEqual(TOOLS);
   });
 
-  it("manifest entry points at openclaw_plugin/index.ts", () => {
+  it("manifest entry points at real entry claw_rsi_plugin/index.ts", () => {
     const manifest = JSON.parse(fs.readFileSync(MANIFEST, "utf-8"));
-    expect(manifest.entry).toBe("./openclaw_plugin/index.ts");
+    expect(manifest.entry).toBe("./claw_rsi_plugin/index.ts");
   });
 });
