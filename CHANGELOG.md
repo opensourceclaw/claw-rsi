@@ -1,3 +1,9 @@
+## [5.5.4] - 2026-08-30
+
+### Changed
+
+- **依赖声明清理**：`claw-mem` 从 `file:../claw-mem` 转 `npm:@opensourceclaw/claw-mem@^7.4.2`（registry 化，对齐 claw-cog/claw-ctx 模式）；`neoclaw` 从 `file:../../neoclaw` 删除，转为 optional peerDependencies（`>=6.20.0`，`peerDependenciesMeta.optional`），消费者不再被连带拉取本地文件依赖。
+
 ## [5.5.0] - 2026-08-23
 
 ### Added
