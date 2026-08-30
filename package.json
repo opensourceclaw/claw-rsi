@@ -1,8 +1,17 @@
 {
   "name": "@opensourceclaw/claw-rsi",
-  "version": "5.5.2",
+  "version": "5.5.3",
   "type": "module",
   "description": "Recursive Self-Improvement loop for OpenClaw agents — observe, analyze, propose, verify",
+  "files": [
+    "dist/",
+    "dist_ts/",
+    "claw_rsi_plugin/index.ts",
+    "claw_rsi_plugin/openclaw.plugin.json",
+    "claw_rsi_plugin/src/",
+    "openclaw.plugin.json",
+    "CHANGELOG.md"
+  ],
   "bin": {
     "rsi": "./dist_ts/src/cli.js"
   },
