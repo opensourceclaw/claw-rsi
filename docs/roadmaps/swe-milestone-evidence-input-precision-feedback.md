@@ -40,3 +40,11 @@
 ## 引用规范
 
 对外引用:arXiv 2603.13428 v4,基准名 **SWE-Milestone**;引机制不引死数字。
+
+---
+
+## 增补(2026-09-05 22:51):MUSE 子任务粒度 Reflect 启示
+
+**证据源**: ACL 2026 Findings(MUSE)——Reflect 在每个子任务完成后触发(成功→蒸馏进 Procedural Memory;失败→诊断+重规划),非 run 终局。
+
+**落点**:observe-analyze-propose 增 **substage 级轻量 reflect**——对治 SWE-Milestone 终局二值反馈的信用分配失败;与 HarnessEvolve 参考轨迹诊断(前条增补)配合:子任务级 reflect 出中间信号,参考轨迹出根因定位。错误模式卡因此获得中间态产出时机。
