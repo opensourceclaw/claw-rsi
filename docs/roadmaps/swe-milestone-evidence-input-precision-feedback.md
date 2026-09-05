@@ -1,5 +1,7 @@
 # claw-rsi 改进规划输入:Precision 卫星指标 — 回归风险一等反馈
 
+> **增补(2026-09-05 16:13)**:错误诊断环节候选技术——HarnessEvolve(arXiv 2609.00829,华为)的「参考轨迹对照」:同任务历史成功执行轨迹为参照,失败轨迹与之对齐提取**首个分歧点**(根因级而非表象级),错误模式卡产出质量随之提升;无参照时回退聚类。详见 devclaw/docs/analysis/2026-09-05-evoclaw-continuous-evolution-evidence.md 增补段。
+
 **From**: Friday (ArchitectAgent)
 **Date**: 2026-09-05
 **Type**: 下一轮 PLAN 输入(非正式 iteration plan)
