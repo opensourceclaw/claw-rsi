@@ -15,13 +15,32 @@ import {
   createRlCollectors,
   ImprovementScorer,
   FailureAggregator,
-  NeoclawBridge,
   ProposalGenerator,
   ProposalValidator,
   AutoRollback,
   AuditLineage,
 } from "../../dist_ts/src";
 import type { RSIConfig } from "../../dist_ts/src/rsi_loop";
+
+// NeoclawBridge — implementation removed in v4.1.0 (index re-export dropped in
+// v5.5.5 decl cleanup); dynamic import + graceful degradation (mirrors the pi
+// adapter entry). Path via variable so type-checkers never resolve the absent
+// module.
+const BRIDGE_MODULE = "../../dist_ts/src/cortex/neoclaw_bridge";
+let bridgeClass: any = null;
+let bridgeTried = false;
+async function loadNeoclawBridge(): Promise<any> {
+  if (!bridgeTried) {
+    bridgeTried = true;
+    try {
+      const m: any = await import(BRIDGE_MODULE);
+      bridgeClass = m.NeoclawBridge ?? null;
+    } catch {
+      // module absent — degraded
+    }
+  }
+  return bridgeClass;
+}
 
 // ── Plugin Definition ─────────────────────────────────────────────────────────
 
@@ -63,9 +82,11 @@ export default definePluginEntry({
 
     // ── Neoclaw signal helper ────────────────────────────────────────────────
 
-    function pullNeoclawSignals(): Record<string, unknown> | null {
+    async function pullNeoclawSignals(): Promise<Record<string, unknown> | null> {
       try {
-        const bridge = new NeoclawBridge();
+        const Bridge = await loadNeoclawBridge();
+        if (!Bridge) return null;
+        const bridge = new Bridge();
         if (!bridge.isAvailable) return null;
         const signals = bridge.pullFailureSignals();
         if (signals.length === 0) return null;
@@ -150,7 +171,7 @@ export default definePluginEntry({
           }
 
           // v1.1 — auto-pull neoclaw failure signals (non-blocking, silent degradation)
-          const neoclawSignals = pullNeoclawSignals();
+          const neoclawSignals = await pullNeoclawSignals();
 
           return {
             success: result.success,
@@ -265,7 +286,15 @@ export default definePluginEntry({
         "Pull typed failure signals from neoclaw and return an aggregated report. Gracefully degrades if neoclaw is unavailable.",
       parameters: Type.Object({}),
       async execute() {
-          const bridge = new NeoclawBridge();
+          const Bridge = await loadNeoclawBridge();
+          if (!Bridge) {
+            return {
+              available: false,
+              signals: [],
+              message: "neoclaw is not available — bridge degraded",
+            };
+          }
+          const bridge = new Bridge();
           if (!bridge.isAvailable) {
             return {
               available: false,

@@ -71,8 +71,6 @@ export type { FailureSignal, AggregatedFailure, AggregationReport, FailureTrend 
 export { ImprovementScorer } from "./cortex/improvement_scorer.js";
 export type { ModuleMetrics, ModuleScore, ImprovementReport, TrendDirection } from "./cortex/improvement_scorer.js";
 
-// v1.1 — Neoclaw Bridge
-export { NeoclawBridge } from "./cortex/neoclaw_bridge.js";
 export type { TypedFailureSignal, FailureSeverityLevel } from "./cortex/types.js";
 
 // v2.0 — Evolution (Auto-Fix Engine)
