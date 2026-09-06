@@ -5,7 +5,6 @@
   "description": "Recursive Self-Improvement loop for OpenClaw agents — observe, analyze, propose, verify",
   "files": [
     "dist/",
-    "dist_ts/",
     "claw_rsi_plugin/index.ts",
     "claw_rsi_plugin/openclaw.plugin.json",
     "claw_rsi_plugin/src/",
@@ -13,7 +12,7 @@
     "CHANGELOG.md"
   ],
   "bin": {
-    "rsi": "./dist_ts/src/cli.js"
+    "rsi": "./dist/cli.js"
   },
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

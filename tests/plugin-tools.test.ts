@@ -3,7 +3,7 @@
  *
  * Runtime execution of the plugin (register + tool calls) is verified by
  * scripts/perf-baseline.mjs (B-ALL-3) and the perf JSON output, because the
- * plugin's CJS build output (dist_ts/) cannot be loaded inside vitest's ESM
+ * plugin's compiled build output cannot be loaded inside vitest's ESM
  * sandbox ("type": "module" repo). These tests pin the registration contract
  * at source level.
  */

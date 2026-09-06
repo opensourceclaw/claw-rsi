@@ -2,7 +2,7 @@
 
 ### Fixed
 
-- **发布包 dangling re-export 修复**（issue #1）：删除 `src/index.ts` 中 `export { NeoclawBridge } from "./cortex/neoclaw_bridge.js"` 残留（实现自 v4.1.0 已移除，仅剩手写 .d.ts 与陈旧编译产物）——顶层 `import ... from "claw-rsi"` 运行时 module-not-found。孤儿声明 `src/cortex/neoclaw_bridge.d.ts` 与其 .gitignore 例外一并移除；claw_rsi_plugin 与 pi_plugin 两侧插件入口改用既有优雅降级模式（变量路径动态 import），`rsi_pull_signals` 在桥缺失时返回 `{ available: false }` 而非抛错。
+- **发布包 dangling re-export 修复**（issue #1）：删除 `src/index.ts` 中对已移除实现（v4.1.0）的 NeoclawBridge 悬空 re-export 及其孤儿手写声明——顶层 `import ... from "claw-rsi"` 运行时 module-not-found。claw_rsi_plugin 与 pi_plugin 两侧插件入口改用既有优雅降级模式（动态 import），`rsi_pull_signals` 在桥缺失时返回 `{ available: false }` 而非抛错；随返工轮 R1 一并切除无主构建树 dist_ts/（files/bin 指向 dist/，8 处 tarball 残留归零）。
 
 ## [5.5.4] - 2026-08-30
 
