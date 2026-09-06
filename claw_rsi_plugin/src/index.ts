@@ -19,14 +19,14 @@ import {
   ProposalValidator,
   AutoRollback,
   AuditLineage,
-} from "../../dist_ts/src";
-import type { RSIConfig } from "../../dist_ts/src/rsi_loop";
+} from "../../dist";
+import type { RSIConfig } from "../../dist/rsi_loop";
 
 // NeoclawBridge — implementation removed in v4.1.0 (index re-export dropped in
 // v5.5.5 decl cleanup); dynamic import + graceful degradation (mirrors the pi
 // adapter entry). Path via variable so type-checkers never resolve the absent
 // module.
-const BRIDGE_MODULE = "../../dist_ts/src/cortex/neoclaw_bridge";
+const BRIDGE_MODULE = "../../dist/cortex/neoclaw_bridge";
 let bridgeClass: any = null;
 let bridgeTried = false;
 async function loadNeoclawBridge(): Promise<any> {
