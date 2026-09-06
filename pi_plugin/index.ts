@@ -5,9 +5,9 @@
  * Executes via direct function calls from src/ (TypeScript source),
  * the same business path the OpenClaw plugin uses.
  *
- * Modules are imported individually (not via ../src) because
- * src/cortex/neoclaw_bridge.ts has no implementation file (only .d.ts,
- * known defect); importing through the index would fail at module load.
+ * Modules are imported individually (not via ../src) because the index used
+ * to re-export a source-less neoclaw bridge (known defect, dangling re-export
+ * removed in v5.5.5); importing through the index would fail at module load.
  */
 
 import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
@@ -23,11 +23,14 @@ import { ProposalValidator } from "../src/evolution/proposal_validator";
 import { AutoRollback } from "../src/evolution/auto_rollback";
 import { AuditLineage } from "../src/evolution/audit_lineage";
 
-// NeoclawBridge — no .ts implementation (only .d.ts, known defect).
-// Dynamic import + graceful degradation; picks up once source is restored.
+// NeoclawBridge — no .ts implementation since v4.1.0 (declaration removed in
+// v5.5.5 decl cleanup). Dynamic import + graceful degradation; picks up once
+// source is restored. Path via variable so type-checkers never resolve the
+// intentionally absent module.
+const BRIDGE_MODULE = "../src/cortex/neoclaw_bridge";
 let NeoclawBridge: any;
 try {
-  const cortex = await import("../src/cortex/neoclaw_bridge");
+  const cortex: any = await import(BRIDGE_MODULE);
   NeoclawBridge = cortex.NeoclawBridge;
 } catch {}
 
