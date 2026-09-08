@@ -448,10 +448,13 @@ describe("RSILoop", () => {
     const result = loop.runCycle();
 
     expect(result.success).toBe(true);
-    // In dryRun, proposals are counted as "applied" (simulated)
+    // In dryRun, proposals are counted as "applied" (simulated)。
+    // v5.6.0 Gate 4：high-risk 无伴随测试的提案被拒（proposer 规则推断 accompaniedTests=[]），
+    // dryRun 模拟面仅覆盖通过门禁的提案。
+    const nonHighRisk = result.proposals.filter(p => p.riskLevel !== "high");
     if (result.proposals.length > 0) {
-      expect(result.applied.length).toBe(result.proposals.length);
-      expect(result.rejected).toHaveLength(0);
+      expect(result.applied.length).toBe(nonHighRisk.length);
+      expect(result.rejected.length).toBe(result.proposals.length - nonHighRisk.length);
     }
   });
 
