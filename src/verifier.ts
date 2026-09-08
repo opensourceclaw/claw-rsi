@@ -90,7 +90,33 @@ export class Verifier {
       };
     }
 
-    // --- Gate 4: Auto-approve for whitelisted domains ---
+    // --- Gate 4 (v5.6.0): Regression gate — high-risk proposals must be
+    // accompanied by regression tests. Placed BEFORE auto-approve so a
+    // whitelisted-domain + high-risk + empty-tests proposal cannot bypass.
+    // 运行时防御：类型必填之外，防未来绕过字段必填的 JSON 直灌——
+    // declaration undefined 等价空声明（high risk 拒；低风险放行并 warn，不抛异常）。
+    const decl = proposal.regressionDeclaration;
+    if (decl === undefined || decl === null) {
+      const reason =
+        `Proposal missing regressionDeclaration (risk=${proposal.riskLevel}). ` +
+        (proposal.riskLevel === "high"
+          ? "High-risk proposal must be accompanied by regression tests."
+          : "Treated as no-touch declaration for low/medium risk.");
+      if (proposal.riskLevel === "high") {
+        return { passed: false, reason, details: { gate: "regression" } };
+      }
+      console.warn(`[rsi] verifier: ${reason}`);
+    } else if (proposal.riskLevel === "high" && decl.accompaniedTests.length === 0) {
+      return {
+        passed: false,
+        reason:
+          `High-risk proposal must be accompanied by regression tests ` +
+          `(touchedBehaviors=${decl.touchedBehaviors.length}; accompaniedTests=0).`,
+        details: { gate: "regression" },
+      };
+    }
+
+    // --- Gate 5 (was Gate 4): Auto-approve for whitelisted domains ---
     if (this._autoApproveDomains.has(proposal.domain)) {
       return {
         passed: true,

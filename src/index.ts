@@ -6,7 +6,8 @@
 
 export { Observer, HealthSnapshot, MetricCollector } from "./observer.js";
 export { Analyzer, AnalysisReport, Finding, Severity } from "./analyzer.js";
-export { Proposer, ImprovementProposal, ProposalDomain } from "./proposer.js";
+export { Proposer, ImprovementProposal, ProposalDomain, createProposal } from "./proposer.js";
+export type { RegressionDeclaration } from "./proposer.js";
 export { Verifier, Verdict } from "./verifier.js";
 export { RSILoop, RSIConfig, RSICycleResult, CycleStage } from "./rsi_loop.js";
 export {
