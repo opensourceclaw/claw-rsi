@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { ProposalScorer } from "../src/proposal-scorer.js";
+import { ProposalScorer, REGRESSION_PENALTY } from "../src/proposal-scorer.js";
 import type { EvoProposal } from "../src/evolution/types.js";
 
 function makeProposal(overrides: Partial<EvoProposal> = {}): EvoProposal {
@@ -75,6 +75,40 @@ describe("ProposalScorer", () => {
       const score = scorer.score(makeProposal());
       expect(score.proposalId).toBe("p1");
       expect(score.score).toBeGreaterThan(0);
+    });
+  });
+
+  // v5.6.0（裁决 #1）— 开放 regressionPenaltyIds 签名 + REGRESSION_PENALTY，不接线
+  describe("regressionPenaltyIds (v5.6.0)", () => {
+    it("leaves score unchanged when penalty set is absent", () => {
+      const score = scorer.score(makeProposal());
+      expect(score.score).toBeCloseTo(score.impact * score.effort * score.risk, 3);
+    });
+
+    it("halves score when proposal id is in the penalty set", () => {
+      // 0.4 impact × 0.9 effort × 0.9 risk = 0.324（半格整）；×0.5 = 0.162 无 round 误差
+      const proposal = makeProposal({ currentValue: 0.5, expectedValue: 0.9 });
+      const base = scorer.score(proposal);
+      const penalized = scorer.score(proposal, undefined, new Set(["p1"]));
+      expect(base.score).toBe(0.324);
+      expect(penalized.score).toBe(base.score * REGRESSION_PENALTY);
+      expect(REGRESSION_PENALTY).toBe(0.5);
+    });
+
+    it("ignores proposals not in the penalty set", () => {
+      const proposal = makeProposal();
+      const base = scorer.score(proposal);
+      const untouched = scorer.score(proposal, undefined, new Set(["other-id"]));
+      expect(untouched.score).toBe(base.score);
+    });
+
+    it("rank passes the penalty set through", () => {
+      const proposals = [
+        makeProposal({ id: "p1", currentValue: 0.1, expectedValue: 0.9 }),
+        makeProposal({ id: "p2", currentValue: 0.1, expectedValue: 0.9 }),
+      ];
+      const ranked = scorer.rank(proposals, undefined, new Set(["p2"]));
+      expect(ranked[0].proposalId).toBe("p1"); // p2 减半后落到 p1 之后
     });
   });
 });

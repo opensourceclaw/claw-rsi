@@ -28,22 +28,38 @@ const RISK_MAP: Record<EvoRisk, number> = {
   high: 0.2,
 };
 
+/**
+ * v5.6.0（裁决 #1）— 有窗口回归历史的提案质量减半。零调用点：仅开放签名不接线，
+ * 左链（EffectTracker precisionRegressed）→ 右链（ProposalScorer）折算属架构问题，
+ * 另立 v5.7.x 评估（设计 §3.6）。
+ */
+export const REGRESSION_PENALTY = 0.5;
+
 export class ProposalScorer {
-  score(proposal: EvoProposal, moduleMetrics?: ModuleMetrics | ImprovementReport): ProposalScore {
+  score(
+    proposal: EvoProposal,
+    moduleMetrics?: ModuleMetrics | ImprovementReport,
+    regressionPenaltyIds?: ReadonlySet<string>,
+  ): ProposalScore {
     const impact = this.calcImpact(proposal);
     const effort = this.calcEffort(proposal);
     const risk = this.calcRisk(proposal);
+    const penalty = regressionPenaltyIds?.has(proposal.id) ? REGRESSION_PENALTY : 1;
     return {
       proposalId: proposal.id,
       impact,
       effort,
       risk,
-      score: Math.round(impact * effort * risk * 1000) / 1000,
+      score: Math.round(impact * effort * risk * penalty * 1000) / 1000,
     };
   }
 
-  rank(proposals: EvoProposal[], moduleMetrics?: ModuleMetrics | ImprovementReport): ProposalScore[] {
-    const scores = proposals.map(p => this.score(p, moduleMetrics));
+  rank(
+    proposals: EvoProposal[],
+    moduleMetrics?: ModuleMetrics | ImprovementReport,
+    regressionPenaltyIds?: ReadonlySet<string>,
+  ): ProposalScore[] {
+    const scores = proposals.map(p => this.score(p, moduleMetrics, regressionPenaltyIds));
     scores.sort((a, b) => b.score - a.score);
     return scores;
   }
