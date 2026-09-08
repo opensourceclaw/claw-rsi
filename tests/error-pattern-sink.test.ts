@@ -5,11 +5,18 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
 import { MemoryManagerSink } from "../src/error-pattern-sink.js";
 import type { ErrorPatternSink } from "../src/error-pattern-sink.js";
 import { Observer } from "../src/observer.js";
 import { RSILoop } from "../src/rsi_loop.js";
+import { ReflectStage } from "../src/reflect-stage.js";
+import { HistoryStore } from "../src/history-store.js";
+import { EffectTracker } from "../src/effect-tracker.js";
 import type { AnalysisReport } from "../src/analyzer.js";
+import type { HistoryRecord } from "../src/history-store.js";
 
 // ---------------------------------------------------------------------------
 // MemoryManagerSink — 委托正确性（mock 注入）
@@ -83,32 +90,34 @@ describe("MemoryManagerSink (v5.6.0)", () => {
 // rsi_loop 接线 — extractErrorPatterns → sink 序列（fake sink 注入）
 // ---------------------------------------------------------------------------
 
-describe("RSILoop error-pattern card emission (v5.6.0)", () => {
-  const makeSink = (): ErrorSinkHarness => {
-    const calls: string[] = [];
-    const stored: unknown[] = [];
-    const sink: ErrorPatternSink = {
-      match: (q: string) => {
-        calls.push(`match:${q}`);
-        return harness.matchResults;
-      },
-      recordHit: (id: string) => { calls.push(`hit:${id}`); },
-      store: (draft) => { calls.push("store"); stored.push(draft); },
-    };
-    const harness: ErrorSinkHarness & { matchResults: Array<{ cardId: string; symptom: string }> } = {
-      sink,
-      calls,
-      stored,
-      matchResults: [],
-    };
-    return harness as ErrorSinkHarness;
-  };
+type ErrorSinkHarness = {
+  sink: ErrorPatternSink;
+  calls: string[];
+  stored: unknown[];
+};
 
-  type ErrorSinkHarness = {
-    sink: ErrorPatternSink;
-    calls: string[];
-    stored: unknown[];
+/** 模块级 sink harness（接线与 T4 reflect 两个 describe 共用） */
+function makeSink(): ErrorSinkHarness & { matchResults: Array<{ cardId: string; symptom: string }> } {
+  const calls: string[] = [];
+  const stored: unknown[] = [];
+  const harness = {
+    sink: {} as ErrorPatternSink,
+    calls,
+    stored,
+    matchResults: [] as Array<{ cardId: string; symptom: string }>,
   };
+  harness.sink = {
+    match: (q: string) => {
+      calls.push(`match:${q}`);
+      return harness.matchResults;
+    },
+    recordHit: (id: string) => { calls.push(`hit:${id}`); },
+    store: (draft) => { calls.push("store"); stored.push(draft); },
+  };
+  return harness;
+}
+
+describe("RSILoop error-pattern card emission (v5.6.0)", () => {
 
   const unhealthyLoop = (sink: ErrorPatternSink): RSILoop => {
     const observer = new Observer();
@@ -203,5 +212,84 @@ describe("RSILoop error-pattern card emission (v5.6.0)", () => {
     };
     loop._emitErrorPatternCards(report);
     expect(h.calls.filter(c => c === "store")).toHaveLength(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// v5.6.0 T4 — reflect 接线：failure-diagnosis 草稿 → 出卡 extraSignals
+// ---------------------------------------------------------------------------
+
+describe("RSILoop reflect → error-pattern cards (v5.6.0 T4)", () => {
+  const healthyObserver = (): Observer => {
+    const observer = new Observer();
+    observer.unregister("healthScore");
+    observer.unregister("coverageScore");
+    observer.unregister("performanceScore");
+    observer.register("healthScore", "mock", () => 0.99);
+    observer.register("coverageScore", "mock", () => 0.99);
+    observer.register("performanceScore", "mock", () => 0.99);
+    return observer;
+  };
+
+  const seedRejected = (): ReflectStage => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rsi-t4-"));
+    const history = new HistoryStore(path.join(dir, "history.json"));
+    const effects = new EffectTracker(path.join(dir, "effects.json"), 7);
+    history.record({
+      proposalId: "p-r1",
+      title: "proposal p1 被窗口回归吸收（mem 反向恶化）",
+      targetModule: "mem",
+      action: "tune",
+      risk: "high",
+      finalStatus: "rejected",
+      effect: null,
+      addedToQueueAt: Date.now(),
+      appliedAt: null,
+      verifiedAt: null,
+      recordedAt: Date.now(),
+    } as HistoryRecord);
+    return new ReflectStage({ history, effects });
+  };
+
+  it("stores a diagnosis card when reflect distills a failure (no critical findings)", () => {
+    const h = makeSink();
+    const loop = new RSILoop({
+      observer: healthyObserver(),
+      errorPatternSink: h.sink,
+      reflectStage: seedRejected(),
+    });
+    const result = loop.runCycle();
+
+    expect(result.success).toBe(true);
+    expect(result.stageFailed).toBeNull();
+    // healthy observer → 唯一卡来自 reflect failure-diagnosis（extraSignals 汇入 analyze 出口）
+    expect(h.calls.filter(c => c === "store")).toHaveLength(1);
+    expect(h.calls.filter(c => c.startsWith("hit:"))).toEqual([]);
+    const draft = h.stored[0] as { errorSignature: { symptom: string }; rootCauseCategory: string };
+    expect(draft.errorSignature.symptom).toContain("窗口回归");
+    expect(draft.rootCauseCategory).toBe("transition-judgment"); // 自由文本 → 保守默认
+  });
+
+  it("reflect distillation failure warns and does not break the cycle", () => {
+    const failing = new ReflectStage({
+      history: { getAll: () => { throw new Error("history store exploded"); } } as unknown as HistoryStore,
+      effects: {} as unknown as EffectTracker,
+    });
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const h = makeSink();
+      const loop = new RSILoop({
+        observer: healthyObserver(),
+        errorPatternSink: h.sink,
+        reflectStage: failing,
+      });
+      const result = loop.runCycle();
+      expect(result.success).toBe(true);
+      expect(result.stageFailed).toBeNull();
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("reflect stage failed"));
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("history store exploded"));
+    } finally {
+      warnSpy.mockRestore();
+    }
   });
 });
