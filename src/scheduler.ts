@@ -6,17 +6,20 @@
 import { RSILoop } from "./rsi_loop.js";
 import type { RSICycleResult } from "./rsi_loop.js";
 import { EffectTracker } from "./effect-tracker.js";
-import type { EffectSummary } from "./effect-tracker.js";
+import type { EffectSummary, PrecisionFace } from "./effect-tracker.js";
 import { HistoryStore } from "./history-store.js";
 import type { HistoryRecord } from "./history-store.js";
 import { Observer } from "./observer.js";
 import type { HealthSnapshot } from "./observer.js";
+import type { ImprovementProposal } from "./proposer.js";
 
 export interface SchedulerConfig {
   intervalMs: number;
   dryRun: boolean;
   maxProposalsPerCycle: number;
   enabled: boolean;
+  /** v5.6.0 — 窗口回归判定天数（透传 EffectTracker，默认 7） */
+  regressionWindowDays?: number;
 }
 
 export interface SchedulerState {
@@ -36,6 +39,23 @@ const DEFAULT_CONFIG: SchedulerConfig = {
   enabled: false,
 };
 
+/**
+ * v5.6.0 — 从提案 regressionDeclaration 提取 PrecisionFace（适配层，独立导出供单测）。
+ * ImprovementProposal 声明类型（T2 定义）此刻尚未存在，读取按运行时探测：
+ * undefined（无声明/JSON 直灌缺字段）→ 单维退化判定（设计 §4.3 运行时防御同语义）。
+ */
+export function proposalPrecisionFace(proposal: ImprovementProposal): PrecisionFace | undefined {
+  const decl = (proposal as unknown as {
+    regressionDeclaration?: { touchedBehaviors: string[]; accompaniedTests: string[] };
+  }).regressionDeclaration;
+  if (!decl) return undefined;
+  return {
+    touchedBehaviors: decl.touchedBehaviors,
+    regressionRisk: proposal.riskLevel,
+    regressionTested: decl.accompaniedTests.length > 0,
+  };
+}
+
 export class RSIScheduler {
   private loop: RSILoop;
   private config: SchedulerConfig;
@@ -51,7 +71,7 @@ export class RSIScheduler {
   constructor(loop: RSILoop, config?: Partial<SchedulerConfig>, observer?: Observer) {
     this.loop = loop;
     this.config = { ...DEFAULT_CONFIG, ...config };
-    this.tracker = new EffectTracker();
+    this.tracker = new EffectTracker(undefined, this.config.regressionWindowDays);
     this.observer = observer ?? new Observer();
     this.historyStore = new HistoryStore();
   }
@@ -105,7 +125,11 @@ export class RSIScheduler {
           const afterSnapshot = await this.observer.collect();
           for (const proposal of result.applied) {
             this.tracker.storePending(proposal.id, this.metricsFromSnapshot(beforeSnapshot));
-            this.tracker.recordAfter(proposal.id, this.metricsFromSnapshot(afterSnapshot));
+            this.tracker.recordAfter(
+              proposal.id,
+              this.metricsFromSnapshot(afterSnapshot),
+              proposalPrecisionFace(proposal),
+            );
           }
         } catch {
           // Non-critical: effect tracking failure shouldn't break cycle
@@ -115,13 +139,12 @@ export class RSIScheduler {
       // v5.3.0 — Record applied/rejected proposals to HistoryStore
       for (const proposal of [...result.applied, ...result.rejected]) {
         const effectRecords = this.tracker.getHistory(proposal.id);
-        const domain = (proposal as any).domain ?? "unknown";
         this.historyStore.record({
           proposalId: proposal.id,
-          title: proposal.title ?? proposal.id,
-          targetModule: domain as any,
-          action: "tune" as any,
-          risk: "medium" as any,
+          title: proposal.title,
+          targetModule: proposal.domain as unknown as HistoryRecord["targetModule"], // ProposalDomain ⊄ EvoTarget：跨域承载（v5.3 既有结构）
+          action: "tune",
+          risk: "medium",
           finalStatus: result.applied.includes(proposal) ? "applied" : "rejected",
           effect: effectRecords.length > 0 ? effectRecords[0] : null,
           addedToQueueAt: Date.now(),

@@ -3,6 +3,9 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
 
 // Mock RSILoop.runCycle to avoid side effects
 const mockRunCycle = vi.fn();
@@ -144,6 +147,64 @@ describe("RSIScheduler", () => {
       const state = scheduler.getStatus();
       expect(state.config.enabled).toBe(true);
       expect(state.config.intervalMs).toBe(3600000);
+    });
+
+    it("carries regressionWindowDays through config (v5.6.0)", async () => {
+      const scheduler = await createScheduler({ regressionWindowDays: 3 });
+      expect(scheduler.getStatus().config.regressionWindowDays).toBe(3);
+      scheduler.updateConfig({ regressionWindowDays: 14 });
+      expect(scheduler.getStatus().config.regressionWindowDays).toBe(14);
+    });
+
+    it("omits regressionWindowDays by default (tracker defaults to 7)", async () => {
+      const scheduler = await createScheduler();
+      expect(scheduler.getStatus().config.regressionWindowDays).toBeUndefined();
+    });
+  });
+
+  // v5.6.0 — precisionFace 适配层：proposal → PrecisionFace（提取函数单测；
+  // triggerNow→recordAfter 全链集成在 T4 共享实例注入后补，防污染 .devclaw 真实数据）
+  describe("proposalPrecisionFace (v5.6.0)", () => {
+    const base = {
+      id: "p1", title: "t", domain: "test", description: "d",
+      expectedImpact: "e", sourceFinding: "coverageScore",
+    };
+
+    it("extracts face from regressionDeclaration with tested flag", async () => {
+      const { proposalPrecisionFace } = await import("../src/scheduler.js");
+      const face = proposalPrecisionFace({
+        ...base,
+        riskLevel: "high",
+        regressionDeclaration: {
+          touchedBehaviors: ["coverage-rules"],
+          potentialRegressions: [],
+          accompaniedTests: ["cov-edge.test"],
+        },
+      });
+      expect(face).toEqual({
+        touchedBehaviors: ["coverage-rules"],
+        regressionRisk: "high",
+        regressionTested: true,
+      });
+    });
+
+    it("marks regressionTested=false when accompaniedTests empty", async () => {
+      const { proposalPrecisionFace } = await import("../src/scheduler.js");
+      const face = proposalPrecisionFace({
+        ...base,
+        riskLevel: "medium",
+        regressionDeclaration: {
+          touchedBehaviors: ["x"],
+          potentialRegressions: [],
+          accompaniedTests: [],
+        },
+      });
+      expect(face).toEqual({ touchedBehaviors: ["x"], regressionRisk: "medium", regressionTested: false });
+    });
+
+    it("returns undefined without declaration (single-dim fallback)", async () => {
+      const { proposalPrecisionFace } = await import("../src/scheduler.js");
+      expect(proposalPrecisionFace({ ...base, riskLevel: "low" })).toBeUndefined();
     });
   });
 
