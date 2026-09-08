@@ -1,6 +1,6 @@
 {
   "id": "claw-rsi",
-  "version": "5.5.5",
+  "version": "5.6.0",
   "kind": "rsi",
   "name": "Claw RSI Module",
   "description": "Recursive Self-Improvement for agent systems - observes, analyzes, proposes, and verifies improvements",
