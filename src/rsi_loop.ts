@@ -15,9 +15,10 @@
  */
 
 import { Observer, HealthSnapshot } from "./observer.js";
-import { Analyzer, AnalysisReport } from "./analyzer.js";
+import { Analyzer, AnalysisReport, extractErrorPatterns } from "./analyzer.js";
 import { Proposer, ImprovementProposal } from "./proposer.js";
 import { Verifier, Verdict } from "./verifier.js";
+import { MemoryManagerSink, ErrorPatternSink } from "./error-pattern-sink.js";
 
 // v2.0 — Evolution
 import { ImprovementScorer } from "./cortex/improvement_scorer.js";
@@ -108,6 +109,9 @@ export class RSILoop {
   _auditLineage: AuditLineage;
   _improvementScorer: ImprovementScorer;
 
+  // v5.6.0 — 错误模式卡存储面
+  _errorPatternSink: ErrorPatternSink;
+
   constructor(options?: {
     config?: RSIConfig;
     observer?: Observer;
@@ -118,6 +122,8 @@ export class RSILoop {
     proposalValidator?: ProposalValidator;
     autoRollback?: AutoRollback;
     auditLineage?: AuditLineage;
+    // v5.6.0 — 错误模式卡存储面（缺省直连 MemoryManager）
+    errorPatternSink?: ErrorPatternSink;
   }) {
     this.config = {
       dryRun: false,
@@ -129,6 +135,7 @@ export class RSILoop {
     this._analyzer = options?.analyzer ?? new Analyzer();
     this._proposer = options?.proposer ?? new Proposer();
     this._verifier = options?.verifier ?? new Verifier();
+    this._errorPatternSink = options?.errorPatternSink ?? new MemoryManagerSink();
 
     // v2.0
     this._proposalGenerator = options?.proposalGenerator ?? new ProposalGenerator();
@@ -155,6 +162,9 @@ export class RSILoop {
     } catch (err) {
       return this._fail("analyze", err);
     }
+
+    // ---- v5.6.0 ERROR-PATTERN CARDS（analyze 成功后、propose 前；每张独立降级不断环）----
+    this._emitErrorPatternCards(analysis);
 
     // ---- PROPOSE ---------------------------------------------------------
     let proposals: ImprovementProposal[];
@@ -365,6 +375,33 @@ export class RSILoop {
     }
 
     return results;
+  }
+
+  // ------------------------------------------------------------------------
+  // v5.6.0 — Error pattern cards
+  // ------------------------------------------------------------------------
+
+  /**
+   * 错误模式卡产出（T3）：analyze 报告 → 规则提取（≤MAX_CARDS_PER_CYCLE）→
+   * sink 查重：命中 → recordHit（edit-on-recur 不建新卡）；未命中 → store（新卡）。
+   * 每张卡独立 try/catch → console.warn 降级，前卡失败不阻断后卡与主环
+   * （与 _evolve 非致命异常哲学一致）。T4 接入 reflect 失败诊断（extraSignals）。
+   */
+  _emitErrorPatternCards(analysis: AnalysisReport): void {
+    const drafts = extractErrorPatterns(analysis);
+    for (const draft of drafts) {
+      try {
+        const hits = this._errorPatternSink.match(draft.errorSignature.symptom, 3);
+        if (hits.length > 0) {
+          this._errorPatternSink.recordHit(hits[0].cardId);
+        } else {
+          this._errorPatternSink.store(draft);
+        }
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : String(err);
+        console.warn(`[rsi] error-pattern sink failed: ${reason}`);
+      }
+    }
   }
 
   // ------------------------------------------------------------------------
