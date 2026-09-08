@@ -68,12 +68,19 @@ export class RSIScheduler {
   private observer: Observer;
   private historyStore: HistoryStore;
 
-  constructor(loop: RSILoop, config?: Partial<SchedulerConfig>, observer?: Observer) {
+  constructor(
+    loop: RSILoop,
+    config?: Partial<SchedulerConfig>,
+    observer?: Observer,
+    shared?: { historyStore?: HistoryStore; effectTracker?: EffectTracker },
+  ) {
     this.loop = loop;
     this.config = { ...DEFAULT_CONFIG, ...config };
-    this.tracker = new EffectTracker(undefined, this.config.regressionWindowDays);
+    // v5.6.0 T4 — 共享实例注入（capability 唯一组装点经此配对 loop 侧 ReflectStage 与
+    // 调度侧效果/历史记录空间）；缺省自建（regressionWindowDays 仅对自建 tracker 生效）
+    this.tracker = shared?.effectTracker ?? new EffectTracker(undefined, this.config.regressionWindowDays);
     this.observer = observer ?? new Observer();
-    this.historyStore = new HistoryStore();
+    this.historyStore = shared?.historyStore ?? new HistoryStore();
   }
 
   start(): void {

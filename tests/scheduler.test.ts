@@ -222,4 +222,51 @@ describe("RSIScheduler", () => {
       expect(state2.config.enabled).toBe(false);
     });
   });
+
+  // v5.6.0 T4 — 共享实例注入：triggerNow 效果/历史记录落在注入 store（loop 侧 ReflectStage 同源蒸馏；
+  // 兑现 L166 注记——此前 triggerNow→recordAfter 全链集成未测，防污染 .devclaw 真实数据）
+  describe("shared instance injection (v5.6.0 T4)", () => {
+    it("uses injected historyStore/effectTracker (same object exposed via getters)", async () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rsi-sched-"));
+      const { HistoryStore } = await import("../src/history-store.js");
+      const { EffectTracker } = await import("../src/effect-tracker.js");
+      const { RSIScheduler } = await import("../src/scheduler.js");
+      const historyStore = new HistoryStore(path.join(dir, "history.json"));
+      const effectTracker = new EffectTracker(path.join(dir, "effects.json"), 7);
+      const scheduler = new RSIScheduler(mockLoop, { enabled: true }, undefined, { historyStore, effectTracker });
+      expect(scheduler.getHistory()).toBe(historyStore);
+      expect(scheduler.getEffectTracker()).toBe(effectTracker);
+    });
+
+    it("triggerNow records applied/rejected into the injected store (full chain)", async () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rsi-sched-"));
+      const { HistoryStore } = await import("../src/history-store.js");
+      const { EffectTracker } = await import("../src/effect-tracker.js");
+      const { RSIScheduler } = await import("../src/scheduler.js");
+      const historyStore = new HistoryStore(path.join(dir, "history.json"));
+      const effectTracker = new EffectTracker(path.join(dir, "effects.json"), 7);
+      const scheduler = new RSIScheduler(mockLoop, { enabled: true }, undefined, { historyStore, effectTracker });
+
+      mockRunCycle.mockResolvedValue({
+        success: true,
+        stageFailed: null,
+        snapshot: null,
+        analysis: null,
+        proposals: [],
+        applied: [{ id: "p-app1", title: "tuned core", domain: "code" }],
+        rejected: [{ id: "p-rej1", title: "aggressive", domain: "process" }],
+        evolve: null,
+        message: "ok",
+      });
+      await scheduler.triggerNow(false);
+
+      const records = historyStore.getAll();
+      expect(records).toHaveLength(2);
+      const applied = records.find(r => r.proposalId === "p-app1");
+      const rejected = records.find(r => r.proposalId === "p-rej1");
+      expect(applied?.finalStatus).toBe("applied");
+      expect(applied?.effect?.effect).toBeDefined(); // recordAfter 快照落入注入 tracker
+      expect(rejected?.finalStatus).toBe("rejected");
+    });
+  });
 });

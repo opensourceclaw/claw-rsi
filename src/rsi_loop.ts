@@ -19,6 +19,8 @@ import { Analyzer, AnalysisReport, extractErrorPatterns } from "./analyzer.js";
 import { Proposer, ImprovementProposal } from "./proposer.js";
 import { Verifier, Verdict } from "./verifier.js";
 import { MemoryManagerSink, ErrorPatternSink } from "./error-pattern-sink.js";
+import { ReflectStage } from "./reflect-stage.js";
+import type { ReflectDraft } from "./reflect-stage.js";
 
 // v2.0 — Evolution
 import { ImprovementScorer } from "./cortex/improvement_scorer.js";
@@ -41,7 +43,7 @@ import { AuditLineage } from "./evolution/audit_lineage.js";
 // ---------------------------------------------------------------------------
 
 /** Stages of one RSI cycle. */
-export type CycleStage = "idle" | "observe" | "analyze" | "propose" | "verify" | "evolve" | "done";
+export type CycleStage = "idle" | "observe" | "reflect" | "analyze" | "propose" | "verify" | "evolve" | "done";
 
 /** Configuration for a single RSI run. */
 export interface RSIConfig {
@@ -112,6 +114,10 @@ export class RSILoop {
   // v5.6.0 — 错误模式卡存储面
   _errorPatternSink: ErrorPatternSink;
 
+  // v5.6.0 T4 — substage reflect（只读蒸馏；无 history 上下文 → 缺省 null 安全退化）
+  _reflectStage: ReflectStage | null;
+  _reflectBuffer: ReflectDraft[] = [];
+
   constructor(options?: {
     config?: RSIConfig;
     observer?: Observer;
@@ -124,6 +130,8 @@ export class RSILoop {
     auditLineage?: AuditLineage;
     // v5.6.0 — 错误模式卡存储面（缺省直连 MemoryManager）
     errorPatternSink?: ErrorPatternSink;
+    // v5.6.0 T4 — reflect 蒸馏器（缺省 null：distill 空 → 出卡无 extraSignals，行为安全退化）
+    reflectStage?: ReflectStage;
   }) {
     this.config = {
       dryRun: false,
@@ -136,6 +144,7 @@ export class RSILoop {
     this._proposer = options?.proposer ?? new Proposer();
     this._verifier = options?.verifier ?? new Verifier();
     this._errorPatternSink = options?.errorPatternSink ?? new MemoryManagerSink();
+    this._reflectStage = options?.reflectStage ?? null;
 
     // v2.0
     this._proposalGenerator = options?.proposalGenerator ?? new ProposalGenerator();
@@ -153,6 +162,16 @@ export class RSILoop {
       snapshot = this._observer.collect();
     } catch (err) {
       return this._fail("observe", err);
+    }
+
+    // ---- REFLECT (v5.6.0 T4；observe 后、analyze 前；只读蒸馏不落盘) ----
+    // 蒸馏失败 → 降级继续（纯观测环节失败不 fail 整个 cycle，§6.3）
+    this._reflectBuffer = [];
+    try {
+      this._reflectBuffer = this._reflectStage?.distill() ?? [];
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      console.warn(`[rsi] reflect stage failed (degraded, cycle continues): ${reason}`);
     }
 
     // ---- ANALYZE ---------------------------------------------------------
@@ -382,13 +401,18 @@ export class RSILoop {
   // ------------------------------------------------------------------------
 
   /**
-   * 错误模式卡产出（T3）：analyze 报告 → 规则提取（≤MAX_CARDS_PER_CYCLE）→
-   * sink 查重：命中 → recordHit（edit-on-recur 不建新卡）；未命中 → store（新卡）。
-   * 每张卡独立 try/catch → console.warn 降级，前卡失败不阻断后卡与主环
-   * （与 _evolve 非致命异常哲学一致）。T4 接入 reflect 失败诊断（extraSignals）。
+   * 错误模式卡产出（T3 + T4）：analyze 报告 + reflect 失败诊断（extraSignals）→
+   * 规则提取（≤MAX_CARDS_PER_CYCLE）→ sink 查重：命中 → recordHit（edit-on-recur
+   * 不建新卡）；未命中 → store（新卡）。每张卡独立 try/catch → console.warn 降级，
+   * 前卡失败不阻断后卡与主环（与 _evolve 非致命异常哲学一致）。
+   * T4：reflect 蒸馏的 failure-diagnosis 草稿作为 extraSignals 汇入（单一出口 analyze，
+   * 设计 §5.2 D2——reflect 不直接出卡）。
    */
   _emitErrorPatternCards(analysis: AnalysisReport): void {
-    const drafts = extractErrorPatterns(analysis);
+    const diagnoses = this._reflectBuffer
+      .filter(d => d.kind === "failure-diagnosis")
+      .map(d => ({ content: d.content, relatedProposalIds: d.relatedProposalIds }));
+    const drafts = extractErrorPatterns(analysis, diagnoses);
     for (const draft of drafts) {
       try {
         const hits = this._errorPatternSink.match(draft.errorSignature.symptom, 3);

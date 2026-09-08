@@ -94,4 +94,26 @@ describe("RSICapability", () => {
     expect(cap.name).toBe("rsi");
     expect(cap.version).toBe("5.1.0");
   });
+
+  // v5.6.0 T4 — substage reflect 唯一组装点：共享 HistoryStore/EffectTracker 注入两侧
+  it("assembles shared history/effects with loop reflect stage (v5.6.0 T4)", async () => {
+    const cap = new RSICapability();
+    try {
+      const anyCap = cap as unknown as {
+        scheduler: { getHistory(): unknown; getEffectTracker(): unknown };
+        loop: { _reflectStage: unknown };
+      };
+      // scheduler 侧 store/effect 共享实例可观测；loop 侧 ReflectStage 已装配（同源消费）
+      expect(anyCap.scheduler.getHistory()).toBeDefined();
+      expect(anyCap.scheduler.getEffectTracker()).toBeDefined();
+      expect(anyCap.loop._reflectStage).toBeDefined();
+      // reflect 蒸馏连续周期稳定：不崩、不阻断主环
+      const r1 = await cap.runCycle();
+      const r2 = await cap.runCycle();
+      expect(r1.success).toBe(true);
+      expect(r2.success).toBe(true);
+    } finally {
+      await cap.dispose();
+    }
+  });
 });

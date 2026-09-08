@@ -118,6 +118,10 @@ export type { ProposalScore } from "./proposal-scorer.js";
 export { ProposalQueue } from "./proposal-queue.js";
 export type { ProposalStatus, QueueEntry } from "./proposal-queue.js";
 
+// v5.6.0 — substage reflect（只读蒸馏，内存草稿）
+export { ReflectStage } from "./reflect-stage.js";
+export type { ReflectDraft } from "./reflect-stage.js";
+
 // v5.3.0 — History Analysis & RL Feedback
 export { HistoryStore } from "./history-store.js";
 export type { HistoryRecord, HistoryQuery } from "./history-store.js";

@@ -3,6 +3,9 @@
 import { RSILoop } from "../rsi_loop.js";
 import { Observer } from "../observer.js";
 import { Analyzer } from "../analyzer.js";
+import { HistoryStore } from "../history-store.js";
+import { EffectTracker } from "../effect-tracker.js";
+import { ReflectStage } from "../reflect-stage.js";
 import { PatternLibrary } from "../evolution/pattern_library.js";
 import { RSIScheduler } from "../scheduler.js";
 import type { SchedulerConfig, SchedulerState } from "../scheduler.js";
@@ -24,12 +27,20 @@ export class RSICapability implements IRSICapability {
     this.observer = new Observer();
     this.analyzer = new Analyzer();
     this.patterns = new PatternLibrary();
+    // v5.6.0 T4 — 唯一组装点：共享 HistoryStore/EffectTracker 注入两侧——loop 的 reflect
+    // 蒸馏 scheduler triggerNow 沉淀的记录（同一存储空间），scheduler 效果记录对 reflect 可见
+    const historyStore = new HistoryStore();
+    const effectTracker = new EffectTracker(undefined, 7);
     this.loop = new RSILoop({
       observer: this.observer,
       analyzer: this.analyzer,
+      reflectStage: new ReflectStage({ history: historyStore, effects: effectTracker }),
       ...(config ? { config } : {}),
     });
-    this.scheduler = new RSIScheduler(this.loop);
+    this.scheduler = new RSIScheduler(this.loop, undefined, undefined, {
+      historyStore,
+      effectTracker,
+    });
   }
 
   async runCycle(): Promise<RSICycleResult> {
