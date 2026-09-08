@@ -111,7 +111,7 @@ export type { PullSignalsInput, PullSignalsOutput } from "./tools/rsi_pull_signa
 
 // v5.2.0 — Effect Tracking & Proposal Prioritization
 export { EffectTracker } from "./effect-tracker.js";
-export type { EffectRecord, EffectSummary } from "./effect-tracker.js";
+export type { EffectRecord, EffectSummary, PrecisionFace, WindowScan } from "./effect-tracker.js";
 export { ProposalScorer } from "./proposal-scorer.js";
 export type { ProposalScore } from "./proposal-scorer.js";
 export { ProposalQueue } from "./proposal-queue.js";
