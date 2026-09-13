@@ -49,9 +49,11 @@ describe("T2: success-strategy card channel (mem v7.8.0 contract consumer)", () 
     });
     expect(card.provenance.source).toBe("rsi:v5.7.0:pipeline-20260910-ok");
     // contract source-lock: mem design §2.3 freezes cardType/successStrategy field names
+    // vendored 快照——mem docs/ 在 .gitignore 面（clone 依赖仓 ≠ 文件可达，protocol v4.3.2）
     const memDesign = fs.readFileSync(
-      new URL("../../../claw-mem/docs/design/v7.8.0-strategy-cards-design.md", import.meta.url), "utf8"
+      new URL("../fixtures/mem-v780-strategy-cards-design.snapshot.md", import.meta.url), "utf8"
     );
+    expect(memDesign).toContain("Source: claw-mem/docs/design/v7.8.0-strategy-cards-design.md"); // 来源锚
     expect(memDesign).toContain('cardType?: "error-pattern" | "success-strategy"');
     expect(memDesign).toContain('"procedural" | "strategic" | "tool-usage"');
   });
@@ -111,8 +113,9 @@ describe("T3: six-dimension checklist", () => {
       pathAttribution: "pathAttribution",
     });
     // mem side: v7.8.0 design §5 freezes the same names (mem implementation locks its code later)
+    // vendored 快照——断言读本仓 fixture（同 T2 说明：.gitignore 面变体）
     const memDesign = fs.readFileSync(
-      new URL("../../../claw-mem/docs/design/v7.8.0-strategy-cards-design.md", import.meta.url), "utf8"
+      new URL("../fixtures/mem-v780-strategy-cards-design.snapshot.md", import.meta.url), "utf8"
     );
     expect(memDesign).toContain("stableRuns");
     expect(memDesign).toContain("backwardRetention");
