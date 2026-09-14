@@ -21,6 +21,7 @@ import { Verifier, Verdict } from "./verifier.js";
 import { MemoryManagerSink, ErrorPatternSink } from "./error-pattern-sink.js";
 import { ReflectStage } from "./reflect-stage.js";
 import type { ReflectDraft } from "./reflect-stage.js";
+import { recordCardProduction } from "./diagnostics/first_divergence_kpi.js";
 
 // v2.0 — Evolution
 import { ImprovementScorer } from "./cortex/improvement_scorer.js";
@@ -118,6 +119,9 @@ export class RSILoop {
   _reflectStage: ReflectStage | null;
   _reflectBuffer: ReflectDraft[] = [];
 
+  // v5.8.0 T1 — 分歧 ledger workspace（接线只记录；缺省 cwd，沿用 .devclaw/ 惯例）
+  _divergenceLedgerWorkspace: string;
+
   constructor(options?: {
     config?: RSIConfig;
     observer?: Observer;
@@ -132,6 +136,8 @@ export class RSILoop {
     errorPatternSink?: ErrorPatternSink;
     // v5.6.0 T4 — reflect 蒸馏器（缺省 null：distill 空 → 出卡无 extraSignals，行为安全退化）
     reflectStage?: ReflectStage;
+    // v5.8.0 T1 — 分歧 ledger workspace（测试注入临时目录；缺省 cwd）
+    divergenceLedgerWorkspace?: string;
   }) {
     this.config = {
       dryRun: false,
@@ -145,6 +151,7 @@ export class RSILoop {
     this._verifier = options?.verifier ?? new Verifier();
     this._errorPatternSink = options?.errorPatternSink ?? new MemoryManagerSink();
     this._reflectStage = options?.reflectStage ?? null;
+    this._divergenceLedgerWorkspace = options?.divergenceLedgerWorkspace ?? process.cwd();
 
     // v2.0
     this._proposalGenerator = options?.proposalGenerator ?? new ProposalGenerator();
@@ -419,7 +426,16 @@ export class RSILoop {
         if (hits.length > 0) {
           this._errorPatternSink.recordHit(hits[0].cardId);
         } else {
-          this._errorPatternSink.store(draft);
+          const stored = this._errorPatternSink.store(draft);
+          if (stored) {
+            // v5.8.0 T1 接线（设计 §3.4）：ledger 只记录、产卡 trigger/选择零改动
+            try {
+              recordCardProduction(this._divergenceLedgerWorkspace, stored.cardId);
+            } catch (err) {
+              const reason = err instanceof Error ? err.message : String(err);
+              console.warn(`[rsi] divergence ledger append failed: ${reason}`);
+            }
+          }
         }
       } catch (err) {
         const reason = err instanceof Error ? err.message : String(err);
