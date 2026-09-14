@@ -18,6 +18,7 @@
 ### T1 反馈信号二维化:(Recall, Precision)
 
  ImprovementProposal 的效果证据从「任务成败」扩为二维:
+
 - **Recall 面**:新能力是否达成(现有)
 - **Precision 面**:改动触碰了哪些既有行为面、回归风险等级、是否伴随回归测试
 
