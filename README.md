@@ -14,6 +14,35 @@ claw-rsi is not a research project. It is a production dependency: devclaw v5.2.
 
 ---
 
+## Governance Positioning: Governed L2 (v5.8.0)
+
+**"A governed L2 self-improvement engine — deliberate, not a race missed."**
+
+The emerging RSI autonomy ladder (L1–L5) locates claw-rsi in the **L1 → L2
+transition**: goals and success criteria are externally fixed (L1 complete);
+the engine autonomously diagnoses its own weaknesses and decides what to change
+within that frame (L2 in progress).
+
+| Level | Meaning | claw-rsi |
+|:------|:--------|:---------|
+| L1 | Execution autonomy — humans set goals, AI executes | ✅ complete |
+| L2 | Improvement-strategy autonomy — AI diagnoses weaknesses and chooses fixes | ✅ governed (current) |
+| L3 | Self-acquired experience | ⛔ out of scope |
+| L4 | Deployment-environment adaptation | ⛔ out of scope |
+| L5 | Recursive inheritance — revising the improvement mechanism itself | ⛔ out of scope |
+
+**The L3–L5 boundary is a governance choice, not a capability gap.** Every
+card, proposal and statistic carries an `autonomyLevel` annotation (v5.8.0 T4);
+any proposal to cross the boundary must declare its target level and pass
+Peter's approval as a charter revision — gradual autonomy is a governed
+roadmap, never a default slide.
+
+**Why governed L2**: while the field races toward L5, a governed L2 already
+produces verifiable, compounding gains — with an auditable chain of custody
+for every improvement it makes.
+
+---
+
 ## Architecture Decision: Independent Module
 
 claw-rsi is a **standalone module**, independent from claw-cog. Rationale:

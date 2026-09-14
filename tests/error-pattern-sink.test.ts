@@ -57,7 +57,7 @@ describe("MemoryManagerSink (v5.6.0)", () => {
 
   it("store fills provenance.source = rsi:analyze and passes schema fields", () => {
     mm.storeErrorPatternCard.mockReturnValue({ ok: true, cardId: "epc-9" });
-    sink.store({
+    const ret = sink.store({
       errorSignature: { trigger: "t", symptom: "s" },
       rootCauseCategory: "state-defect",
       resolution: "resolution text long enough",
@@ -70,6 +70,14 @@ describe("MemoryManagerSink (v5.6.0)", () => {
       verification: "verify-cmd",
       provenance: { source: "rsi:analyze" },
     });
+    // v5.8.0 additive：ok + cardId 回传（T1 ledger 数据链）；失败/禁用 → null
+    expect(ret).toEqual({ cardId: "epc-9" });
+    mm.storeErrorPatternCard.mockReturnValue({ ok: false, reason: "denied" });
+    expect(sink.store({
+      errorSignature: { trigger: "t", symptom: "s" },
+      rootCauseCategory: "state-defect",
+      resolution: "resolution text long enough",
+    })).toBeNull();
   });
 
   it("default-connect sink is inert under NODE_ENV=test (never writes shared workspace)", () => {
@@ -112,7 +120,8 @@ function makeSink(): ErrorSinkHarness & { matchResults: Array<{ cardId: string; 
       return harness.matchResults;
     },
     recordHit: (id: string) => { calls.push(`hit:${id}`); },
-    store: (draft) => { calls.push("store"); stored.push(draft); },
+    // v5.8.0 接口演进：store 返回 { cardId } | null（此 harness 不发 cardId → 不触发 ledger 记录）
+    store: (draft) => { calls.push("store"); stored.push(draft); return null; },
   };
   return harness;
 }
@@ -158,7 +167,7 @@ describe("RSILoop error-pattern card emission (v5.6.0)", () => {
     const failing = {
       match: () => { throw new Error("backend down"); },
       recordHit: () => {},
-      store: () => {},
+      store: () => null,
     };
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {

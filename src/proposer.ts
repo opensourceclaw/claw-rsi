@@ -7,6 +7,7 @@
 
 import crypto from "crypto";
 import { AnalysisReport, Finding } from "./analyzer.js";
+import type { AutonomyAnnotation } from "./diagnostics/autonomy.js";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -46,6 +47,8 @@ export interface ImprovementProposal {
   sourceFinding: string;
   /** v5.6.0 — 回归声明（必填，TS 编译期强制所有构造点补齐） */
   regressionDeclaration: RegressionDeclaration;
+  /** v5.8.0 T4 — autonomy 标注位（只建字段，不强制填充；校验 = assertAutonomyLevel）。 */
+  autonomy?: AutonomyAnnotation;
 }
 
 // ---------------------------------------------------------------------------
