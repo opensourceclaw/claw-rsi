@@ -2,7 +2,8 @@
 
 > **From**: Friday (ArchitectAgent)
 > **Date**: 2026-09-15
-> **Status**: **DRAFT — 待 Peter 审批**（审批后投 detailed-design）
+> **Status**: **DEFERRED — 排程裁定（Peter，2026-09-15 21:47）**：**待 devclaw v10 大里程碑（beta/rc/GA 七版本）完成后再启动**；本文件先作为已审定的方案存档，启动时直接转 detailed-design（不重复立项）。
+**排程影响**：§6 的关键路径（devclaw rc.1 → claw-rsi rc.2）因此自然满足；本仓在 devclaw v10 完成前**不投实现任务**。
 > **当前版本**: 5.8.0（治理型 L2 定位已固化）→ **目标 6.0.0**（major）
 > **来源文献**: arXiv **2609.14858v1** — *Dream-RSI: Recursive Self-Improvement through Evolving Worlds*（Google / UMD / DeepMind，2026-09-14）
 > **精读记录**: `docs/analysis/2026-09-15-dream-rsi-replay-simulator-analysis.md`（§3 吸收条目 ①-④ 为本计划的需求源）
