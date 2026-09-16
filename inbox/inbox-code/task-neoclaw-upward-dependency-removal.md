@@ -6,20 +6,47 @@
 
 ## 背景
 
-claw-rsi 是能力层（claw-* × 10）；neoclaw 是消费层（上层应用）。能力层不得向上依赖。v5.8.1（`0af4086`）已清除 `peerDependencies` 面的 neoclaw 声明，但**代码面残留两处**：
+claw-rsi 是能力层（claw-* × 10）；neoclaw 是消费层（上层应用）。能力层不得向上依赖。v5.8.1（`0af4086`）已清除 `peerDependencies` 面的 neoclaw 声明，但**代码面残留三处（2026-09-17 实核修正：原书写「两处」，漏了 OpenClaw 插件面）**：
 
-1. **`pi_plugin/index.ts`（真依赖）**：
+> ⚠️ **2026-09-17 实核修正（Friday）**：原任务书**只覆盖 `pi_plugin/`**，遗漏了 **`claw_rsi_plugin/`（OpenClaw 插件，本仓主入口）**——后者的 neoclaw 触点**更多（14 处）且更深**。实核 `grep -rn "neoclaw" src/ pi_plugin/ claw_rsi_plugin/src/ ci/` 分布：`claw_rsi_plugin/src/index.ts` **14** / `pi_plugin/index.ts` **11** / `src/ext_collectors.ts` 8 / `src/mem_collectors.ts` 4 / `src/cortex/types.ts` 3 / `src/cortex/failure_aggregator.ts` 3 / `ci/stubs/neoclaw/` 2 / `src/index.ts` 1。**本任务必须两面同清**，只清 pi 面等于没清。
+
+1. **`pi_plugin/index.ts`（pi agent 适配面）**：
    - L30 `const BRIDGE_MODULE = "../src/cortex/neoclaw_bridge"` + try/catch 动态 import；
-   - `rsi_pull_signals` 工具（L129-163）：描述 "Pull typed failure signals from neoclaw..."、`neoclaw bridge not available` / `neoclaw not available` / `neoclaw bridge error` 三类返回。
-   - → 能力层插件**主动定义工具去拉取上层数据**，且目标模块 `src/cortex/neoclaw_bridge` **自 v4.1.0 起已无实现**（v5.5.5 清理 decl 时就标注为悬空 re-export 已知缺陷）。
-2. **`ci/stubs/neoclaw/`**（CI 桩）：为历史 `file:` 依赖存在的解析桩，v5.8.1 后 `package.json` 已无该依赖。
+   - `rsi_pull_signals` 工具：描述 "Pull typed failure signals from neoclaw..."、`neoclaw bridge not available` / `neoclaw not available` / `neoclaw bridge error` 三类返回。
+2. **`claw_rsi_plugin/src/index.ts`（★ 原书遗漏，OpenClaw 插件面）**：
+   - L29 `const BRIDGE_MODULE = "../../dist/cortex/neoclaw_bridge"` + `loadNeoclawBridge()` 懒加载单例（L32-43）；
+   - `pullNeoclawSignals()` 辅助函数（L85-）；
+   - **`rsi_run_cycle` 的返回值里内嵌 `neoclawSignals` 字段**（L174 自动拉取 + L226 输出），即**主流程每次跑都尝试向上拉取**；
+   - 独立的 `rsi_pull_signals` 工具（L284-302，与 pi 面同名同语义）。
+   - → 这比 pi 面更严重：**向上依赖已渗入 `rsi_run_cycle` 主链路**。
+3. **`ci/stubs/neoclaw/`**（CI 桩）：为历史 `file:` 依赖存在的解析桩，v5.8.1 后 `package.json` 已无该依赖。
+
+**共同根因**：目标模块 `src/cortex/neoclaw_bridge` **自 v4.1.0 起已无实现**（v5.5.5 清理 decl 时即标注为悬空 re-export 已知缺陷）——两处动态 import 永远 catch，是**永不生效的死代码 + 语义上的向上依赖宣称**。
 
 ## 实现清单
 
-### T1 移除 `rsi_pull_signals` 工具（pi_plugin/index.ts）
+### T1 移除 pi 面的 `rsi_pull_signals` 工具（`pi_plugin/index.ts`）
 - 删除工具定义整块 + `NeoclawBridge` 动态 import 块 + `BRIDGE_MODULE` 常量；
 - 删除后检查文件头注释（"Modules are imported individually (not via ../src) because the index used to re-export a source-less neoclaw bridge..."）是否需要更新为现行理由；
-- **`FailureAggregator` 保留**（`src/cortex/failure_aggregator.ts` 本身是通用的 typed failure 聚合器，不依赖 neoclaw——只有它的**消费点**在插件里被 neoclaw 绑定了）。若无其他消费者，登记为「现有 API，暂无内部消费者」，**不删实现**。
+- **`FailureAggregator` 保留**——实核它有**真实消费者**（`claw_rsi_plugin/src/index.ts` L93 / L311 在用），不是「暂无内部消费者」。它在 `src/cortex/failure_aggregator.ts` 是**通用 typed failure 聚合器**，不依赖 neoclaw；只是它的**调用点**在插件里被 neoclaw 绑定了。**保留实现与导出，只移除 neoclaw 绑定的调用点**。
+
+### T1b ★ 移除 OpenClaw 插件面的 neoclaw 依赖（`claw_rsi_plugin/src/index.ts`）
+
+> 本项为 **2026-09-17 实核新增**（原书遗漏）。**这是本任务真正的主战场**——14 处触点、且已渗入 `rsi_run_cycle` 主链路。
+
+**实现要求**：
+
+1. 删除 `BRIDGE_MODULE` 常量（L29）+ `loadNeoclawBridge()`（L32-43）+ `bridgeClass` / `bridgeTried` 状态（L30-31）；
+2. 删除 `pullNeoclawSignals()` 辅助函数（L85- 起整块）；
+3. **移除 `rsi_run_cycle` 返回值中的 `neoclawSignals` 字段**（L226）**及其调用点**（L173-174 注释 + 调用）——这是「向上依赖渗入主链路」的根治点；
+4. 删除独立的 `rsi_pull_signals` 工具定义（L284-302 整块）；
+5. **回归影响评估（必须写进实现说明）**：`rsi_run_cycle` 的返回 schema **删除了一个字段**。请核查：
+   - 是否有测试断言该字段存在（`grep -rn "neoclawSignals" tests/ claw_rsi_plugin/`）——**实核结论：无测试断言**（只有源码/dist 自身两处出现）；
+   - 该字段历史上**恒为 `null`**：实核 `src/cortex/neoclaw_bridge` 与 `claw_rsi_plugin/dist/cortex/neoclaw_bridge` **两者均不存在** → `loadNeoclawBridge()` 永远 catch → `bridgeClass = null` → `pullNeoclawSignals()` 直接 return null。**即删除对实际消费者零影响**，但必须在说明中给出这个证据，不得只写「删了」；
+   - 若发现任何**外部**消费者契约依赖该字段，**停下并上报**（不自行决定破坏性变更）。
+6. **同步重建产物**：`claw_rsi_plugin/dist/src/index.js` 是编译产物，当前含同样的 neoclaw 代码（L128 / L177）。请按仓内既有 build 流程重建，使 dist 与 src 一致；**不得只改 src 留 dist 陈旧**。
+
+> **pi 面与 OpenClaw 面同根同心**：两处 `BRIDGE_MODULE` 指向同一个不存在的模块，两处都有同名 `rsi_pull_signals` 工具。**必须两面同清**，否则能力层仍保留向上依赖宣称。
 
 ### T2 清除 `ci/stubs/neoclaw/` **＋ 同步 CI workflow（2026-09-17 实核修正）**
 
@@ -49,7 +76,8 @@ claw-rsi 是能力层（claw-* × 10）；neoclaw 是消费层（上层应用）
 
 ### T4 验证
 - 全量测试绿（基线 369 tests）+ typecheck 0；
-- `grep neoclaw pi_plugin/ ci/ src/` 结果对照：**只剩探测式收集器 + 词表/测试字面量**，无 BRIDGE_MODULE、无 file: 依赖、无 stub 目录；
+- **工具面计数回归**：pi 面工具数与 OpenClaw 面工具数各减少 1（`rsi_pull_signals` 在两面各一处）——请在实现说明中给出前后工具清单；
+- `grep -rn "neoclaw\|Neoclaw" src/ pi_plugin/ claw_rsi_plugin/src/ claw_rsi_plugin/dist/ ci/ .github/workflows/` 结果对照：**只剩探测式收集器（ext_collectors）+ 词表/测试字面量 + `rm -rf node_modules/neoclaw` 与其注释**，无 BRIDGE_MODULE、无 file: 依赖、无 stub 目录、无 `rsi_pull_signals`、无 `neoclawSignals`；
 - `npm pack --dry-run` 文件数不增（**117 基线**——2026-09-17 实核；原任务书写的 106 为旧值，已订正）。删除 stub 后预期**不增**；若为 117 或更低即为通过。
 
 ## 边界
