@@ -1,6 +1,6 @@
 {
   "name": "@opensourceclaw/claw-rsi",
-  "version": "5.8.0",
+  "version": "5.8.1",
   "type": "module",
   "description": "Recursive Self-Improvement loop for OpenClaw agents — observe, analyze, propose, verify",
   "files": [
@@ -45,13 +45,7 @@
   },
   "peerDependencies": {
     "@earendil-works/pi-agent-core": "^0.84.2",
-    "neoclaw": ">=6.20.0",
     "openclaw": ">=2026.3.28"
-  },
-  "peerDependenciesMeta": {
-    "neoclaw": {
-      "optional": true
-    }
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",
