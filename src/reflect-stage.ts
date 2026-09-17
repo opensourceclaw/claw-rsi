@@ -13,6 +13,66 @@ export type ReflectDraft =
   | { kind: "success-distill"; content: string; relatedProposalIds?: string[] }
   | { kind: "failure-diagnosis"; content: string; relatedProposalIds?: string[] };
 
+/**
+ * v6.0.0-beta.3 — structured branch-fact form of a reflection product (design
+ * §4.2, APPROVED). FACTS ONLY: it carries result fields and links, NEVER
+ * decision-point annotations — the five strategy values are unobservable in
+ * the v5.3.0 schema and "annotating" them would be fabricating data (same
+ * discipline as the beta.1 empty derivation-rule set).
+ */
+export interface ReflectRecord {
+  kind: "success-distill" | "failure-diagnosis";
+  /** Primary link to the source history record (relatedProposalIds[0] semantics). */
+  proposalId: string;
+  finalStatus: "applied" | "rejected";
+  /** Outcome verdict; null when no effect data exists — never estimated (不造数). */
+  effectVerdict: "improved" | "regressed" | "neutral" | null;
+  /** Effect deltas sorted by dimension (deterministic); empty when no effect data. */
+  delta: Array<{ dimension: string; value: number }>;
+  /** Whether a v5.6.0 precision face exists (existence only — content not copied). */
+  precisionFacePresent: boolean;
+  recordedAt: number;
+}
+
+/**
+ * v6.0.0-beta.3 — PRE-REGISTERED A/B admissibility criteria (design §3,
+ * review C-2). Machine-readable ON PURPOSE: a reflection-form A/B conclusion
+ * may only be reported as effective when ALL three preconditions hold; as of
+ * beta.3 the evaluator input face does not carry reflection form (design §2
+ * structural proof), so no valid A/B conclusion exists today. Anyone seeing an
+ * "A/B conclusion" elsewhere must check this registration first — if the
+ * preconditions were never met, the claim is invalid by construction.
+ */
+export const AB_PREREGISTRATION = {
+  subject: "reflection-form",
+  preregisteredAt: "2026-09-17",
+  source: "docs/design/v6.0.0-beta.3-reflection-rework-design.md §3",
+  /** All three must hold before an effectiveness claim may be reported. */
+  preconditions: [
+    {
+      id: "replayability-input-face",
+      requirement:
+        "reflection-form-relevant inputs must have entered the replay evaluator's input face (decision-context recording); NOT met as of beta.3 (structural proof in design §2)",
+    },
+    {
+      id: "comparable-difference",
+      requirement:
+        "a V difference on the same history and candidate set must meet a threshold registered at that time — never retro-fitted after seeing results",
+    },
+    {
+      id: "sample-size",
+      requirement:
+        "terminal-history sample must reach the minimum size registered with the statistical frame at that time; 3 records as of beta.3 is insufficient",
+    },
+  ],
+  /** If any precondition fails → the only admissible verdicts are "not determinable" / "insufficient sample". */
+  verdicts: ["not determinable", "insufficient sample", "no significant difference", "effective"],
+  wordingDiscipline: [
+    "never imply effectiveness with directional wording (e.g. \"trending positive\", \"directionally consistent\") unless all preconditions hold",
+    "\"not determinable\" and \"no significant difference\" are legitimate expected outcomes",
+  ],
+} as const;
+
 export interface ReflectStageOptions {
   /** 只读查询（distill 不触发任何写路径） */
   history: HistoryStore;
@@ -43,13 +103,28 @@ export class ReflectStage {
    * 表达「最近沉淀」而非精确单周期窗口；每条最多一张草稿。
    */
   distill(): ReflectDraft[] {
-    const terminal = this.history
+    this.buffer = this.terminalRecords().map(r => this.draftFromRecord(r));
+    return this.buffer;
+  }
+
+  /**
+   * v6.0.0-beta.3 — structured branch-fact form of the same distillation
+   * (design §4.3): SAME-SOURCE iteration as distill() (same terminal filter,
+   * same recordedAt-descending order, same maxDrafts truncation; same record →
+   * same kind). Additive — does not replace or feed any existing consumer.
+   * Pure read + pure computation; zero writes.
+   */
+  distillRecords(): ReflectRecord[] {
+    return this.terminalRecords().map(r => this.recordFromHistory(r));
+  }
+
+  /** Single source for both output faces (C-1: they must never drift apart). */
+  private terminalRecords(): HistoryRecord[] {
+    return this.history
       .getAll()
       .filter(r => TERMINAL_STATUSES.includes(r.finalStatus))
       .sort((a, b) => b.recordedAt - a.recordedAt)
       .slice(0, this.maxDrafts);
-    this.buffer = terminal.map(r => this.draftFromRecord(r));
-    return this.buffer;
   }
 
   /** 取走即清（本周期一次性消费）；buffer 为空时返回 [] */
@@ -60,9 +135,8 @@ export class ReflectStage {
   }
 
   private draftFromRecord(record: HistoryRecord): ReflectDraft {
-    const effect = record.effect ?? this.effects.getHistory(record.proposalId)[0] ?? null;
-    const regressed = effect?.effect === "regressed";
-    const failed = record.finalStatus === "rejected" || regressed;
+    const effect = this.effectOf(record);
+    const failed = this.isFailed(record, effect);
 
     if (!failed) {
       return {
@@ -73,8 +147,36 @@ export class ReflectStage {
     }
     return {
       kind: "failure-diagnosis",
-      content: this.failureContent(record, effect, regressed),
+      content: this.failureContent(record, effect, effect?.effect === "regressed"),
       relatedProposalIds: [record.proposalId],
+    };
+  }
+
+  /** Effect lookup: record snapshot first, EffectTracker fallback (existing semantics). */
+  private effectOf(record: HistoryRecord): EffectRecord | null {
+    return record.effect ?? this.effects.getHistory(record.proposalId)[0] ?? null;
+  }
+
+  /** Failure classification shared by BOTH output faces (they must never drift, review C-1). */
+  private isFailed(record: HistoryRecord, effect: EffectRecord | null): boolean {
+    return record.finalStatus === "rejected" || effect?.effect === "regressed";
+  }
+
+  /** Structured branch-fact projection — facts only, no decision annotations (design §4.2). */
+  private recordFromHistory(record: HistoryRecord): ReflectRecord {
+    const effect = this.effectOf(record);
+    return {
+      kind: this.isFailed(record, effect) ? "failure-diagnosis" : "success-distill",
+      proposalId: record.proposalId,
+      finalStatus: record.finalStatus as "applied" | "rejected",
+      effectVerdict: effect?.effect ?? null,
+      delta: effect
+        ? Object.entries(effect.delta)
+            .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+            .map(([dimension, value]) => ({ dimension, value }))
+        : [],
+      precisionFacePresent: effect?.precisionFace !== undefined,
+      recordedAt: record.recordedAt,
     };
   }
 
