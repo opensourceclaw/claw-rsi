@@ -4,7 +4,8 @@
 **Date**: 2026-09-17（2026-09-18 修订）｜ **版本基**: 6.0.0-beta.3 → **目标 6.0.0-rc.1**
 **依据**: [`docs/roadmaps/claw-rsi-v6-roadmap.md`](../roadmaps/claw-rsi-v6-roadmap.md) §3 rc.1（吸收条目 ③，**闭清单**）
 **分析源**: `docs/analysis/2026-09-15-dream-rsi-replay-simulator-analysis.md` §3③
-**状态**: **待放行** — beta.3 已发布并经 Friday ACCEPTED（2026-09-17）；已按发布回执修订 §6/§8（G-1/G-2 移出、保留 G-3）。
+**运行时上下文**: 已过 `0444910`（守卫修复）；`origin/main = d788567`
+**状态**: **已投递（2026-09-18 00:16）** — beta.3 已发布并经 Friday ACCEPTED；G-1/G-2 已独立修复并经 Karen 复验 PASS + Friday ACCEPTED（已结清）；本版 scope = **T1–T4 + G-3 + O-1 + O-2**。
 **SubStage**: detailed-design（本文件；实现另行放行）
 
 ---
@@ -47,7 +48,7 @@
 
 | 设施 | 位置 | 实测接口（2026-09-17） |
 |---|---|---|
-| `ProposalScorer` | `src/proposal-scorer.ts` | `REGESSION_PENALTY = 0.5`；`EFFORT_MAP`(:17) / `RISK_MAP`(:25) — **注意：这两张表正是 `scoring-weights` 决策点的默认值来源，即「评分器自身的权重」是策略的一部分** |
+| `ProposalScorer` | `src/proposal-scorer.ts` | `REGRESSION_PENALTY = 0.5`(:36)；`EFFORT_MAP`(:17) / `RISK_MAP`(:25) — **注意：这两张表正是 `scoring-weights` 决策点的默认值来源，即「评分器自身的权重」是策略的一部分** |
 | `Verifier` | `src/verifier.ts` | `Verdict`；`maxRiskAccepted ?? "medium"`(:50)；`CrossProjectValidator` **未接入 verify 路径**（pattern_library 单一消费者） |
 | `AutoRollback` | `src/evolution/auto_rollback.ts` | `saveBaseline(proposal, snapshot)` / `checkRegression(proposal, metrics)`；`regressionThreshold ?? 0.05`(:59)；`BaselineStore` 接口可替换 |
 | `AuditLineage` | `src/evolution/audit_lineage.ts` | `recordGeneration/Validation/Application/Rollback` + `getLineage/getAllEntries/export`；`AuditEntry` 含 `validationResult` / `rollbackState` / `finalStatus` |
@@ -134,7 +135,12 @@ beta.3 的实际交付与 roadmap 预期**不一致**，且**两个立项前提�
 1. **先实核，再设计**：roadmap §3 rc.1 的每条"做"都要像 beta.3 §1 那样**逐条实核并给 file:line 证据**。若某条前提不成立 → **如实修正范围并停在设计评审**，不要为完成叙事而造靶。
 2. **"不可判定"是合法结论**：若某件（例如评分不劣化的严格可比性）在本架构下无法满足，如实交付 + 给出结构化证明 + 预注册协议，**优于**临时接线制造可判定外观。
 3. **零发明 / 不造数 / 不设靶**（beta.3 §0 前置纪律原文）。
-4. 本版新增一条：**门的强度必须用负例证明**——只写"能放行正确策略"不算验收（T2-e）。
+4. **门的强度必须用负例证明**——只写"能放行正确策略"不算验收（T2-e）。
+5. **设计前必须回答的资源问题（本版新增，来自 beta.1 实测）**：beta.1 已实测决策点标注覆盖率 **`coverage: 0`**。若 rc.1 的策略版本与评分证据**依赖标注过的历史**，本版就可能面临**无可用证据面**的处境——这不是能留到实现期才发现的。设计**必须**明确回答：
+   - **Q-A** 本版治理门消费的"历史"是什么口径？（带标注的决策轨迹 / 裸 `HistoryRecord` / 两者）
+   - **Q-B** 若带标注轨迹实际为空（当前实测为 0），治理门的行为是什么？（**拒绝所有策略变更**是合法且诚实的结论——但必须**显式写出**，不得以"暂无数据"含糊带过）
+   - **Q-C** 评分证据的"可重放"在无标注历史上是否仍成立？求值器不依赖标注（`records` 来自 `history-store`），但**策略的当前值**从哪里来？若当前策略无法从历史观测，π⁰ 默认值就是唯一锚点——设计必须说清楚。
+   > 踩过 beta.3 的坑：**立项前提经实核不成立**是允许的，**把不成立的前提留到实现期才发现不是**。Q-A/B/C 的答案直接决定本版交付的是"可用治理面"还是"可用治理面 + 空证据诚实声明"——两者都可交付，但必须先说清楚是哪一个。
 
 ---
 
@@ -171,11 +177,11 @@ beta.3 的实际交付与 roadmap 预期**不一致**，且**两个立项前提�
 - **并入本版的挂账项（beta.3 回执裁决）**：
   - **G-1（已移出本版）** 守卫失败路径幂等 + 提示语实话化 —— 已于 `0444910` 独立修复，复验任务书 `inbox/inbox-release/task-verify-release-guard-g1-g2.md`（归 Karen）。**rc.1 不再承担此项**。
   - **G-2（已移出本版）** 守卫提示语 CJK —— 同 `0444910` 一并英文化，**rc.1 不再承担此项**。
-  - **G-3（仍属本版）** `AB_PREREGISTRATION` / `ReflectRecord` **未从包入口导出**（实装包 `dist/index.js` 无 `AB_*`；`exports` 仅 `"."`/`"./pi"`，深路径报 `ERR_PACKAGE_PATH_NOT_EXPORTED`）。裁决：**显式标注为内部面（internal surface）**，写入设计文档与 README 语言纪律章节；**暂不开放导出**——开放即产生长期兼容契约义务，而该常量当前唯一职责是内部防误引。未来若有外部消费需求（如 rc.2 证据接驳）再独立评估。
+  - **G-3（仍属本版）** `AB_PREREGISTRATION` / `ReflectRecord` **未从包入口导出**（实装包 `dist/index.js` 无 `AB_*`；`exports` 仅 `"."`/`"./pi"`，深路径报 `ERR_PACKAGE_PATH_NOT_EXPORTED`）。裁决：**显式标注为内部面（internal surface）**，写入设计文档与 README 语言纪律章节；**暂不开放导出**——开放即产生长期兼容契约义务，而该常量当前唯一职责是内部防误引。未来若有外部消费需求（如 rc.2 证据接驳）再独立评估。**（本项属文档/标注动作，不是 T1–T4 的实现面；除非实现中碰到导出面问题，否则不产生代码改动。）**
   - **O-1（新，仍属本版）** `.github/workflows/ci.yml:37` 与 `:67` **两处同源 CJK 注释**（逐字相同，48 Han；来自 `505d4e8`，非本轮引入）。`release.yml` 已清零，**workflows 目录现仅此一文件有 CJK**。裁决：**workflows 目录级 CJK 清零**——理由是 `0444910` 已确立「ADR-010 适用于 workflow 文本」，**理由一旦成立就不能只适用于碰到的那一行**；留例外等于立下“政策可被就地绕开”的先例（政策自洽性，非洁癖）。
   - **O-2（新，仍属本版）** 短路以 **tag** 为键（`${GITHUB_REF_NAME#v}`）、publish 以 **`package.json` version** 为键；两者恒等的前提是「tag 打在 bump commit 上」，而 `tests/version-consistency.test.ts:12` 仅覆盖**四 manifest + 两 lock**，**不覆盖 tag**。裁决：**不改结构**（唯一风险形态需“强推复用已存在 tag 名”这类违规操作才成立，为它加断言是把守卫复杂度花在错误的层），但**在 `RELEASE_CHECKLIST.md` 增一条发布纪律**：「tag 必须打在 bump commit 上（tag 版本 == `package.json` version）」——零代码、零结构改动，把隐含前提变成可检查项。
 
-> **G-1/G-2 为何移出**：它们是**已发布的守卫上发现的缺陷**（安全属性），不是 rc.1 的元策略需求。混进 900 行设计文档会稀释评审注意力，而「缺 Release 时短路不得静默转成功」是安全属性、最易在大设计中被漏读。且 workflow 面无自动化测试兵底（`tests/` 无任何用例读 `.github/`），越早改越小、越容易手工验证。
+> **G-1/G-2 为何移出**：它们是**已发布的守卫上发现的缺陷**（安全属性），不是 rc.1 的元策略需求。混进大设计文档会稀释评审注意力，而「缺 Release 时短路不得静默转成功」是安全属性、最易在大设计中被漏读。且 workflow 面无自动化测试兜底（`tests/` 无任何用例读 `.github/`），越早改越小、越容易手工验证。
 
 ### 8.1 本节自身状态
 
