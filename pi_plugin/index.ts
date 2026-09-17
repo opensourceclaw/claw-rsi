@@ -1,13 +1,13 @@
 /**
  * claw-rsi v5.5.0 — pi agent Runtime Plugin Entry
  *
- * Wraps the 3 RSI tools as pi agent AgentTool definitions.
+ * Wraps the 2 RSI tools as pi agent AgentTool definitions.
  * Executes via direct function calls from src/ (TypeScript source),
  * the same business path the OpenClaw plugin uses.
  *
- * Modules are imported individually (not via ../src) because the index used
- * to re-export a source-less neoclaw bridge (known defect, dangling re-export
- * removed in v5.5.5); importing through the index would fail at module load.
+ * Modules are imported individually (not via ../src); the historical blocker
+ * (a source-less bridge re-export, removed in v5.5.5) is resolved, and the
+ * individual imports are retained as this adapter's stable surface.
  */
 
 import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
@@ -17,22 +17,10 @@ import { Observer } from "../src/observer";
 import { createMemCollectors } from "../src/mem_collectors";
 import { createCogCollectors } from "../src/cog_collectors";
 import { createRlCollectors } from "../src/rl_collectors";
-import { FailureAggregator } from "../src/cortex/failure_aggregator";
 import { ProposalGenerator } from "../src/evolution/proposal_generator";
 import { ProposalValidator } from "../src/evolution/proposal_validator";
 import { AutoRollback } from "../src/evolution/auto_rollback";
 import { AuditLineage } from "../src/evolution/audit_lineage";
-
-// NeoclawBridge — no .ts implementation since v4.1.0 (declaration removed in
-// v5.5.5 decl cleanup). Dynamic import + graceful degradation; picks up once
-// source is restored. Path via variable so type-checkers never resolve the
-// intentionally absent module.
-const BRIDGE_MODULE = "../src/cortex/neoclaw_bridge";
-let NeoclawBridge: any;
-try {
-  const cortex: any = await import(BRIDGE_MODULE);
-  NeoclawBridge = cortex.NeoclawBridge;
-} catch {}
 
 // ── Observer factory ─────────────────────────────────────────────────────
 function createCrossModuleObserver(): Observer {
@@ -125,39 +113,6 @@ export const rsiTools: AgentTool[] = [
           performanceScore: snapshot.performanceScore,
           sourceLabels: snapshot.sourceLabels,
         };
-      }),
-  },
-  {
-    name: "rsi_pull_signals",
-    label: "RSI Pull Signals",
-    description:
-      "Pull typed failure signals from neoclaw and return an aggregated report. Gracefully degrades if neoclaw is unavailable.",
-    parameters: Type.Object({}),
-    execute: async (id) =>
-      run(() => {
-        try {
-          if (!NeoclawBridge) {
-            return { available: false, signalCount: 0, message: "neoclaw bridge not available" };
-          }
-          const bridge = new NeoclawBridge();
-          if (!bridge.isAvailable) {
-            return { available: false, signalCount: 0, message: "neoclaw not available" };
-          }
-          const signals = bridge.pullFailureSignals();
-          const agg = new FailureAggregator();
-          const report = agg.aggregateTyped(signals);
-          return {
-            available: true,
-            signalCount: signals.length,
-            report: {
-              totalTypes: report.totalTypes,
-              totalOccurrences: report.totalOccurrences,
-              trendingUp: report.trendingUp,
-            },
-          };
-        } catch (e) {
-          return { available: false, signalCount: 0, message: `neoclaw bridge error: ${String(e)}` };
-        }
       }),
   },
 ];

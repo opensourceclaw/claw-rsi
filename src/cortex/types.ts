@@ -2,7 +2,7 @@
  * Shared types for cortex modules.
  *
  * v1.1 — extracted shared types (FailureTrend, FailureSeverityLevel)
- *        and TypedFailureSignal for neoclaw bridge integration.
+ *        and TypedFailureSignal for host failure-signal aggregation.
  */
 
 // ---------------------------------------------------------------------------
@@ -13,7 +13,7 @@ export type FailureTrend = "up" | "down" | "stable";
 export type FailureSeverityLevel = "low" | "medium" | "high" | "critical";
 
 // ---------------------------------------------------------------------------
-// Typed Failure Signal (neoclaw-compatible)
+// Typed Failure Signal (host-event shape)
 // ---------------------------------------------------------------------------
 
 export interface TypedFailureSignal {
@@ -21,7 +21,7 @@ export interface TypedFailureSignal {
   type: string;
   /** Severity level */
   severity: FailureSeverityLevel;
-  /** Source system (e.g. "neoclaw") */
+  /** Source component label */
   source: string;
   /** Optional agent identifier */
   agentId?: string;

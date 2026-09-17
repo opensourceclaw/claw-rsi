@@ -14,33 +14,12 @@ import {
   createCogCollectors,
   createRlCollectors,
   ImprovementScorer,
-  FailureAggregator,
   ProposalGenerator,
   ProposalValidator,
   AutoRollback,
   AuditLineage,
 } from "../../dist";
 import type { RSIConfig } from "../../dist/rsi_loop";
-
-// NeoclawBridge — implementation removed in v4.1.0 (index re-export dropped in
-// v5.5.5 decl cleanup); dynamic import + graceful degradation (mirrors the pi
-// adapter entry). Path via variable so type-checkers never resolve the absent
-// module.
-const BRIDGE_MODULE = "../../dist/cortex/neoclaw_bridge";
-let bridgeClass: any = null;
-let bridgeTried = false;
-async function loadNeoclawBridge(): Promise<any> {
-  if (!bridgeTried) {
-    bridgeTried = true;
-    try {
-      const m: any = await import(BRIDGE_MODULE);
-      bridgeClass = m.NeoclawBridge ?? null;
-    } catch {
-      // module absent — degraded
-    }
-  }
-  return bridgeClass;
-}
 
 // ── Plugin Definition ─────────────────────────────────────────────────────────
 
@@ -79,32 +58,6 @@ export default definePluginEntry({
 
   register(api) {
     const config: RSIConfig = api.pluginConfig || {};
-
-    // ── Neoclaw signal helper ────────────────────────────────────────────────
-
-    async function pullNeoclawSignals(): Promise<Record<string, unknown> | null> {
-      try {
-        const Bridge = await loadNeoclawBridge();
-        if (!Bridge) return null;
-        const bridge = new Bridge();
-        if (!bridge.isAvailable) return null;
-        const signals = bridge.pullFailureSignals();
-        if (signals.length === 0) return null;
-        const agg = new FailureAggregator();
-        const report = agg.aggregateTyped(signals);
-        return {
-          signalCount: signals.length,
-          report: {
-            totalTypes: report.totalTypes,
-            totalOccurrences: report.totalOccurrences,
-            trendingUp: report.trendingUp,
-            topIssues: report.topIssues,
-          },
-        };
-      } catch {
-        return null; // silent degradation
-      }
-    }
 
     // ── Tool: rsi_run_cycle ──────────────────────────────────────────────────
 
@@ -170,9 +123,6 @@ export default definePluginEntry({
             }
           }
 
-          // v1.1 — auto-pull neoclaw failure signals (non-blocking, silent degradation)
-          const neoclawSignals = await pullNeoclawSignals();
-
           return {
             success: result.success,
             message: result.message,
@@ -222,8 +172,6 @@ export default definePluginEntry({
                   })),
                 }
               : null,
-
-            neoclawSignals,
           };
         },
       });
@@ -274,68 +222,6 @@ export default definePluginEntry({
                   recommendations: report.recommendations,
                 }
               : null,
-          };
-        },
-      });
-
-    // ── Tool: rsi_pull_signals (v1.1) ─────────────────────────────────────────
-
-    api.registerTool({
-      name: "rsi_pull_signals",
-      description:
-        "Pull typed failure signals from neoclaw and return an aggregated report. Gracefully degrades if neoclaw is unavailable.",
-      parameters: Type.Object({}),
-      async execute() {
-          const Bridge = await loadNeoclawBridge();
-          if (!Bridge) {
-            return {
-              available: false,
-              signals: [],
-              message: "neoclaw is not available — bridge degraded",
-            };
-          }
-          const bridge = new Bridge();
-          if (!bridge.isAvailable) {
-            return {
-              available: false,
-              signals: [],
-              message: "neoclaw is not available — bridge degraded",
-            };
-          }
-
-          const signals = bridge.pullFailureSignals();
-          const stats = bridge.getStatistics();
-
-          let aggregateReport: Record<string, unknown> | null = null;
-          if (signals.length > 0) {
-            const agg = new FailureAggregator();
-            const report = agg.aggregateTyped(signals);
-            aggregateReport = {
-              totalTypes: report.totalTypes,
-              totalOccurrences: report.totalOccurrences,
-              trendingUp: report.trendingUp,
-              topIssues: report.topIssues,
-              failures: report.failures.map((f) => ({
-                type: f.type,
-                count: f.totalCount,
-                trend: f.trend,
-                severity: f.maxSeverity,
-                rank: f.rank,
-              })),
-            };
-          }
-
-          return {
-            available: true,
-            signalCount: signals.length,
-            signals: signals.map((s) => ({
-              type: s.type,
-              severity: s.severity,
-              agentId: s.agentId,
-              timestamp: s.timestamp,
-            })),
-            aggregateReport,
-            statistics: stats,
           };
         },
       });

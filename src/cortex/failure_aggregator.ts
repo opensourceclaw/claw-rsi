@@ -5,7 +5,7 @@
  * and produces a ranked frequency report + trend analysis.
  *
  * v1.0 — simple heuristic aggregation, no LLM.
- * v1.1 — aggregateTyped() for neoclaw event-style failures.
+ * v1.1 — aggregateTyped() for host-supplied event-style failures.
  */
 
 import type { FailureTrend, TypedFailureSignal } from "./types.js";
@@ -210,15 +210,15 @@ export class FailureAggregator {
   }
 
   /**
-   * Aggregate individual typed failure signals (event-style, from sources
-   * like neoclaw) into a ranked report.
+   * Aggregate individual typed failure signals (event-style, from any
+   * reporting source) into a ranked report.
    *
    * Unlike `aggregate()` which works with pre-counted session signals,
    * this method treats each signal as an independent event: it groups
    * by type, counts occurrences, takes the highest severity, and
    * infers trend from the timestamp distribution.
    *
-   * v1.1 — neoclaw bridge integration.
+   * v1.1 — typed failure aggregation.
    */
   aggregateTyped(signals: TypedFailureSignal[]): AggregationReport {
     if (signals.length === 0) {

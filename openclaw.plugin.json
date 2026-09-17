@@ -41,8 +41,7 @@
   "contracts": {
     "tools": [
       "rsi_run_cycle",
-      "rsi_status",
-      "rsi_pull_signals"
+      "rsi_status"
     ]
   }
 }
