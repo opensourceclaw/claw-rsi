@@ -31,7 +31,23 @@ jobs:
       - run: rm -rf node_modules/neoclaw
       - run: npm run build
       - run: npm test -- --no-coverage
-      - run: npm publish
+      # BC-4 (v6.0.0-beta.1): a pre-release tag (vX.Y.Z-beta.N / -rc.N) MUST NOT take
+      # `latest`. npm's default dist-tag is literally `latest` -- verified by
+      # `npm publish --dry-run` on 6.0.0-beta.1, which prints "with tag latest" --
+      # so the tag is derived from the pre-release segment here (devclaw release.yml
+      # carries the same rule). GITHUB_REF_NAME is used instead of
+      # ${{ github.ref_name }} so the tag value never enters the script body.
+      - run: |
+          case "${GITHUB_REF_NAME}" in
+            *-*)
+              dist_tag="${GITHUB_REF_NAME#*-}"
+              dist_tag="${dist_tag%%.*}"
+              npm publish --tag "$dist_tag"
+              ;;
+            *)
+              npm publish
+              ;;
+          esac
         env:
           NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
