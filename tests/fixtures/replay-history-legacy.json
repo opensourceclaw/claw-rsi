@@ -1,0 +1,83 @@
+[
+  {
+    "proposalId": "fd709d5b0090",
+    "title": "Improve system health score",
+    "targetModule": "code",
+    "action": "tune",
+    "risk": "high",
+    "finalStatus": "rejected",
+    "effect": {
+      "proposalId": "fd709d5b0090",
+      "beforeMetrics": {
+        "a": 0.5
+      },
+      "afterMetrics": {
+        "a": 0.6
+      },
+      "appliedAt": 1786246713733,
+      "measuredAt": 1786246713733,
+      "effect": "neutral",
+      "delta": {
+        "a": 0.1
+      }
+    },
+    "addedToQueueAt": 1786246713733,
+    "appliedAt": null,
+    "verifiedAt": null,
+    "recordedAt": 1786246713733
+  },
+  {
+    "proposalId": "5bb6828078d4",
+    "title": "Increase test coverage",
+    "targetModule": "test",
+    "action": "tune",
+    "risk": "medium",
+    "finalStatus": "applied",
+    "effect": {
+      "proposalId": "5bb6828078d4",
+      "beforeMetrics": {
+        "a": 0.5
+      },
+      "afterMetrics": {
+        "a": 0.6
+      },
+      "appliedAt": 1786246713734,
+      "measuredAt": 1786246713734,
+      "effect": "improved",
+      "delta": {
+        "a": 0.1
+      }
+    },
+    "addedToQueueAt": 1786246713734,
+    "appliedAt": 1786246713734,
+    "verifiedAt": null,
+    "recordedAt": 1786246713734
+  },
+  {
+    "proposalId": "259b75823040",
+    "title": "Optimize runtime performance",
+    "targetModule": "config",
+    "action": "tune",
+    "risk": "high",
+    "finalStatus": "rejected",
+    "effect": {
+      "proposalId": "259b75823040",
+      "beforeMetrics": {
+        "a": 0.5
+      },
+      "afterMetrics": {
+        "a": 0.6
+      },
+      "appliedAt": 1786246713735,
+      "measuredAt": 1786246713735,
+      "effect": "neutral",
+      "delta": {
+        "a": 0.1
+      }
+    },
+    "addedToQueueAt": 1786246713735,
+    "appliedAt": null,
+    "verifiedAt": null,
+    "recordedAt": 1786246713735
+  }
+]
