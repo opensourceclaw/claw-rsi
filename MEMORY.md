@@ -8,9 +8,10 @@ OpenClaw 递归自我改进子系统：观察 → 分析 → 提案 → 验证�
 ## 关键决策记录
 - v5.3.0（2026-08-20）：发布 GitHub Packages（@opensourceclaw/claw-rsi）
 - T40（2026-08-21）：CI 注入 NODE_AUTH_TOKEN（repo-level PACKAGES_TOKEN，org secret 对 private 仓库值异常）；npm ci 后 rm -rf node_modules/neoclaw（ext-collectors 测试期望模块不可用）
-- manifest contracts.tools 已声明 3 个工具（rsi_run_cycle / rsi_status / rsi_pull_signals）
+- manifest contracts.tools 已声明 2 个工具（rsi_run_cycle / rsi_status）——2026-09-17 ADR-205 清除 neoclaw 向上依赖时移除 rsi_pull_signals（pi 面 + OpenClaw 面）
 - 2026-08-21：plugin 版本漂移修复 claw_rsi_plugin 3.0.0 → 5.3.0（T42）
 
 ## 待办/已完成
 - [x] v5.3.0 发布 + CI 全绿 + contracts.tools 对齐
-- [ ] neoclaw file: 依赖 + CI stub 矛盾（registry 化或调整测试根除）
+- [x] neoclaw file: 依赖 + CI stub 矛盾 —— 2026-09-17 根除（ADR-205 任务：file: 依赖已于 v5.8.1 移除；ci/stubs/neoclaw 与三处 workflow 复制步骤本任务清除；`rm -rf node_modules/neoclaw` 保留为 ext-collectors degrade 断言前提）
+- [x] v6.0.0-beta.1 Replay Substrate 设计 + 实现（2026-09-17）：设计 APPROVED（10/10 实核 + C-1/2/3）；实现 `src/replay/`（五点决策点注册表/标注器/覆盖率 CLI）+ `HistoryRecord.trajectory?` additive；396/396 绿（369 基线零改 + 27 新）；真实样本 CLI 输出 `coverage: 0`（诚实，五点策略值 v5.3.0 未持久化）；**已 code-review APPROVED（10/10 实核，M-1/M-2 已闭）**。关键：`typecheck` 脚本已含 `typecheck:replay-guards`（additive 类型守卫编译门）；`replay:coverage` = `node dist/replay/coverage-cli.js`
