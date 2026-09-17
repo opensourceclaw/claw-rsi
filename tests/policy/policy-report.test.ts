@@ -11,6 +11,7 @@ import { initialPolicy, policyIdOf } from "../../src/policy/policy-registry.js";
 import { evaluatePolicyChange, reportHashOf } from "../../src/policy/policy-gate.js";
 import { renderPolicyReport } from "../../src/policy/policy-report.js";
 import type { PolicyVersionRecord } from "../../src/policy/policy-types.js";
+import type { DecisionChoice } from "../../src/replay/types.js";
 
 function record(id: string, effect: "improved" | "neutral") {
   return {
@@ -113,6 +114,27 @@ describe("renderPolicyReport (design §6)", () => {
     const idxZero = report.text.indexOf(zero.id);
     const idxAdopted = report.text.indexOf(`${adopted.id} (current)`);
     expect(idxZero).toBeLessThan(idxAdopted); // createdAt ascending
+  });
+
+  it("malformed nested payload in a parent degrades the diff line, never throws (R-1 class)", () => {
+    const malformedParent: PolicyVersionRecord = {
+      ...zero,
+      choices: zero.choices.map((c) =>
+        c.decisionPoint === "scoring-weights"
+          ? ({
+              decisionPoint: "scoring-weights",
+              effort: { tune: 1 }, // missing nested keys → NaN at canonicalization
+              risk: c.risk,
+              regressionPenalty: c.regressionPenalty,
+            } as unknown as DecisionChoice)
+          : c,
+      ),
+    };
+    let report!: ReturnType<typeof renderPolicyReport>;
+    expect(() => {
+      report = renderPolicyReport({ versions: [malformedParent, weightsReview], currentPolicyId: null });
+    }).not.toThrow();
+    expect(report.text).toContain(`diff vs parent ${zero.id} not computable (malformed nested payload)`);
   });
 
   it("empty input degrades to a header-only report with zero markers", () => {

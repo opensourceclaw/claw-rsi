@@ -26,10 +26,17 @@ function diffVsParent(
 ): { text: string } {
   if (version.parentId === null) return { text: "root of the lineage (π⁰ candidate)" };
   if (!parent) return { text: `parent ${version.parentId} not among provided versions` };
-  const child = choiceStringsByPoint(version.choices);
-  const base = choiceStringsByPoint(parent.choices);
-  const changed: DecisionPointId[] = DECISION_POINT_ID_LIST.filter((point) => child.get(point) !== base.get(point));
-  return { text: changed.length === 0 ? `identical to parent ${parent.id}` : `changed vs parent ${parent.id}: ${changed.join(", ")}` };
+  // Same class as gate R-1 (code-review 2026-09-18): a malformed nested payload
+  // (e.g. scoring-weights map missing keys) makes choiceStringsByPoint throw.
+  // The report must degrade to an honest line, never crash.
+  try {
+    const child = choiceStringsByPoint(version.choices);
+    const base = choiceStringsByPoint(parent.choices);
+    const changed: DecisionPointId[] = DECISION_POINT_ID_LIST.filter((point) => child.get(point) !== base.get(point));
+    return { text: changed.length === 0 ? `identical to parent ${parent.id}` : `changed vs parent ${parent.id}: ${changed.join(", ")}` };
+  } catch {
+    return { text: `diff vs parent ${parent.id} not computable (malformed nested payload)` };
+  }
 }
 
 export function renderPolicyReport(input: PolicyReportInput): PolicyReport {
