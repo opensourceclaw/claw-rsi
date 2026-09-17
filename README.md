@@ -43,6 +43,25 @@ for every improvement it makes.
 
 ---
 
+## Reflection-Injection Discipline (v6.0.0-beta.3)
+
+Dream-RSI's Finding A (arXiv 2609.14858) showed that injecting summarized
+"directional insights" into prompts *hurts* long-horizon exploration — strong
+semantic priors over-constrain the search space and damage diversity.
+
+claw-rsi has **no reflection-to-prompt injection path**, by design: reflection
+products (`ReflectDraft`) flow only as structured card signals
+(`failure-diagnosis` → error-pattern cards), and `success-distill` drafts have
+no consumer at all (verified 2026-09-17). Reflection stays *facts*, not
+guidance.
+
+**Rule**: any future version introducing an injection surface for reflection
+products (prompt or otherwise) MUST ship with replay evidence and an
+externally-fixed evaluation — unproven guidance never enters the model
+context. See `docs/design/v6.0.0-beta.3-reflection-rework-design.md` §4.4.
+
+---
+
 ## Architecture Decision: Independent Module
 
 claw-rsi is a **standalone module**, independent from claw-cog. Rationale:
