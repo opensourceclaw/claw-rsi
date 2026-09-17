@@ -26,12 +26,8 @@ jobs:
       - name: Build claw-mem (static import target)
         working-directory: ../claw-mem
         run: npm ci && npm run build
-      - name: Provide file dependency stubs (neoclaw)
-        run: |
-          mkdir -p ../../neoclaw
-          cp -r ci/stubs/neoclaw/. ../../neoclaw/
       - run: npm ci
-      # ext-collectors 测试期望 neoclaw 模块不可用（degrade 0.3）；file: link 指向 CI stub 会导致 require 成功
+      # ext-collectors 测试期望 neoclaw 模块不可用（degrade 0.3）；清除环境残留，保证探测走降级路径
       - run: rm -rf node_modules/neoclaw
       - run: npm run build
       - run: npm test -- --no-coverage

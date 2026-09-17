@@ -13,7 +13,8 @@ import * as path from "node:path";
 
 const PLUGIN_SRC = path.resolve(__dirname, "../claw_rsi_plugin/src/index.ts");
 const MANIFEST = path.resolve(__dirname, "../openclaw.plugin.json");
-const TOOLS = ["rsi_run_cycle", "rsi_status", "rsi_pull_signals"];
+const PI_SRC = path.resolve(__dirname, "../pi_plugin/index.ts");
+const TOOLS = ["rsi_run_cycle", "rsi_status"];
 
 describe("RSI plugin registration contract", () => {
   const src = fs.readFileSync(PLUGIN_SRC, "utf-8");
@@ -22,19 +23,22 @@ describe("RSI plugin registration contract", () => {
     expect(src).toMatch(/register\(api/);
   });
 
-  it("registers all 3 contract tools with registerTool", () => {
+  it("registers all 2 contract tools with registerTool", () => {
     for (const name of TOOLS) {
       expect(src).toContain(`name: "${name}"`);
     }
   });
 
-  it("neoclaw file: dependency degrades gracefully", () => {
-    // pullNeoclawSignals wraps bridge construction + signal pull in try/catch
-    expect(src).toMatch(/catch/);
-    expect(src).toMatch(/silent degradation/);
+  it("ADR-205: both plugin faces are neoclaw-free (no bridge, no upward tool)", () => {
+    const piSrc = fs.readFileSync(PI_SRC, "utf-8");
+    for (const face of [src, piSrc]) {
+      expect(face).not.toMatch(/neoclaw/i);
+      expect(face).not.toMatch(/BRIDGE_MODULE/);
+      expect(face).not.toContain('"rsi_pull_signals"');
+    }
   });
 
-  it("manifest contracts.tools lists the 3 tools", () => {
+  it("manifest contracts.tools lists the 2 tools", () => {
     const manifest = JSON.parse(fs.readFileSync(MANIFEST, "utf-8"));
     expect(manifest.contracts.tools).toEqual(TOOLS);
   });
