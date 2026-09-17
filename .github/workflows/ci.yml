@@ -34,7 +34,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
         run: npm ci && npm run build
       - run: npm ci
-      # ext-collectors 测试期望 neoclaw 模块不可用（degrade 0.3）；清除环境残留，保证探测走降级路径
+      # ext-collectors tests expect the neoclaw module to be unavailable (degrade 0.3); remove environment residue so the probe takes the degraded path
       - run: rm -rf node_modules/neoclaw
       - run: npm run build
 
@@ -64,7 +64,7 @@ jobs:
         working-directory: ../claw-mem
         run: npm ci && npm run build
       - run: npm ci
-      # ext-collectors 测试期望 neoclaw 模块不可用（degrade 0.3）；清除环境残留，保证探测走降级路径
+      # ext-collectors tests expect the neoclaw module to be unavailable (degrade 0.3); remove environment residue so the probe takes the degraded path
       - run: rm -rf node_modules/neoclaw
       - run: npm run build
       - run: npm test

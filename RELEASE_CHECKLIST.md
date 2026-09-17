@@ -12,6 +12,7 @@ Use this checklist before creating any release to ensure all version-related ite
 - [ ] `npm test` passes (run 3 times for stability)
 - [ ] All changes committed to git
 - [ ] Git tag created with correct version
+- [ ] Git tag points at the bump commit (tag version == package.json version)
 
 ## Version Bump Commands
 
