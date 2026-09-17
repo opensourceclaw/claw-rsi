@@ -18,7 +18,10 @@ describe("version consistency (four manifests + two locks)", () => {
   const subLock = readJson("../claw_rsi_plugin/package-lock.json");
 
   it("four manifests in lockstep (root pkg / root manifest / plugin pkg / plugin manifest)", () => {
-    expect(rootPkg.version).toMatch(/^\d+\.\d+\.\d+$/);
+    // Semver, allowing prerelease/build (v6 introduced the beta/rc sequence; before that
+    // only stable X.Y.Z was ever used, so the original regex never had to cover this).
+    // The invariant that matters is lockstep across the four manifests below.
+    expect(rootPkg.version).toMatch(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/);
     expect(rootPlugin.version).toBe(rootPkg.version);
     expect(subPkg.version).toBe(rootPkg.version);
     expect(subPlugin.version).toBe(rootPkg.version);
@@ -32,5 +35,25 @@ describe("version consistency (four manifests + two locks)", () => {
   it("plugin lock matches plugin package.json (top-level + packages[''])", () => {
     expect(subLock.version).toBe(subPkg.version);
     expect(subLock.packages[""].version).toBe(subPkg.version);
+  });
+
+  it("accepts the v6 prerelease sequence while rejecting non-semver", () => {
+    const semver = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+    // the sequence v6 actually uses, plus plain stable
+    for (const v of [
+      "6.0.0-beta.1",
+      "6.0.0-beta.2",
+      "6.0.0-beta.3",
+      "6.0.0-rc.1",
+      "6.0.0-rc.2",
+      "6.0.0-rc.3",
+      "6.0.0",
+      "5.8.1",
+    ]) {
+      expect(v).toMatch(semver);
+    }
+    for (const bad of ["6.0", "v6.0.0", "6.0.0.1", "", "beta"]) {
+      expect(bad).not.toMatch(semver);
+    }
   });
 });
