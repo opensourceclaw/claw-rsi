@@ -51,6 +51,25 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - run: gh release view ${{ github.ref_name }} && echo "release exists, skip" || gh release create ${{ github.ref_name }} --generate-notes --title "claw-rsi ${{ github.ref_name }}"
+      # v6.0.0-beta.3 closeout (task-release-guard-hardening): explicit notes-first guard.
+      # The old auto-create fallback silently created a Release with wrong flags and a
+      # machine-generated body when the tag was pushed before the Release existed
+      # (v6.0.0-beta.2 incident) — that path is gone.
+      # Missing release = FAIL (create the Release from the in-repo notes file first,
+      # then re-run); gh call failures (auth/network) fail too, with a distinguishable
+      # message. GITHUB_REF_NAME keeps the tag value out of the script body (same rule
+      # as the dist-tag step above). Never overwrites an existing Release body.
+      - name: Require pre-created release (notes-first guard)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if view_output=$(gh release view "${GITHUB_REF_NAME}" --json body --jq .body 2>&1); then
+            echo "Release ${GITHUB_REF_NAME} already exists (body length ${#view_output}) — leaving it untouched."
+          elif printf '%s' "$view_output" | grep -qiE 'not found|could not find|HTTP 404'; then
+            echo "::error::Release ${GITHUB_REF_NAME} 尚未创建——请先按 notes-first 创建 Release（使用仓库内 notes 文件），再重跑本 workflow。"
+            exit 1
+          else
+            echo "::error::gh release view failed for ${GITHUB_REF_NAME} (not a missing-release error; likely auth/network): ${view_output}"
+            exit 1
+          fi
