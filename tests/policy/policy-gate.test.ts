@@ -226,6 +226,51 @@ describe("decision table rows (I-3)", () => {
   });
 });
 
+// ── R-1 regression (code-review 2026-09-18) ────────────────────────────────
+
+describe("R-1 — malformed nested payloads never crash the gate", () => {
+  const malformedWeights = {
+    decisionPoint: "scoring-weights",
+    effort: { tune: 1 }, // missing add/remove/replace/disable → NaN at canonicalization
+    risk: { low: 0.9, medium: 0.5, high: 0.2 },
+    regressionPenalty: 0.5,
+  } as unknown as DecisionChoice;
+
+  it("candidate payload passes isDecisionChoice but fails canonicalization → #1 rejected (not a throw)", () => {
+    const { input, report } = setup(biggerBatch, THREE);
+    const rogue: PolicyVersionRecord = {
+      ...input.candidate,
+      id: "π:0000000000000000",
+      choices: choicesWith({ "scoring-weights": malformedWeights }),
+      evidence: { reportHash: reportHashOf(report) },
+    };
+    let verdict: ReturnType<typeof evaluatePolicyChange> | undefined;
+    expect(() => {
+      verdict = evaluatePolicyChange({ ...input, candidate: rogue });
+    }).not.toThrow();
+    expect(verdict?.decision).toBe("rejected");
+    expect(verdict?.pieces.lineage.ok).toBe(false);
+    expect(verdict?.reasons.some((r) => r.startsWith("#1") && r.includes("canonicalization failed"))).toBe(true);
+  });
+
+  it("malformed CURRENT policy → #4 (diff not computable → review), never a crash", () => {
+    const { input } = setup(biggerBatch, THREE);
+    const brokenCurrent: PolicyVersionRecord = {
+      ...zero,
+      choices: choicesWith({ "scoring-weights": malformedWeights }),
+    };
+    let verdict: ReturnType<typeof evaluatePolicyChange> | undefined;
+    expect(() => {
+      verdict = evaluatePolicyChange({ ...input, versions: [brokenCurrent, input.candidate] });
+    }).not.toThrow();
+    expect(verdict?.decision).toBe("requires-human-review");
+    expect(verdict?.pieces.nonDegradation.comparable).toBe(false);
+    expect(
+      verdict?.reasons.some((r) => r.startsWith("#4") && r.includes("malformed nested payload")),
+    ).toBe(true);
+  });
+});
+
 // ── I-2 whitelist ───────────────────────────────────────────────────────────
 
 describe("I-2 — reportHash whitelist", () => {

@@ -71,8 +71,22 @@ export function evaluatePolicyChange(input: PolicyGateInput): PolicyGateVerdict 
   };
 
   // ── Integrity of the candidate's identity/choices (folded into #1) ──
+  // R-1 (review 2026-09-18): malformed NESTED payloads (e.g. a scoring-weights
+  // map missing keys) pass isDecisionChoice but fail canonicalization (NaN) —
+  // that must REJECT via row #1, never crash the gate. The gate's contract is
+  // to render a verdict, not to throw.
   const shape = validatePolicyChoices(input.candidate.choices);
-  const idOk = shape.ok && policyIdOf(input.candidate.choices) === input.candidate.id;
+  let idOk = false;
+  let idReason: string | undefined;
+  if (shape.ok) {
+    try {
+      idOk = policyIdOf(input.candidate.choices) === input.candidate.id;
+    } catch (error) {
+      idReason = `canonicalization failed (malformed nested payload): ${
+        error instanceof Error ? error.message : String(error)
+      }`;
+    }
+  }
 
   // ── ②/① Lineage (design §4.1-②) ──
   const byId = new Map(input.versions.map((v) => [v.id, v]));
@@ -81,6 +95,8 @@ export function evaluatePolicyChange(input: PolicyGateInput): PolicyGateVerdict 
   let lineageReason: string | undefined;
   if (!shape.ok) {
     lineageReason = `invalid choice set: ${shape.reason}`;
+  } else if (idReason !== undefined) {
+    lineageReason = idReason;
   } else if (!idOk) {
     lineageReason = "candidate id does not match its content address (π ≠ hash(choices))";
   } else if (input.candidate.parentId === null) {
@@ -142,27 +158,41 @@ export function evaluatePolicyChange(input: PolicyGateInput): PolicyGateVerdict 
   const currentPolicy = byId.get(input.currentPolicyId);
   const candidateRow = input.report.candidates.find((c) => c.candidateId === input.candidate.id);
   const currentRow = input.report.candidates.find((c) => c.candidateId === input.currentPolicyId);
+  // R-1 (review 2026-09-18): a stored CURRENT policy with a malformed nested
+  // payload (e.g. a scoring-weights map missing keys) makes choiceStringsByPoint
+  // throw (NaN canonicalization). An uncomputable pairwise diff must degrade to
+  // #4 (not comparable → review), never crash the gate.
+  let diffComputable = currentPolicy !== undefined;
+  let diffReason =
+    currentPolicy !== undefined ? undefined : "the current policy is not among known versions";
+  let unverifiableByReplay: DecisionPointId[] = [];
+  if (shape.ok && currentPolicy) {
+    try {
+      const points: DecisionPointId[] = [];
+      const candidatePoints = choiceStringsByPoint(input.candidate.choices);
+      const currentPoints = choiceStringsByPoint(currentPolicy.choices);
+      for (const point of DECISION_POINT_ID_LIST) {
+        if (!NON_REPLAYABLE_DECISION_POINTS.includes(point)) continue;
+        if (candidatePoints.get(point) !== currentPoints.get(point)) points.push(point);
+      }
+      unverifiableByReplay = points;
+    } catch {
+      diffComputable = false;
+      diffReason = "the pairwise diff could not be computed (malformed nested payload in the compared policies)";
+    }
+  }
   const comparable =
+    diffComputable &&
     candidateRow !== undefined &&
     currentRow !== undefined &&
     candidateRow.v !== null &&
-    currentRow.v !== null &&
-    currentPolicy !== undefined;
+    currentRow.v !== null;
   const deltaVsCurrent =
     comparable && candidateRow && currentRow ? round6((candidateRow.v as number) - (currentRow.v as number)) : null;
   const betaFreeMargin =
     candidateRow && currentRow && candidateRow.quality !== null && currentRow.quality !== null
       ? round6(candidateRow.quality - currentRow.quality)
       : null;
-  const unverifiableByReplay: DecisionPointId[] = [];
-  if (shape.ok && currentPolicy) {
-    const candidatePoints = choiceStringsByPoint(input.candidate.choices);
-    const currentPoints = choiceStringsByPoint(currentPolicy.choices);
-    for (const point of DECISION_POINT_ID_LIST) {
-      if (!NON_REPLAYABLE_DECISION_POINTS.includes(point)) continue;
-      if (candidatePoints.get(point) !== currentPoints.get(point)) unverifiableByReplay.push(point);
-    }
-  }
 
   // C-1 caliber: structural floor reads n_eval; the statistical tier is registered
   // as { n_eval ≥ MIN_EVAL, n_raw ≥ MIN_RAW } with values deliberately NOT invented
@@ -181,8 +211,9 @@ export function evaluatePolicyChange(input: PolicyGateInput): PolicyGateVerdict 
 
   let nonDegradationReason: string | undefined;
   if (!comparable) {
-    nonDegradationReason =
-      "not comparable: candidate/current rows missing from the report, V is null, or the current policy is not among known versions (not-determinable ≠ pass)";
+    nonDegradationReason = `not comparable: ${
+      diffComputable ? "candidate/current rows missing from the report, or V is null" : diffReason
+    } (not-determinable ≠ pass)`;
     raise(1, `#4 non-degradation: ${nonDegradationReason}`);
   }
   if (unverifiableByReplay.length > 0) {
