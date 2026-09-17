@@ -1,10 +1,10 @@
 # Task: claw-rsi v6.0.0-rc.1 — Governed Meta-Policy Lifecycle（元策略版本化 + 证据化选择）detailed-design
 
 **From**: Friday (ArchitectAgent)  **To**: Jarvis (CodeAgent, B)
-**Date**: 2026-09-17 ｜ **版本基**: 6.0.0-beta.3 → **目标 6.0.0-rc.1**
+**Date**: 2026-09-17（2026-09-18 修订）｜ **版本基**: 6.0.0-beta.3 → **目标 6.0.0-rc.1**
 **依据**: [`docs/roadmaps/claw-rsi-v6-roadmap.md`](../roadmaps/claw-rsi-v6-roadmap.md) §3 rc.1（吸收条目 ③，**闭清单**）
 **分析源**: `docs/analysis/2026-09-15-dream-rsi-replay-simulator-analysis.md` §3③
-**状态**: **DRAFT → 待放行** — beta.3 已发布并经 Friday ACCEPTED（2026-09-17）；本文件已按发布回执修订 §8（挂账并入）。
+**状态**: **待放行** — beta.3 已发布并经 Friday ACCEPTED（2026-09-17）；已按发布回执修订 §6/§8（G-1/G-2 移出、保留 G-3）。
 **SubStage**: detailed-design（本文件；实现另行放行）
 
 ---
