@@ -62,6 +62,21 @@ context. See `docs/design/v6.0.0-beta.3-reflection-rework-design.md` §4.4.
 
 ---
 
+## Internal Surfaces & Language Discipline (v6.0.0-rc.1)
+
+**Internal surfaces**: `AB_PREREGISTRATION` and `ReflectRecord`
+(`src/reflect-stage.ts`) and everything under `src/policy/` are internal to
+the package. They are **NOT exported via the package `exports` map** (which
+stays `"."` / `"./pi"`): opening an export creates a long-term compatibility
+contract, while these symbols' only current role is internal governance and
+anti-misuse. Future external needs (e.g. rc.2 evidence interop) will get their
+own evaluation before any export is opened.
+
+**Language discipline**: new outward-facing documentation is English (per
+ADR-010).
+
+---
+
 ## Architecture Decision: Independent Module
 
 claw-rsi is a **standalone module**, independent from claw-cog. Rationale:
