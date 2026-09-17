@@ -27,7 +27,8 @@ jobs:
         working-directory: ../claw-mem
         run: npm ci && npm run build
       - run: npm ci
-      # ext-collectors 测试期望 neoclaw 模块不可用（degrade 0.3）；清除环境残留，保证探测走降级路径
+      # ext-collectors expects the neoclaw module to be unavailable (degrade 0.3);
+      # clear any environment residue so discovery takes the degraded path.
       - run: rm -rf node_modules/neoclaw
       - run: npm run build
       - run: npm test -- --no-coverage
@@ -37,7 +38,18 @@ jobs:
       # so the tag is derived from the pre-release segment here (devclaw release.yml
       # carries the same rule). GITHUB_REF_NAME is used instead of
       # ${{ github.ref_name }} so the tag value never enters the script body.
+      #
+      # Idempotent short-circuit (v6.0.0-rc.1, G-1): npm rejects a re-publish of an
+      # existing version, so a re-run after a downstream failure would die here on
+      # a guaranteed-lost publish instead of reaching the actual problem. Probe the
+      # registry first and skip the publish when the version is already out. This
+      # only removes a doomed duplicate action -- it must NOT soften the notes-first
+      # guard below (a missing Release still fails the job).
       - run: |
+          if npm view "@opensourceclaw/claw-rsi@${GITHUB_REF_NAME#v}" version >/dev/null 2>&1; then
+            echo "@opensourceclaw/claw-rsi@${GITHUB_REF_NAME#v} is already published -- skipping publish (re-run path)."
+            exit 0
+          fi
           case "${GITHUB_REF_NAME}" in
             *-*)
               dist_tag="${GITHUB_REF_NAME#*-}"
@@ -59,6 +71,11 @@ jobs:
       # then re-run); gh call failures (auth/network) fail too, with a distinguishable
       # message. GITHUB_REF_NAME keeps the tag value out of the script body (same rule
       # as the dist-tag step above). Never overwrites an existing Release body.
+      #
+      # v6.0.0-rc.1 (G-2): this step runs AFTER publish (see the ordering note in the
+      # failure message below), so the wording must not tell a reader to simply re-run
+      # the whole workflow. English only — ADR-010 language policy applies to workflow
+      # text too, and a recovery message is where ambiguity costs the most.
       - name: Require pre-created release (notes-first guard)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -67,7 +84,7 @@ jobs:
           if view_output=$(gh release view "${GITHUB_REF_NAME}" --json body --jq .body 2>&1); then
             echo "Release ${GITHUB_REF_NAME} already exists (body length ${#view_output}) — leaving it untouched."
           elif printf '%s' "$view_output" | grep -qiE 'not found|could not find|HTTP 404'; then
-            echo "::error::Release ${GITHUB_REF_NAME} 尚未创建——请先按 notes-first 创建 Release（使用仓库内 notes 文件），再重跑本 workflow。"
+            echo "::error::Release ${GITHUB_REF_NAME} does not exist. Create it first from the in-repo notes file (gh release create ${GITHUB_REF_NAME} --notes-file <notes> --prerelease), then re-run. NOTE: this guard runs after the publish step, so if the package version was already published the publish step will skip it on the re-run (idempotent short-circuit) — do not expect a second publish."
             exit 1
           else
             echo "::error::gh release view failed for ${GITHUB_REF_NAME} (not a missing-release error; likely auth/network): ${view_output}"
