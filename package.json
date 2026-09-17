@@ -22,7 +22,9 @@
   },
   "scripts": {
     "build": "tsc",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && npm run typecheck:replay-guards",
+    "typecheck:replay-guards": "tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution bundler --skipLibCheck tests/replay/additive-type-guards.ts",
+    "replay:coverage": "node dist/replay/coverage-cli.js",
     "test": "vitest run",
     "test:watch": "vitest"
   },

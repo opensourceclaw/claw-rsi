@@ -8,6 +8,7 @@ import * as path from "path";
 import type { EffectRecord } from "./effect-tracker.js";
 import type { QueueEntry, ProposalStatus } from "./proposal-queue.js";
 import type { EvoAction, EvoRisk, EvoTarget } from "./evolution/types.js";
+import type { DecisionTrajectory } from "./replay/types.js";
 
 export interface HistoryRecord {
   proposalId: string;
@@ -24,6 +25,13 @@ export interface HistoryRecord {
   appliedAt: number | null;
   verifiedAt: number | null;
   recordedAt: number;
+  /**
+   * v6.0.0-beta.1 (additive): decision-trajectory annotation (design §3.1).
+   * Optional — undefined means "unannotated" (all pre-v6 records). Read paths
+   * never fill it with defaults; the replay module treats stored history as
+   * read-only (design §3.2).
+   */
+  trajectory?: DecisionTrajectory;
 }
 
 export interface HistoryQuery {
