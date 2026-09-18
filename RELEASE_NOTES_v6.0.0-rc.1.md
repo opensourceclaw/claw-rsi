@@ -44,10 +44,17 @@ Two implementation-period corrections were made *openly* rather than silently: t
 (`betaFreeMargin < deltaVsCurrent`) because the designed literal could never fire and would have let
 β-dependent passes through unflagged; and, found in independent acceptance (then fixed and
 re-verified at the source): malformed container-level inputs now **reject via row #1** instead of
-crashing the gate. The gate's contract — *render a verdict, not an exception* — now holds on every
-input face we could construct: nested payloads (missing keys, non-finite numbers, string-typed
-values) and containers (`null`, `undefined`, `42`, `{}`), across candidate, current-policy, and
-report-rendering sides. **33 attack faces, zero throws.**
+crashing the gate. The gate's contract — *render a verdict, not an exception* — holds on every
+**choice-set** input face we could construct: nested payloads (missing keys, non-finite numbers,
+string-typed values) and choice-set containers (`null`, `undefined`, `42`, `{}`, `[]`), across
+candidate, current-policy, and report-rendering sides. **33 attack faces, zero throws.**
+
+*Scope note:* that guarantee covers the shape of `candidate.choices` / `current.choices` within a
+well-formed top-level call. Passing a malformed **top-level** input (`null` instead of an input
+object, `candidate: null`, `versions: null`, `report: null`) still throws — 34 such faces were
+constructed and do throw, and a further top-level guard was **not** added in this release. This is
+not reachable by a typed caller and the policy surface is internal (not exported from the package
+entry), so it is recorded here as a known boundary rather than a resolved defect.
 
 ### For auditors
 
