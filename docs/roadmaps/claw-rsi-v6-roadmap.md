@@ -63,6 +63,7 @@
 #### **v6.0.0-rc.2 — Evidence Interop（与 devclaw ledger-graph 证据链接通）**
 
 - **做**：与 devclaw **rc.1**（ledger-graph 回灌：过程事件标注 schema + `queryProcessMetrics`）对齐——claw-rsi 的决策轨迹/回放证据接入过程证据链，使「策略改进」本身成为**可跨仓审计的过程事实**。
+- **backlog（rc.1 验收转入，届时裁定）**：**顶层输入守卫**——policy 面 6 个顶层面（`evaluatePolicyChange(null)` / `candidate: null` / `versions: null` / `report: null` / `records: null` / `renderPolicyReport(null)`）对畸形顶层输入仍抛（34 面次，2026-09-18 Karen 发现、Friday 独立复现）。今日不可达（内部面不进 exports、typed 调用方受 TS 阻挡）；加守卫是**新增行为约定，属扩面**，故 rc.1 不修（版本纪律 §4）。rc.2 设计时裁定是否加顶层守卫。
 - **不做**：不改 claw-graph 仓（上游缺口立独立任务书）；不引入硬依赖（沿用 optional + 动态 import + 降级）。
 - **验收**：无 graph 依赖环境**全绿**（降级路径即被测路径）；有依赖环境下证据可查询；两侧 schema 映射逐字对齐（vendored fixture 形状锁）。
 - **依赖**：devclaw rc.1 产出；**claw-graph 上游可选字段位**（devclaw rc.1 设计 §5 已列：`lifecycle` / `acceptanceCost`）——**若上游项未落，本版不得强行接通**（转 degraded 并记明）。
