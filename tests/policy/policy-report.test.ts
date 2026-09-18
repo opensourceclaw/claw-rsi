@@ -137,6 +137,35 @@ describe("renderPolicyReport (design §6)", () => {
     expect(report.text).toContain(`diff vs parent ${zero.id} not computable (malformed nested payload)`);
   });
 
+  // B7 (Edith STOP 2026-09-18): container-level malformed choices on the
+  // report face — render must degrade to the honest diff line, never throw.
+  const containers: Array<[string, unknown]> = [
+    ["null", null],
+    ["undefined", undefined],
+    ["number", 42],
+    ["plain object", {}],
+  ];
+  for (const [label, container] of containers) {
+    it(`version.choices = ${label} → renders with honest diff line (not a throw)`, () => {
+      const broken: PolicyVersionRecord = {
+        ...zero,
+        id: "π:0000000000000000",
+        parentId: zero.id,
+        choices: container as DecisionChoice[],
+        createdAt: 2002,
+        status: "proposed",
+        gate: null,
+        evidence: null,
+        baseline: null,
+      };
+      let report!: ReturnType<typeof renderPolicyReport>;
+      expect(() => {
+        report = renderPolicyReport({ versions: [zero, broken], currentPolicyId: zero.id });
+      }).not.toThrow();
+      expect(report.text).toContain(`diff vs parent ${zero.id} not computable`);
+    });
+  }
+
   it("empty input degrades to a header-only report with zero markers", () => {
     const report = renderPolicyReport({ versions: [], currentPolicyId: null });
     expect(report.markers).toEqual({

@@ -271,6 +271,47 @@ describe("R-1 — malformed nested payloads never crash the gate", () => {
   });
 });
 
+// ── B7 container-level entry guard (Edith STOP 2026-09-18) ──────────────────
+
+describe("B7 — container-level malformed choices never crash the gate", () => {
+  const containers: Array<[string, unknown]> = [
+    ["null", null],
+    ["undefined", undefined],
+    ["number", 42],
+    ["plain object", {}],
+  ];
+
+  for (const [label, container] of containers) {
+    it(`candidate.choices = ${label} → #1 rejected (not a throw)`, () => {
+      const { input } = setup(biggerBatch, THREE);
+      const rogue: PolicyVersionRecord = {
+        ...input.candidate,
+        id: "π:0000000000000000",
+        choices: container as DecisionChoice[],
+      };
+      let verdict: ReturnType<typeof evaluatePolicyChange> | undefined;
+      expect(() => {
+        verdict = evaluatePolicyChange({ ...input, candidate: rogue });
+      }).not.toThrow();
+      expect(verdict?.decision).toBe("rejected");
+      expect(verdict?.reasons.some((r) => r.startsWith("#1") && r.includes("not an array"))).toBe(true);
+    });
+
+    it(`current policy choices = ${label} → #4 review (not a throw)`, () => {
+      const { input } = setup(biggerBatch, THREE);
+      const brokenCurrent: PolicyVersionRecord = { ...zero, choices: container as DecisionChoice[] };
+      let verdict: ReturnType<typeof evaluatePolicyChange> | undefined;
+      expect(() => {
+        verdict = evaluatePolicyChange({ ...input, versions: [brokenCurrent, input.candidate] });
+      }).not.toThrow();
+      expect(verdict?.decision).toBe("requires-human-review");
+      expect(
+        verdict?.reasons.some((r) => r.startsWith("#4") && r.includes("malformed nested payload")),
+      ).toBe(true);
+    });
+  }
+});
+
 // ── I-2 whitelist ───────────────────────────────────────────────────────────
 
 describe("I-2 — reportHash whitelist", () => {

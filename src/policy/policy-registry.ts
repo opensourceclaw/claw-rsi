@@ -56,6 +56,10 @@ export type PolicyValidation = { ok: true } | { ok: false; reason: string };
 
 /** Exactly one valid choice per decision point; unknown/duplicate/missing points fail. */
 export function validatePolicyChoices(choices: readonly DecisionChoice[]): PolicyValidation {
+  // B7 (Edith STOP 2026-09-18): container-level entry guard — a non-iterable
+  // choice set (null / number / plain object, e.g. from untyped callers) must
+  // reject via #1, never throw (gate contract: verdict, not exception).
+  if (!Array.isArray(choices)) return { ok: false, reason: "choice set is not an array" };
   const seen = new Set<DecisionPointId>();
   for (const choice of choices) {
     if (!isDecisionChoice(choice)) return { ok: false, reason: "choice fails isDecisionChoice (shape/point mismatch)" };
