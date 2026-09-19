@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
- * claw-rsi v5.3.0 — Performance Baseline
+ * claw-rsi — Performance Baseline
  *
  * Paths:
  *   1. Plugin cold load  — require(compiled openclaw_plugin/index.js) + register (10 subprocess samples)
  *   2. Tool calls        — rsi_status (200) + rsi_run_cycle dryRun (20 in-process samples)
+ *   3. v6 anchors (rc.3) — policy four-piece eval (50) + cycle-evidence build/write (50 each)
  *
- * Usage: node scripts/perf-baseline.mjs
+ * Usage: node scripts/perf-baseline.mjs   (requires `npm run build` for the v6 anchors)
  * No new npm dependencies (node:child_process / node:perf_hooks / tsc from devDeps).
  */
 
@@ -15,7 +16,7 @@ import { performance } from "node:perf_hooks";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -39,6 +40,19 @@ function runNode(code, cwd = ROOT) {
   return execFileSync(process.execPath, ["-e", `(async () => {\n${code}\n})().catch((e) => { console.error(e); process.exit(1); });`], {
     cwd, encoding: "utf-8", stdio: ["ignore", "pipe", "pipe"],
   }).trim();
+}
+
+// Plugin entry resolution (rc.3): the 2026-08 harness face is the legacy
+// gitignored `openclaw_plugin/` dir. It is absent in this tree (and its
+// `dist_ts` runtime layout is retired by the v6 build layout change), so the
+// legacy anchors are unmeasurable here — sections 1/2 skip with a notice and
+// the baseline doc records the comparison gap honestly (design §4 "或如实标注").
+// The stale `claw_rsi_plugin/dist` is deliberately NOT used as a stand-in: it
+// would report numbers for an artifact unrelated to the recorded baseline.
+function resolvePluginEntry() {
+  const legacy = path.join(ROOT, "openclaw_plugin", "index.ts");
+  if (fs.existsSync(legacy)) return compilePlugin();
+  return null;
 }
 
 // Compile openclaw_plugin/index.ts (gitignored, not in tsconfig include).
@@ -122,25 +136,116 @@ function measureTools(entry) {
   return { rsi_status: status, rsi_run_cycle: cycle };
 }
 
-function main() {
+const distUrl = (rel) => pathToFileURL(path.join(ROOT, "dist", rel)).href;
+
+/** v6 anchor 1 — policy four-piece evaluation (rc.1 surface). */
+async function measurePolicyEval(n = 50) {
+  const [{ evaluatePolicyChange, reportHashOf }, { evaluateReplay }, { initialPolicy, policyIdOf }] = await Promise.all([
+    import(distUrl("policy/policy-gate.js")),
+    import(distUrl("replay/evaluator.js")),
+    import(distUrl("policy/policy-registry.js")),
+  ]);
+  const zero = initialPolicy(1000);
+  const choices = zero.choices.map((c) => (c.decisionPoint === "proposal-selection" ? { ...c, maxPerCycle: 10 } : c));
+  const candidateId = policyIdOf(choices);
+  const candidates = [
+    { candidateId: zero.id, strategies: zero.choices },
+    { candidateId, strategies: choices },
+  ];
+  const rec = (id, effect, recordedAt) => ({
+    proposalId: id, title: `P ${id}`, targetModule: "mem", action: "tune", risk: "low", finalStatus: "applied",
+    effect: { proposalId: id, beforeMetrics: {}, afterMetrics: {}, appliedAt: 1, measuredAt: 1, effect, delta: {} },
+    addedToQueueAt: 1, appliedAt: 1, verifiedAt: null, recordedAt,
+  });
+  const records = [rec("a", "improved", 1), rec("b", "neutral", 2), rec("c", "neutral", 3)];
+  const report = evaluateReplay({ records, candidates, currentCandidateId: zero.id });
+  const candidate = {
+    id: candidateId, choices, parentId: zero.id, derivedFrom: "replay-selection", createdAt: 2000,
+    status: "proposed", gate: null, evidence: { reportHash: reportHashOf(report) }, baseline: { v: 0.3 },
+  };
+  const input = { candidate, currentPolicyId: zero.id, versions: [zero, candidate], report, candidates, records, baseline: { v: 0.3 } };
+  for (let i = 0; i < 5; i++) evaluatePolicyChange(input);
+  const samples = [];
+  for (let i = 0; i < n; i++) {
+    const t0 = performance.now();
+    evaluatePolicyChange(input);
+    samples.push(performance.now() - t0);
+  }
+  return stats(samples);
+}
+
+/** v6 anchor 2 — cycle-evidence assembly + write (rc.2 surface). */
+async function measureCycleEvidence(n = 50) {
+  const { buildCycleRecord, exportCycleEvidence } = await import(distUrl("interop/cycle-evidence.js"));
+  const ws = fs.mkdtempSync(path.join(os.tmpdir(), "rsi-perf-"));
+  try {
+    const cycle = {
+      success: true, stageFailed: null, snapshot: null, analysis: null,
+      proposals: [{
+        id: "p1", title: "t", domain: "process", description: "d", expectedImpact: "i", riskLevel: "low",
+        sourceFinding: "coverageScore", regressionDeclaration: { touchedBehaviors: [], potentialRegressions: [], accompaniedTests: [] },
+      }],
+      applied: [], rejected: [], evolve: null, message: "perf",
+    };
+    const window = { from: 0, to: 1758326400000 };
+    for (let i = 0; i < 5; i++) buildCycleRecord({ workspace: ws, cycle, stamp: `warm${i}`, window });
+    const build = [];
+    for (let i = 0; i < n; i++) {
+      const t0 = performance.now();
+      buildCycleRecord({ workspace: ws, cycle, stamp: `b${i}`, window });
+      build.push(performance.now() - t0);
+    }
+    const write = [];
+    for (let i = 0; i < n; i++) {
+      const t0 = performance.now();
+      await exportCycleEvidence({ workspace: ws, cycle, stamp: `w${i}`, now: () => 1758326400000, window });
+      write.push(performance.now() - t0);
+    }
+    return { buildCycleRecord: stats(build), exportCycleEvidence: stats(write) };
+  } finally {
+    fs.rmSync(ws, { recursive: true, force: true });
+  }
+}
+
+async function main() {
   console.log("=== claw-rsi Performance Baseline ===\n");
   console.log(`Environment: ${process.platform} / Node ${process.version}`);
-  const entry = compilePlugin();
-  console.log("[1/2] Plugin cold load (10 subprocess samples) ...");
-  const load = stats(measureColdLoad(entry));
-  console.log(`      mean=${load.meanMs}ms p95=${load.p95Ms}ms p99=${load.p99Ms}ms`);
-  console.log("[2/2] Tool calls (in-process samples) ...");
-  const tools = measureTools(entry);
-  for (const [k, v] of Object.entries(tools)) console.log(`      ${k}: mean=${v.meanMs}ms p95=${v.p95Ms}ms p99=${v.p99Ms}ms`);
+  if (!fs.existsSync(path.join(ROOT, "dist", "index.js"))) {
+    console.error("dist/ missing — run `npm run build` first (required for the v6 anchors)");
+    process.exit(1);
+  }
+  const entry = resolvePluginEntry();
+  let load = null;
+  let tools = null;
+  if (entry === null) {
+    console.log("[1/3] Plugin cold load — SKIPPED (no plugin entry: legacy openclaw_plugin/ absent, claw_rsi_plugin/dist missing)");
+    console.log("[2/3] Tool calls — SKIPPED (same reason)");
+  } else {
+    console.log(`[1/3] Plugin cold load (10 subprocess samples) — entry: ${path.relative(ROOT, entry)} ...`);
+    load = stats(measureColdLoad(entry));
+    console.log(`      mean=${load.meanMs}ms p95=${load.p95Ms}ms p99=${load.p99Ms}ms`);
+    console.log("[2/3] Tool calls (in-process samples) ...");
+    tools = measureTools(entry);
+    for (const [k, v] of Object.entries(tools)) console.log(`      ${k}: mean=${v.meanMs}ms p95=${v.p95Ms}ms p99=${v.p99Ms}ms`);
+  }
+  console.log("[3/3] v6 anchors (policy eval + cycle-evidence) ...");
+  const policyEval = await measurePolicyEval();
+  const cycleEvidence = await measureCycleEvidence();
+  console.log(`      policyFourPieceEval: mean=${policyEval.meanMs}ms p95=${policyEval.p95Ms}ms`);
+  console.log(`      cycleEvidence.buildCycleRecord: mean=${cycleEvidence.buildCycleRecord.meanMs}ms p95=${cycleEvidence.buildCycleRecord.p95Ms}ms`);
+  console.log(`      cycleEvidence.exportCycleEvidence: mean=${cycleEvidence.exportCycleEvidence.meanMs}ms p95=${cycleEvidence.exportCycleEvidence.p95Ms}ms`);
 
   const result = {
     generatedAt: new Date().toISOString(),
     environment: { platform: process.platform, arch: process.arch, node: process.version, cpus: os.cpus().length },
-    paths: { pluginColdLoad: load, tools },
+    paths: { pluginColdLoad: load, tools, v6Anchors: { policyFourPieceEval: policyEval, cycleEvidence } },
   };
   fs.rmSync(OUT, { recursive: true, force: true });
   console.log("\n=== JSON ===\n" + JSON.stringify(result, null, 2));
   return result;
 }
 
-main();
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

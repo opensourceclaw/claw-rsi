@@ -16,6 +16,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { performance } from "node:perf_hooks";
 import { pathToFileURL } from "node:url";
 
 const DIST = path.resolve(new URL("..", import.meta.url).pathname, "dist");
@@ -114,13 +115,16 @@ async function main() {
       new graph.DefaultPermissionChecker(graph.runImportPermissionRules()),
       graph.DEFAULT_INVARIANTS
     );
+    const t0 = performance.now();
     const report = graph.importRunLedger(
       store,
       gate,
       [{ tag: "smoke", pipelineState: scanned.entries[0].pipelineState, gateDocs: refs }],
       { time: new Date(NOW).toISOString() }
     );
-    console.log(`[4] importRunLedger: status=${report.entries[0].status} nodes+=${report.totals.nodesAdded} edges+=${report.totals.edgesAdded}`);
+    const importMs = performance.now() - t0;
+    // rc.3 P3 anchor — recorded only, no threshold (design §4)
+    console.log(`[4] importRunLedger: status=${report.entries[0].status} nodes+=${report.totals.nodesAdded} edges+=${report.totals.edgesAdded} importMs=${importMs.toFixed(3)}`);
     check("imported", report.entries[0].status === "imported");
 
     const root = store.getNode("run:smoke:pipeline:rsi-cycle-smoke-1");

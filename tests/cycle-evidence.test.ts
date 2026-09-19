@@ -261,7 +261,7 @@ describe("B — exportCycleEvidence (degrade path is the tested path)", () => {
     });
     const scheduler = new RSIScheduler(loop, { enabled: true, dryRun: true }, undefined, {
       historyStore: new HistoryStore(path.join(ws, ".devclaw", "rsi-history.json")),
-      effectTracker: new EffectTracker(undefined, 7),
+      effectTracker: new EffectTracker(path.join(ws, ".devclaw", "rsi-effects.json"), 7),
     });
     await scheduler.triggerNow(true);
     const dir = path.join(ws, CYCLE_EXPORT_RELPATH);

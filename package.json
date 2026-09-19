@@ -17,8 +17,7 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
-    ".": "./dist/index.js",
-    "./pi": "./pi_plugin/index.ts"
+    ".": "./dist/index.js"
   },
   "scripts": {
     "build": "tsc",
@@ -29,12 +28,12 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@sinclair/typebox": "^0.34.52",
     "better-sqlite3": "^12.11.1",
-    "claw-cog": "npm:@opensourceclaw/claw-cog@^6.5.0",
-    "claw-mem": "npm:@opensourceclaw/claw-mem@^7.6.0",
-    "express": "^5.2.1",
-    "claw-ctx": "npm:@opensourceclaw/claw-ctx@^6.6.1",
-    "@sinclair/typebox": "^0.34.52"
+    "claw-cog": "npm:@opensourceclaw/claw-cog@^6.6.1",
+    "claw-ctx": "npm:@opensourceclaw/claw-ctx@^6.10.0",
+    "claw-mem": "npm:@opensourceclaw/claw-mem@^7.8.0",
+    "express": "^5.2.1"
   },
   "openclaw": {
     "extensions": [
@@ -50,13 +49,15 @@
     "openclaw": ">=2026.3.28"
   },
   "devDependencies": {
+    "@earendil-works/pi-agent-core": "^0.84.2",
     "@types/better-sqlite3": "^7.6.13",
     "@types/express": "^5.0.6",
-    "@types/node": "^20.0.0",
-    "@vitest/coverage-v8": "^1.6.1",
+    "@types/node": "^25.9.8",
+    "@vitest/coverage-v8": "^5.0.1",
+    "openclaw": "^2026.9.2",
     "typescript": "^5.4.0",
-    "vitest": "^1.6.0",
-    "@earendil-works/pi-agent-core": "^0.84.2"
+    "vite": "^8.3.0",
+    "vitest": "^5.0.1"
   },
   "keywords": [
     "openclaw",
