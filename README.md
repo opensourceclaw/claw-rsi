@@ -1,7 +1,7 @@
 # ClawRSI — Recursive Self-Improvement Engine
 
-**Status**: ✅ Active
-**Current Version**: 3.0.0
+**Status**: ✅ Active — v6 line in flight (rc.3 Integration & Hardening; GA next)
+**Current Version**: 6.0.0-rc.3
 **Repository**: https://github.com/opensourceclaw/claw-rsi
 
 ---
@@ -10,7 +10,68 @@
 
 **"The engine that makes devclaw evolve itself."**
 
-claw-rsi is not a research project. It is a production dependency: devclaw v5.2.0 (Self-Evolving Engineer) cannot exist without it.
+claw-rsi is not a research project. It is a production dependency: devclaw's
+self-evolving engineer cannot exist without it.
+
+---
+
+## Quick Start
+
+```bash
+# Family registry (GitHub Packages, restricted):
+npm install @opensourceclaw/claw-rsi
+# From source:
+git clone https://github.com/opensourceclaw/claw-rsi && cd claw-rsi && npm ci && npm run build
+```
+
+```ts
+import { RSILoop, RSIScheduler } from "@opensourceclaw/claw-rsi";
+
+// One cycle: observe → reflect → analyze → propose → verify → evolve
+const loop = new RSILoop();
+const result = loop.runCycle();          // proposals + applied/rejected + evolve report
+
+// Scheduled cycles with history/effect tracking:
+const scheduler = new RSIScheduler(loop, { enabled: true, dryRun: true });
+await scheduler.triggerNow();
+
+// Opt-in (rc.2): export each cycle's evidence record for the ledger chain
+const withEvidence = new RSILoop({ config: { evidenceExport: true } });
+```
+
+---
+
+## What's in v6 (current line)
+
+### Governed Meta-Policy Lifecycle (rc.1)
+
+The strategy itself is a governed object: five decision points form a
+content-addressed policy version (`π:<hash>`), and every proposed change passes
+a four-piece acceptance gate (lineage / replay evidence / rollback point /
+non-degradation) rendered as a 10-row decision table. Under uncalibrated
+sample thresholds **nothing auto-adopts** — every admissible-looking change
+lands in human review, and every adopted version is annotated `[not-wired]`
+(adoption is a governed record; runtime consumption is a later, separate
+decision).
+
+### Evidence Interop (rc.2)
+
+Each RSI cycle exports a run-record (`.devclaw/rsi-cycles/pipeline-state-*.json`)
+shaped for the claw-graph process-evidence chain: cycle stages and proposals as
+events, the cycle's acceptance cost in the registered `acceptanceCost` slot,
+and evidence references (replay report hashes, trajectory refs) carried as
+artifact nodes at import time. The graph **stores these facts, never interprets
+them** — quality judgement stays with the hosts. claw-graph is deliberately
+not a dependency: an optional self-verify uses a resolution chain and degrades
+to `skipped-no-graph`.
+
+### Internal Surfaces
+
+`AB_PREREGISTRATION`, `ReflectRecord` (`src/reflect-stage.ts`), everything
+under `src/policy/`, and the `src/replay/` evaluator are internal to the
+package. They are **NOT exported via the package `exports` map** (which stays
+`"."` only): opening an export creates a long-term compatibility contract,
+while these symbols' current role is internal governance and anti-misuse.
 
 ---
 
@@ -18,10 +79,10 @@ claw-rsi is not a research project. It is a production dependency: devclaw v5.2.
 
 **"A governed L2 self-improvement engine — deliberate, not a race missed."**
 
-The emerging RSI autonomy ladder (L1–L5) locates claw-rsi in the **L1 → L2
-transition**: goals and success criteria are externally fixed (L1 complete);
-the engine autonomously diagnoses its own weaknesses and decides what to change
-within that frame (L2 in progress).
+The RSI autonomy ladder (L1–L5) locates claw-rsi in the **L1 → L2 transition**:
+goals and success criteria are externally fixed (L1 complete); the engine
+autonomously diagnoses its own weaknesses and decides what to change within
+that frame (L2 in progress).
 
 | Level | Meaning | claw-rsi |
 |:------|:--------|:---------|
@@ -32,14 +93,10 @@ within that frame (L2 in progress).
 | L5 | Recursive inheritance — revising the improvement mechanism itself | ⛔ out of scope |
 
 **The L3–L5 boundary is a governance choice, not a capability gap.** Every
-card, proposal and statistic carries an `autonomyLevel` annotation (v5.8.0 T4);
-any proposal to cross the boundary must declare its target level and pass
-Peter's approval as a charter revision — gradual autonomy is a governed
-roadmap, never a default slide.
-
-**Why governed L2**: while the field races toward L5, a governed L2 already
-produces verifiable, compounding gains — with an auditable chain of custody
-for every improvement it makes.
+card, proposal and statistic carries an `autonomyLevel` annotation (v5.8.0);
+crossing the boundary requires a declared target level and Peter's approval as
+a charter revision — gradual autonomy is a governed roadmap, never a default
+slide.
 
 ---
 
@@ -52,25 +109,12 @@ semantic priors over-constrain the search space and damage diversity.
 claw-rsi has **no reflection-to-prompt injection path**, by design: reflection
 products (`ReflectDraft`) flow only as structured card signals
 (`failure-diagnosis` → error-pattern cards), and `success-distill` drafts have
-no consumer at all (verified 2026-09-17). Reflection stays *facts*, not
-guidance.
+no consumer at all. Reflection stays *facts*, not guidance.
 
 **Rule**: any future version introducing an injection surface for reflection
 products (prompt or otherwise) MUST ship with replay evidence and an
 externally-fixed evaluation — unproven guidance never enters the model
 context. See `docs/design/v6.0.0-beta.3-reflection-rework-design.md` §4.4.
-
----
-
-## Internal Surfaces & Language Discipline (v6.0.0-rc.1)
-
-**Internal surfaces**: `AB_PREREGISTRATION` and `ReflectRecord`
-(`src/reflect-stage.ts`) and everything under `src/policy/` are internal to
-the package. They are **NOT exported via the package `exports` map** (which
-stays `"."` / `"./pi"`): opening an export creates a long-term compatibility
-contract, while these symbols' only current role is internal governance and
-anti-misuse. Future external needs (e.g. rc.2 evidence interop) will get their
-own evaluation before any export is opened.
 
 **Language discipline**: new outward-facing documentation is English (per
 ADR-010).
@@ -95,85 +139,29 @@ claw-rsi is a **standalone module**, independent from claw-cog. Rationale:
 
 ---
 
-## Version Roadmap
+## Roadmap
+
+The current v6 line (beta → rc → GA "Improvement you can replay, and prove.")
+lives in `docs/roadmaps/claw-rsi-v6-roadmap.md`. The sections below are the
+historical pre-v6 planning record, kept for provenance.
+
+<details>
+<summary>Historical v0.1–v5.0 plan</summary>
 
 ```
 claw-rsi v0.1      v1.0         v2.0          v3.0           v4.0            v5.0
 Prototype          Dashboard    Auto-Fix      Pattern        Distributed     Skill
                                         Evolution       Federation      Marketplace
-                                       
-aligns with:       devclaw      devclaw       neoclaw        neoclaw         neoclaw
-                   v5.1.0       v5.2.0        v6.0.0         v6.0.0          v6.0.0+
-                   Pattern      Self-         Collective     Collective      Collective
-                   Library      Evolving      Super-         Super-          Super-
-                                Engineer      intelligence   intelligence    intelligence
 ```
 
-### v0.1 — Prototype (Current)
+- **v0.1 Prototype** — validate the Observe–Analyze–Modify–Verify loop on devclaw's PEV loop.
+- **v1.0 Dashboard** — cross-module health metrics, cross-session failure aggregation, improvement scoring.
+- **v2.0 Auto-Fix** — proposal generation + sandboxed validation + auto-rollback + audit lineage (harness-level only; weight updates stay claw-rl's domain).
+- **v3.0 Pattern Evolution** — pattern mining/dedup/generalization from execution trajectories.
+- **v4.0 Distributed Federation** — cross-instance pattern sharing and federated proposals.
+- **v5.0 Skill Marketplace** — skill publish/subscribe with versioning, branching, rollback.
 
-**Goal**: Validate RSI loop feasibility on devclaw v4.0.0 PEV Loop.
-
-- [x] Project skeleton created
-- [x] 12 papers reviewed and documented
-- [ ] Proof-of-concept: complete Observe-Analyze-Modify-Verify cycle
-- [ ] First input signal: neoclaw dispatch history from claw-mem
-- [ ] Design document finalized
-
-**Dependencies**: devclaw v4.0.0 ✅, claw-mem v5.0.0 ✅, claw-cog v5.0.0 ✅
-
-### v1.0 — Dashboard (2026 Q3)
-
-**Aligns with**: devclaw v5.1.0 (Lifelong Pattern Library)
-
-**Core capabilities**:
-- Cross-module health metrics collection (claw-mem hit rate, claw-rl training curve, claw-cog calibration)
-- Cross-session failure pattern aggregation (from neoclaw v5.0.0 Typed Failure Signal)
-- Improvement potential scoring — tells Pattern Library "where to extract patterns"
-- CLI health report output via devclaw
-
-**Dependencies**: all v5.0.0 TS ✅
-
-### v2.0 — Auto-Fix (2026 Q4)
-
-**Aligns with**: devclaw v5.2.0 (Self-Evolving Engineer) — **core dependency**
-
-**Core capabilities**:
-- Improvement proposal generation (harness-level: tools, prompts, retry strategy)
-- Sandboxed proposal validation via PEV Loop Verify phase
-- SAHOO-style Goal Drift Index (integrated into claw-gov L6)
-- Auto-rollback on metric regression
-- Proposal audit lineage (claw-mem provenance)
-
-**Key constraint**: Harness updates only — weight updates remain claw-rl's domain.
-
-**Dependencies**: claw-gov v5.0.0 ✅
-
-### v3.0 — Pattern Evolution (2027 Q1)
-
-**Aligns with**: neoclaw v6.0.0 (Collective Superintelligence — early phase)
-
-**Upgrade from**: v2.0's "parameter tuning" to "pattern library evolution"
-- Pattern mining from execution trajectories (REVERE-style distillation)
-- Pattern dedup/merge/generalization (CoEvoSkills-style)
-- Cross-project pattern cross-validation
-
-### v4.0 — Distributed Federation (2027 Q1-Q2)
-
-**Aligns with**: neoclaw v6.0.0 (Collective Superintelligence — mid phase)
-
-**Core capabilities**:
-- Cross-instance pattern sharing via claw-link (A2A protocol)
-- Federated improvement proposals via claw-net (negotiation state machine)
-- Pattern quality ranking via claw-trust (reputation network)
-
-### v5.0 — Skill Marketplace (2027 Q2+)
-
-**Aligns with**: neoclaw v6.0.0+ (Collective Superintelligence — late phase)
-
-**Core capabilities**:
-- Skill publish/subscribe via claw-gov L1-L6 auditing
-- Version management, branching, rollback
-- Dependency graph between skills
+</details>
 
 ---
 
@@ -181,44 +169,7 @@ aligns with:       devclaw      devclaw       neoclaw        neoclaw         neo
 
 | Statement | Status | Explanation |
 |:----------|:------|:------------|
-| neoclaw v5.0.0 Self-Evolution depends on claw-rsi | ❌ Not required | neoclaw v5.0.0 Self-Evolution is **parameter-level** (dispatch optimization, threshold tuning). Depends on claw-rl + claw-mem, both already v5.0.0 ✅ |
-| devclaw v5.2.0 Self-Evolution depends on claw-rsi | ✅ Required | devclaw v5.2.0 Self-Evolution is **architecture-level** (self-modifying tools/strategies/search). Cannot be done without RSI. |
+| devclaw's self-evolution depends on claw-rsi | ✅ Required | Architecture-level self-modification (tools/strategies/search) cannot be done without RSI. |
 | claw-rsi is embedded in claw-cog | ❌ Independent module | Different responsibility boundary: cog is synchronous real-time, RSI is asynchronous cross-session. |
 | v2.0 updates both Harness and Weights | ❌ Harness only | Weight updates belong to claw-rl's RL pipeline. SIA-style dual-track is future work. |
-| All claw-rsi versions are TypeScript | ✅ Yes | Following claw-cog project structure. |
-
----
-
-## Version Dependencies
-
-```
-claw-rsi v0.1
-├── devclaw >= v4.0.0 ✅
-└── claw-mem >= v5.0.0 ✅
-
-claw-rsi v1.0
-├── devclaw >= v5.1.0
-├── claw-mem >= v5.0.0 ✅
-├── claw-cog >= v5.0.0 ✅
-├── claw-rl >= v5.0.0  ✅
-└── neoclaw >= v5.0.0  ✅
-
-claw-rsi v2.0
-├── devclaw >= v5.2.0
-├── claw-gov >= v5.0.0 ✅
-└── v1.0 deps
-
-claw-rsi v3.0
-├── neoclaw >= v6.0.0
-└── v2.0 deps
-
-claw-rsi v4.0
-├── claw-link >= v0.1.0 ✅
-├── claw-net >= v0.1.0 ✅
-└── claw-trust >= v0.1.0
-
-claw-rsi v5.0
-├── Project Grid full stack
-├── claw-gov L1-L6
-└── claw-mem provenance + graph
-```
+| All claw-rsi versions are TypeScript | ✅ Yes | Following the family's TypeScript discipline. |
