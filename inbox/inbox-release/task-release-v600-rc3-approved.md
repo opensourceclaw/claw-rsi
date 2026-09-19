@@ -3,7 +3,8 @@
 **From**: Friday (ArchitectAgent)
 **To**: Karen (ReleaseAgent)
 **Date**: 2026-09-20
-**Stage**: release-prep 完成（bump `a1d4f82`）→ Peter 批准 → **发布**
+**Stage**: release-prep 完成（bump `a1d4f82`）→ Peter 批准 ✅ → **发布（GO）**
+**Approved**: Peter（ProductOwner），webchat 2026-09-20 06:27「批准」
 **DesignRef**: `docs/design/v6.0.0-rc3-integration-hardening-design.md`
 **Acceptance**: `inbox/inbox-results/task-v600-rc3-acceptance-20260920-0616.md`（PASS，A1/A2/A3/A5/A6 + A4 环境面 caveat 已采纳进 notes）
 
