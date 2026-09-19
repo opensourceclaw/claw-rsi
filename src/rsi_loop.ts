@@ -70,6 +70,14 @@ export interface RSIConfig {
    * Optional — path / connection for claw-mem bridge.
    */
   memoryBackend?: string;
+
+  /**
+   * v6.0.0-rc.2 (Evidence Interop, design §2.4): export each cycle's run-record
+   * under `.devclaw/rsi-cycles/` for ledger consumers. Opt-in — default false
+   * keeps existing users' behavior byte-identical. Degrades silently when the
+   * optional claw-graph package is absent (never throws).
+   */
+  evidenceExport?: boolean;
 }
 
 /** Result of one runCycle() call. */
@@ -143,6 +151,7 @@ export class RSILoop {
       dryRun: false,
       autoApply: false,
       maxProposals: 3,
+      evidenceExport: false,
       ...(options?.config ?? {}),
     };
     this._observer = options?.observer ?? new Observer();

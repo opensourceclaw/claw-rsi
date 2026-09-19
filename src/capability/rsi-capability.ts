@@ -9,6 +9,7 @@ import { ReflectStage } from "../reflect-stage.js";
 import { PatternLibrary } from "../evolution/pattern_library.js";
 import { RSIScheduler } from "../scheduler.js";
 import type { SchedulerConfig, SchedulerState } from "../scheduler.js";
+import { exportCycleEvidence } from "../interop/cycle-evidence.js";
 import type { IRSICapability, PatternSummary } from "./types.js";
 import type { RSICycleResult, HealthSnapshot, AnalysisReport, RSIConfig } from "../index.js";
 
@@ -45,7 +46,13 @@ export class RSICapability implements IRSICapability {
 
   async runCycle(): Promise<RSICycleResult> {
     this.checkDisposed();
-    return this.loop.runCycle();
+    const result = await this.loop.runCycle();
+    // v6.0.0-rc.2 — Evidence Interop: same opt-in export as the scheduler path
+    // (capability-triggered cycles bypass the scheduler); never throws.
+    if (this.loop.config.evidenceExport) {
+      await exportCycleEvidence({ workspace: this.loop._divergenceLedgerWorkspace, cycle: result });
+    }
+    return result;
   }
 
   async getHealth(): Promise<HealthSnapshot> {

@@ -1,0 +1,355 @@
+/**
+ * claw-rsi v6.0.0-rc.2 — Evidence Interop: cycle run-record export (design
+ * §2.3/§2.4; APPROVED 2026-09-19).
+ *
+ * INTERNAL SURFACE (rc.1 review G-3): this module is not exported via the
+ * package `exports` map.
+ *
+ * Assembles one RSI cycle into a claw-graph importable run-record — the
+ * executor-ledger face (subStages three-bucket shape) plus the registered
+ * `acceptanceCost` slot — and writes it under `.devclaw/rsi-cycles/` (file name
+ * matches the ledger scanners' `/^pipeline-state.*\.json$/` pattern) for any
+ * ledger consumer to pick up.
+ *
+ * Discipline (design §3/§4 — load-bearing, do not weaken):
+ *  - claw-graph is NOT a dependency of this repo. The optional self-verify uses
+ *    a resolution chain (bare import → `RSI_CLAW_GRAPH_MODULE` → skip) and
+ *    degrades to `skipped-no-graph`; environment failures never throw.
+ *  - No fabrication: no executor identity, no timestamps, no cost zeros. A
+ *    missing source means the field is absent (costs: explicit null only when
+ *    the cycle HAD cost records but the field's source was absent — upstream
+ *    "null = no real source" semantics, never 0).
+ *  - This module never calls any policy function — the D4 top-level-guard
+ *    ruling (guard stays unfixed in rc.2) relies on the export face not being
+ *    a new reachable consumer of policy data. If a future change introduces
+ *    such a call path, that ruling must be re-evaluated.
+ *
+ * Licensed under the Apache License, Version 2.0
+ */
+
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { pathToFileURL } from "node:url";
+import type { CycleStage, RSICycleResult } from "../rsi_loop.js";
+import type { ImprovementProposal } from "../proposer.js";
+import { HistoryStore } from "../history-store.js";
+import { loadPolicies } from "../policy/policy-store.js";
+import { loadAcceptanceCosts } from "../diagnostics/budget.js";
+
+/** Executable cycle stages, in the loop's real execution order (rsi_loop.ts runCycle). */
+const CYCLE_STAGE_ORDER: CycleStage[] = ["observe", "reflect", "analyze", "propose", "verify", "evolve"];
+
+export const CYCLE_EXPORT_RELPATH = path.join(".devclaw", "rsi-cycles");
+export const EXPORT_STATE_FILE = ".export-state.json";
+const TAG_SAFE = /^[A-Za-z0-9._-]+$/;
+
+export interface CycleRecord {
+  pipelineId: string;
+  version: string;
+  currentStage: string;
+  currentSubStage: string;
+  subStages: {
+    CYCLE: Record<string, { status: string }>;
+    PROPOSALS: Record<string, { status: string }>;
+    POLICY?: Record<string, { status: string }>;
+  };
+  acceptanceCost?: { tokens?: number | null; wallClockMs?: number | null };
+}
+
+/** Evidence references, passed by import callers as `gateDocs` (artifact nodes + ref provenance). */
+export interface EvidenceRef {
+  name: string;
+  ref: string;
+}
+
+export interface BuildCycleRecordInput {
+  workspace: string;
+  cycle: RSICycleResult;
+  stamp: string;
+  window: { from: number; to: number };
+  /** Record version field; defaults to this package's own version (package.json). */
+  version?: string;
+}
+
+export interface CycleEvidenceInput {
+  workspace: string;
+  cycle: RSICycleResult;
+  /** pipelineId / file-name stamp; defaults to now (epoch seconds). */
+  stamp?: string;
+  /** Injectable clock (ms epoch); default `Date.now`. */
+  now?: () => number;
+  /** Window override for policy/cost binding; defaults to (watermark, now]. */
+  window?: { from?: number; to?: number };
+  /** Assemble + verify only — no file, no state write. */
+  dryRun?: boolean;
+}
+
+export interface CycleEvidenceResult {
+  record: CycleRecord;
+  pipelineId: string;
+  /** Written file path; null on dryRun. */
+  file: string | null;
+  graphVerify: "passed" | "skipped-no-graph" | "failed" | "skipped-existing";
+  verifyNote?: string;
+  /** True when a record for this stamp already existed (first-wins, file untouched). */
+  reused?: true;
+}
+
+// ── Version (no extra version site: read the package's own package.json) ────
+
+let cachedVersion: string | null = null;
+function packageVersion(): string {
+  if (cachedVersion !== null) return cachedVersion;
+  try {
+    const pkg = JSON.parse(fs.readFileSync(new URL("../../package.json", import.meta.url), "utf-8")) as {
+      version?: string;
+    };
+    cachedVersion = typeof pkg.version === "string" && pkg.version.length > 0 ? pkg.version : "0.0.0";
+  } catch {
+    cachedVersion = "0.0.0";
+  }
+  return cachedVersion;
+}
+
+// ── Assembly (pure apart from tolerant store reads) ─────────────────────────
+
+function cycleStageEntries(cycle: RSICycleResult): { entries: Record<string, { status: string }>; lastStage: string } {
+  const entries: Record<string, { status: string }> = {};
+  if (cycle.success) {
+    for (const stage of CYCLE_STAGE_ORDER) entries[stage] = { status: "completed" };
+    return { entries, lastStage: "evolve" };
+  }
+  const failed = cycle.stageFailed;
+  const idx = failed === null ? -1 : CYCLE_STAGE_ORDER.indexOf(failed);
+  if (idx >= 0) {
+    for (let i = 0; i < idx; i++) entries[CYCLE_STAGE_ORDER[i]] = { status: "completed" };
+    entries[failed as CycleStage] = { status: "failed" };
+    return { entries, lastStage: failed as string };
+  }
+  // Defensive: an out-of-order failure marker (unreachable with today's _fail
+  // call sites) — assert nothing about the stages preceding it.
+  if (failed !== null) {
+    entries[failed as string] = { status: "failed" };
+    return { entries, lastStage: failed as string };
+  }
+  return { entries, lastStage: "observe" };
+}
+
+function proposalStatus(prop: ImprovementProposal, cycle: RSICycleResult, history: HistoryStore): string {
+  const record = history.get(prop.id);
+  if (record) return record.finalStatus;
+  if (cycle.applied.some((p) => p.id === prop.id)) return "applied";
+  if (cycle.rejected.some((p) => p.id === prop.id)) return "rejected";
+  return "pending";
+}
+
+/** π short id: strip the content-address prefix (colon-free node/map names). */
+function shortPolicyId(id: string): string {
+  return id.startsWith("π:") ? id.slice(2) : id;
+}
+
+export function buildCycleRecord(input: BuildCycleRecordInput): CycleRecord {
+  if (!TAG_SAFE.test(input.stamp)) {
+    throw new RangeError(`invalid stamp ${JSON.stringify(input.stamp)}: must match ${TAG_SAFE} (file/id safe)`);
+  }
+  const { workspace, cycle, window } = input;
+  const version = input.version ?? packageVersion();
+
+  const { entries: cycleEntries, lastStage } = cycleStageEntries(cycle);
+  const history = new HistoryStore(path.join(workspace, ".devclaw", "rsi-history.json"));
+
+  const proposals: Record<string, { status: string }> = {};
+  for (const prop of cycle.proposals) proposals[prop.id] = { status: proposalStatus(prop, cycle, history) };
+
+  const policyEntries: Record<string, { status: string }> = {};
+  const versions = loadPolicies(workspace)
+    .filter((v) => v.createdAt > window.from && v.createdAt <= window.to)
+    .sort((a, b) => (a.createdAt !== b.createdAt ? a.createdAt - b.createdAt : a.id < b.id ? -1 : 1));
+  for (const v of versions) policyEntries[shortPolicyId(v.id)] = { status: v.status };
+
+  const subStages: CycleRecord["subStages"] = { CYCLE: cycleEntries, PROPOSALS: proposals };
+  if (Object.keys(policyEntries).length > 0) subStages.POLICY = policyEntries;
+
+  const record: CycleRecord = {
+    pipelineId: `rsi-cycle-${input.stamp}`,
+    version,
+    currentStage: "CYCLE",
+    currentSubStage: lastStage,
+    subStages,
+  };
+
+  // Cost aggregation over the window's records: present values sum; a field with
+  // records but no source is an explicit null ("no real source", never 0); no
+  // records at all → the whole key is absent.
+  const costs = loadAcceptanceCosts(workspace).filter((c) => {
+    const at = Date.parse(c.recordedAt);
+    return Number.isFinite(at) && at > window.from && at <= window.to;
+  });
+  if (costs.length > 0) {
+    const sumIfAny = (pick: (c: (typeof costs)[number]) => number | undefined): number | null => {
+      const values = costs.map(pick).filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+      return values.length > 0 ? values.reduce((a, b) => a + b, 0) : null;
+    };
+    record.acceptanceCost = { tokens: sumIfAny((c) => c.tokens), wallClockMs: sumIfAny((c) => c.wallClockMs) };
+  }
+  return record;
+}
+
+/** Evidence references for import callers (gateDocs: artifact node + ref provenance). */
+export function deriveEvidenceRefs(record: CycleRecord, workspace: string): EvidenceRef[] {
+  const refs: EvidenceRef[] = [];
+  const history = new HistoryStore(path.join(workspace, ".devclaw", "rsi-history.json"));
+  for (const proposalId of Object.keys(record.subStages.PROPOSALS)) {
+    const rec = history.get(proposalId);
+    if (rec?.trajectory !== undefined) {
+      refs.push({ name: `${proposalId}-trajectory`, ref: `rsi-history.json#${proposalId}` });
+    }
+  }
+  const reportHashById = new Map<string, string>();
+  for (const v of loadPolicies(workspace)) {
+    if (v.evidence?.reportHash) reportHashById.set(shortPolicyId(v.id), v.evidence.reportHash);
+  }
+  for (const shortId of Object.keys(record.subStages.POLICY ?? {})) {
+    const hash = reportHashById.get(shortId);
+    if (hash !== undefined) refs.push({ name: `${shortId}-replay-report`, ref: `reportHash:${hash}` });
+  }
+  return refs;
+}
+
+// ── Optional claw-graph verification (resolution chain, never throws) ───────
+
+interface ClawGraphModule {
+  InMemoryGraphStore: new () => unknown;
+  GovernedWriteGate: new (store: unknown, checker: unknown, invariants?: unknown[]) => unknown;
+  DefaultPermissionChecker: new (rules: unknown[]) => unknown;
+  DEFAULT_INVARIANTS?: unknown[];
+  runImportPermissionRules(): unknown[];
+  importRunLedger(
+    store: unknown,
+    gate: unknown,
+    entries: Array<{ tag: string; pipelineState: unknown; gateDocs?: Array<{ name: string; ref?: string }> }>,
+    opts?: { dryRun?: boolean; time?: string }
+  ): { entries: Array<{ status: string; errors?: string[] }> };
+}
+
+async function loadClawGraph(): Promise<{ ok: true; module: ClawGraphModule } | { ok: false; reason: string }> {
+  const bare = "claw-graph";
+  try {
+    return { ok: true, module: (await import(bare)) as unknown as ClawGraphModule };
+  } catch (bareError) {
+    const override = process.env.RSI_CLAW_GRAPH_MODULE;
+    if (override !== undefined && override.length > 0) {
+      try {
+        return { ok: true, module: (await import(pathToFileURL(override).href)) as unknown as ClawGraphModule };
+      } catch (overrideError) {
+        return {
+          ok: false,
+          reason: `claw-graph unresolvable (bare: ${text(bareError)}; RSI_CLAW_GRAPH_MODULE: ${text(overrideError)})`,
+        };
+      }
+    }
+    return { ok: false, reason: `claw-graph unresolvable (bare: ${text(bareError)}; no RSI_CLAW_GRAPH_MODULE)` };
+  }
+}
+
+function text(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+async function verifyRecord(
+  record: CycleRecord,
+  refs: EvidenceRef[],
+  time: string
+): Promise<{ status: "passed" | "skipped-no-graph" | "failed"; note?: string }> {
+  const loaded = await loadClawGraph();
+  if (!loaded.ok) return { status: "skipped-no-graph", note: loaded.reason };
+  try {
+    const g = loaded.module;
+    const store = new g.InMemoryGraphStore();
+    const gate = new g.GovernedWriteGate(
+      store,
+      new g.DefaultPermissionChecker(g.runImportPermissionRules()),
+      g.DEFAULT_INVARIANTS ?? []
+    );
+    const report = g.importRunLedger(
+      store,
+      gate,
+      [{ tag: "self-verify", pipelineState: record, gateDocs: refs }],
+      { dryRun: true, time }
+    );
+    const entry = report.entries[0];
+    if (entry.status === "planned" || entry.status === "unchanged") {
+      return { status: "passed", note: `dry-run import plan ok (${entry.status})` };
+    }
+    return { status: "failed", note: `import plan rejected: ${entry.status}${entry.errors?.length ? ` — ${entry.errors.join("; ")}` : ""}` };
+  } catch (error) {
+    return { status: "failed", note: `verification threw: ${text(error)}` };
+  }
+}
+
+// ── Export (assembly + optional verify + file/state write) ──────────────────
+
+function statePath(dir: string): string {
+  return path.join(dir, EXPORT_STATE_FILE);
+}
+
+function readWatermark(dir: string): number {
+  try {
+    const state = JSON.parse(fs.readFileSync(statePath(dir), "utf-8")) as { lastWindowTo?: unknown };
+    return typeof state.lastWindowTo === "number" && Number.isFinite(state.lastWindowTo) ? state.lastWindowTo : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Export one cycle's evidence record. Throws only on caller errors (invalid
+ * stamp); every environment failure degrades (never throws).
+ * Re-entry semantics: first-wins — an existing file for the same stamp is left
+ * untouched (`reused: true`, no state advance).
+ */
+export async function exportCycleEvidence(input: CycleEvidenceInput): Promise<CycleEvidenceResult> {
+  const nowMs = (input.now ?? Date.now)();
+  if (!Number.isFinite(nowMs)) throw new RangeError(`now() returned a non-finite value: ${nowMs}`);
+  const stamp = input.stamp ?? String(Math.floor(nowMs / 1000));
+  if (!TAG_SAFE.test(stamp)) {
+    throw new RangeError(`invalid stamp ${JSON.stringify(stamp)}: must match ${TAG_SAFE} (file/id safe)`);
+  }
+
+  const dir = path.join(input.workspace, CYCLE_EXPORT_RELPATH);
+  const filePath = path.join(dir, `pipeline-state-rsi-cycle-${stamp}.json`);
+  const watermark = readWatermark(dir);
+  const from = input.window?.from ?? watermark;
+  const to = input.window?.to ?? nowMs;
+
+  const record = buildCycleRecord({ workspace: input.workspace, cycle: input.cycle, stamp, window: { from, to } });
+  const refs = deriveEvidenceRefs(record, input.workspace);
+  const time = new Date(nowMs).toISOString();
+
+  if (!input.dryRun && fs.existsSync(filePath)) {
+    return { record, pipelineId: record.pipelineId, file: filePath, graphVerify: "skipped-existing", reused: true };
+  }
+
+  const verified = await verifyRecord(record, refs, time);
+  if (input.dryRun) {
+    return {
+      record,
+      pipelineId: record.pipelineId,
+      file: null,
+      graphVerify: verified.status,
+      ...(verified.note !== undefined ? { verifyNote: verified.note } : {}),
+    };
+  }
+
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(filePath, `${JSON.stringify(record, null, 2)}\n`, "utf-8");
+  const advance = Math.max(watermark, to);
+  fs.writeFileSync(statePath(dir), `${JSON.stringify({ lastWindowTo: advance }, null, 2)}\n`, "utf-8");
+  return {
+    record,
+    pipelineId: record.pipelineId,
+    file: filePath,
+    graphVerify: verified.status,
+    ...(verified.note !== undefined ? { verifyNote: verified.note } : {}),
+  };
+}
