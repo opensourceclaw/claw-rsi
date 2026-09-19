@@ -19,10 +19,17 @@
  *    missing source means the field is absent (costs: explicit null only when
  *    the cycle HAD cost records but the field's source was absent — upstream
  *    "null = no real source" semantics, never 0).
- *  - This module never calls any policy function — the D4 top-level-guard
- *    ruling (guard stays unfixed in rc.2) relies on the export face not being
- *    a new reachable consumer of policy data. If a future change introduces
- *    such a call path, that ruling must be re-evaluated.
+ *  - This module never calls any **non-tolerant** policy function (gate/report/
+ *    registry); policy data is read ONLY via the tolerant `loadPolicies`
+ *    (design §4 D4 table: allowed input). The D4 top-level-guard ruling (guard
+ *    stays unfixed in rc.2) relies on there being no path that feeds
+ *    untyped/external data into gate/report policy functions. If a future
+ *    change introduces such a call path, that ruling must be re-evaluated.
+ *  - Not promised (design §6): durations are empty without real stage
+ *    timestamps; π `choices` are never graphed (policy-store's own surface);
+ *    stage names outside the devclaw registry fall to the `unknown` bucket;
+ *    acceptanceCost = sum of *recorded* values only (full truth lives in the
+ *    cost jsonl — the record carries the ref, not the promise).
  *
  * Licensed under the Apache License, Version 2.0
  */

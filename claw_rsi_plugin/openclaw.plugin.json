@@ -1,7 +1,7 @@
 {
   "id": "claw-rsi",
   "name": "ClawRSI Recursive Self-Improvement",
-  "version": "6.0.0-rc.1",
+  "version": "6.0.0-rc.2",
   "description": "Recursive Self-Improvement loop that observes, analyzes, proposes, and verifies improvements to the agent system.",
   "activation": {
     "onStartup": true
