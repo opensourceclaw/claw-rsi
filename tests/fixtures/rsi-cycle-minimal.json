@@ -1,0 +1,23 @@
+{
+  "pipelineId": "rsi-cycle-1758300000",
+  "version": "6.0.0-rc.2",
+  "currentStage": "CYCLE",
+  "currentSubStage": "evolve",
+  "subStages": {
+    "CYCLE": {
+      "observe": { "status": "completed" },
+      "reflect": { "status": "completed" },
+      "analyze": { "status": "completed" },
+      "propose": { "status": "completed" },
+      "verify": { "status": "completed" },
+      "evolve": { "status": "completed" }
+    },
+    "PROPOSALS": {
+      "a1b2c3d4": { "status": "applied" }
+    },
+    "POLICY": {
+      "3f2a91c7d8e4b6a0": { "status": "adopted" }
+    }
+  },
+  "acceptanceCost": { "tokens": null, "wallClockMs": 300000 }
+}

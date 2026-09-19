@@ -5,6 +5,7 @@
 
 import { RSILoop } from "./rsi_loop.js";
 import type { RSICycleResult } from "./rsi_loop.js";
+import { exportCycleEvidence } from "./interop/cycle-evidence.js";
 import { EffectTracker } from "./effect-tracker.js";
 import type { EffectSummary, PrecisionFace } from "./effect-tracker.js";
 import { HistoryStore } from "./history-store.js";
@@ -159,6 +160,13 @@ export class RSIScheduler {
           verifiedAt: null,
           recordedAt: Date.now(),
         });
+      }
+
+      // v6.0.0-rc.2 — Evidence Interop: export this cycle's run-record (opt-in;
+      // history records were just written above so finalStatus is current;
+      // never throws — degrades when claw-graph is absent).
+      if (this.loop.config.evidenceExport) {
+        await exportCycleEvidence({ workspace: this.loop._divergenceLedgerWorkspace, cycle: result });
       }
 
       return result;
