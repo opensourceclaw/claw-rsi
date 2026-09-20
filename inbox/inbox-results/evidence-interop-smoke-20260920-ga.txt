@@ -1,0 +1,21 @@
+=== claw-rsi evidence interop smoke (NON-CI) ===
+
+[1] export: file=/var/folders/rx/6m_gb52x13102tjc2l7sqy680000gn/T/rsi-rc2-smoke-crSb2N/.devclaw/rsi-cycles/pipeline-state-rsi-cycle-smoke-1.json
+  PASS — graphVerify passed against the real package (dry-run import plan ok (planned))
+  PASS — record acceptanceCost has tokens:null retained
+
+[2] scanLedgerDir: entries=1 skipped=0 files=.export-state.json, pipeline-state-rsi-cycle-smoke-1.json
+  PASS — exactly one ledger entry (the cycle record)
+  PASS — state file not scanned as a ledger entry
+  PASS — tag equals the current package version (version-line agnostic) (tag=6.0.0, expected=6.0.0)
+
+[3] evidenceRefs: [{"name":"3f2a91c7d8e4b6a0-replay-report","ref":"reportHash:c0ffee0000000000000000000000000000000000000000000000000000000000"}]
+[4] importRunLedger: status=imported nodes+=9 edges+=0 importMs=17.572
+  PASS — imported
+[5] run root attrs: {"name":"rsi-cycle-smoke-1","acceptanceCost":{"tokens":null,"wallClockMs":300000}}
+  PASS — acceptanceCost lands verbatim (tokens:null, never 0)
+  PASS — no lifecycle key (slot not applicable)
+  PASS — proposal event node present
+  PASS — π replay-report artifact node carries the reportHash ref
+
+RESULT: PASS — evidence interop closed loop proven against the real claw-graph package
