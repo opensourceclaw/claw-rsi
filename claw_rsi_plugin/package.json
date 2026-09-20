@@ -1,6 +1,6 @@
 {
   "name": "@opensourceclaw/openclaw-claw-rsi",
-  "version": "6.0.0-rc.3",
+  "version": "6.0.0",
   "description": "Claw RSI Plugin — Recursive Self-Improvement loop for OpenClaw agents",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
