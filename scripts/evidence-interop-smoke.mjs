@@ -20,6 +20,9 @@ import { performance } from "node:perf_hooks";
 import { pathToFileURL } from "node:url";
 
 const DIST = path.resolve(new URL("..", import.meta.url).pathname, "dist");
+// Version-line agnostic (GA chore-1, ruling 0d4fefc): the ledger tag derives from
+// the package's own version — assert exact equality, never a prerelease prefix.
+const pkgVersion = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf-8")).version;
 
 let failures = 0;
 function check(label, ok, detail = "") {
@@ -104,7 +107,7 @@ async function main() {
     console.log(`\n[2] scanLedgerDir: entries=${scanned.entries.length} skipped=${scanned.skipped.length} files=${fs.readdirSync(dir).join(", ")}`);
     check("exactly one ledger entry (the cycle record)", scanned.entries.length === 1);
     check("state file not scanned as a ledger entry", !scanned.entries.some((e) => e.file.endsWith(".export-state.json")));
-    check("tag derives from the version field", scanned.entries[0]?.tag?.startsWith("6.0.0-rc") === true, `(tag=${scanned.entries[0]?.tag})`);
+    check("tag equals the current package version (version-line agnostic)", scanned.entries[0]?.tag === pkgVersion, `(tag=${scanned.entries[0]?.tag}, expected=${pkgVersion})`);
 
     // 3. Real import with evidence refs (gateDocs → artifact nodes).
     const refs = deriveEvidenceRefs(exported.record, ws);
