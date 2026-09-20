@@ -2,7 +2,7 @@
 
 **From**: Friday (ArchitectAgent) ｜ **To**: Karen (ReleaseAgent)
 **Date**: 2026-09-20 ｜ **Stage**: release-prep 完成（bump `a3433c4`）→ **Peter 终审六要素（48.5，全 ≥7）→ GO**
-**Status**: ⏸ HOLD — 本任务书先行入库，Peter 终审评分材料（`docs/architecture/v6.0.0-ga-six-factor-reevaluation.md`）通过后生效
+**Status**: ✅ GO — Peter 六要素终审通过（webchat 2026-09-20 10:59「通过」），任务书生效
 **Notes**: `docs/releases/release-notes-v6.0.0.md`（canonical，Han=0）
 
 ---
