@@ -93,7 +93,7 @@
 
 - **D4 未设防面（维持登记）**：policy 顶层输入 + `candidates[].strategies` 畸形（Karen 15 面 10 throw / Friday 15 面 7 throw，集合差异）。内部面/typed 调用方/三道 grep 零外部消费方——**新消费方接入即触发重裁**，无消费方不修。
 - **smoke 脚本断言版本线无关化**：`scripts/evidence-interop-smoke.mjs:107` rc 线写死（GA 三方验收裁决修法 = `tag === pkg.version`），任务书已投（GA chore-1）。
-- **rc/beta dist-tag 清理时机**：`{rc: 6.0.0-rc.3, beta: 6.0.0-beta.3}` 保留中。建议 = **devclaw 升 pin ^6.0.0 闭环后再清**（清理 = `npm dist-tag rm`，使 rc/beta 用户显式升 latest；保留期仅作回滚锚）。届时裁定权 Peter。
+- **rc/beta dist-tag 清理**：✅ **已落地（2026-09-20，Peter 批、裁定 A 解封凭证 scope 后执行）**——终态 dist-tags 仅 `{latest: 6.0.0}`；6.0.0-rc.3 / 6.0.0-beta.3 版本本体保留、显式安装可达（回执 `inbox/inbox-results/disttag-cleanup-complete-20260920.md`）。
 
 - 跨仓改动（claw-graph 上游、家族依赖 bump）**必须独立任务书 + Peter 批**，不得夹带在仓内任务里。
 
