@@ -18,3 +18,26 @@
 
 - 评估/协议侧吸收（PTB 判据与隔离）在 devclaw：`devclaw/docs/roadmaps/v10-plan/v10.2.0-…-plan.md` T2a/T2b
 - 完整连读分析：`devclaw/docs/analysis/2026-09-23-rsi-two-paper-theoretical-grounding.md`
+
+---
+
+## 补充：第四、五篇（2026-09-23 15:17，SIFT + RSIAgent）
+
+### 4. SIFT（arXiv:2609.19526，MIT/Sakana）— 搜索经济学
+
+引擎侧设计约束（v7+，受限进化启用时生效）：
+
+1. **信号分层**：候选筛选用廉价中间信号（成对比较），昂贵验证（真跑任务）只投给高潜候选——评估成本是 RSI 第一性瓶颈（DGM 一次进化 $22k）；claw-rsi 的 effect-tracking 评估预算应按此分层；
+2. **聚合只用 rank 不用绝对分**：正则化 Bradley-Terry 把成对胜负转全局排序，对 judge 偏置/评估噪声稳健；绝对分跨节点不可比；
+3. **单标量警告（引擎侧）**：BT 单一实力分抹平任务维度权衡（作者自认）——若 claw-rsi 未来做候选排序，strength 应多维化或按失败类别条件化。
+
+### 5. RSIAgent（arXiv:2609.15364，Aether AI/UCSD）— 知识固化
+
+引擎侧设计约束（v7+，直接对应 claw-rsi 的 verify/memory 环节）：
+
+1. **失败模式三分类 = verify/memory 环节的需求清单**：①验证不完整（PASS≠满足全部要求）②记忆固化不可靠（错误规则被无脑复用）③探索靶向不足（练习未挑战致弱决策）——claw-rsi 的 verify SubStage 与 history/memory 写入必须能区分并标记这三类污染；
+2. **记忆条目原则**：经验入库须携带成立条件与不确定性，禁止把局部验收当普遍有效证据；
+3. **广度-深度探索顺序是必要条件**：消融显示深度only在部分任务低于基线——未来任何探索类 SubStage 必须先广后深，不可跳过广度阶段。
+
+### 谱系终版（五篇）
+GAI 理论 → RRSI 搜索纪律 → ModularRSI 数据协议 → SIFT 搜索经济学 → RSIAgent 知识固化 → **DevClaw+ClawRSI 工程化**（devclaw 管 evaluation/protocol/evidence 侧：T2a/T2b/多维画像/证据条件化；claw-rsi 管 engine 侧：上述约束）。
