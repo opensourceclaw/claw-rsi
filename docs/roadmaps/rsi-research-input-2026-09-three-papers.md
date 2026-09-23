@@ -43,3 +43,12 @@
 
 ### 谱系终版（五篇）
 GAI 理论 → RRSI 搜索纪律 → ModularRSI 数据协议 → SIFT 搜索经济学 → RSIAgent 知识固化 → **DevClaw+ClawRSI 工程化**（devclaw 管 evaluation/protocol/evidence 侧：T2a/T2b/多维画像/证据条件化；claw-rsi 管 engine 侧：上述约束）。
+
+---
+
+## 补充：四篇批量（2026-09-23 15:3x，第六至九篇）
+
+6. **MUSE**（ACL 2026 Findings，上海 AI Lab）：分层记忆组织跨域 insight + 执行后 critique agent（运行日志→结构化知识蒸馏）。→ claw-rsi reflect/history 环节：日志蒸馏为 insight 的分层组织方式可直接参照。
+7. **Metan**（arXiv:2608.24735）：meta-depth 封顶 ~2 是自改系统的结构病；解法 = **元操作 Ω 固定、递归作用于其产物**（Ω 永不改→稳定；输入单调增→每层视角更高）。→ claw-rsi 引擎原则：进化算子本身固定不参与被改进（与 GAI 红线同构），递归深度由收敛设定而非预设。
+8. **HarnessEvolve**（arXiv:2609.00829，华为 ICT）：credit assignment = 参考轨迹对齐（ground-truth 引导执行路径，定位首次分歧点隔离根因动作）+ 错误聚类找系统性模式；双门 = **质量门**（滤数据泄漏 + prompt bloat）+ **性能门**（当前批改进且近期批不退化，held-out 端选优）；模块解耦（execution/evaluation/optimization/gating 独立）。→ claw-rsi 需求清单全部四项。
+9. **Survey**（清华，88p）：经验五 update surface（skill/memory/环境反馈/RL/meta-evolution）分类图 → claw-rsi 引擎的范围地图；四大未解障碍（纵向评估/迁移/验证/安全治理）与 claw-rsi 路线图 planning 直接对表。
