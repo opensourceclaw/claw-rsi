@@ -18,3 +18,4 @@ OpenClaw 递归自我改进子系统：观察 → 分析 → 提案 → 验证�
 
 ## 研究输入（2026-09-23）
 - RSI 三论文（GAI 2609.13406 / RRSI 2609.24972 / ModularRSI 2609.14857）方法侧设计约束已记录：`docs/roadmaps/rsi-research-input-2026-09-three-papers.md`。当前为前瞻输入（v7+），devclaw v10.4 启用受限进化时激活。评估侧吸收在 devclaw v10.2 T2a/T2b。
+- 2026-09-23 补：第四/五篇（SIFT 2609.19526 / RSIAgent 2609.15364）引擎侧约束已追加至本文档（信号分层/BT rank/单标量警告；失败三分类/记忆条件化/广深顺序）。评估侧仍在 devclaw v10.2。
