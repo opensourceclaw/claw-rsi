@@ -1,8 +1,8 @@
 # claw-rsi v7 候选排期 — Regularized Evolution（受限进化的引擎侧分期）
 
-**From**: Friday（Architect）｜ **Date**: 2026-10-09 ｜ **状态**: 排期候选（非当前迭代承诺）
+**From**: Friday（Architect）｜ **Date**: 2026-10-09 ｜ **状态**: ✅ **APPROVED**（Peter 2026-10-09 10:28，含排期约束）
 **输入**: `rsi-research-input-2026-09-three-papers.md`（含 2026-10-09 RRSI 复读补条）
-**触发条件（硬前置）**: devclaw v10.4 Guarded AutoPR 启用受限进化 —— 在此之前 claw-rsi v6.x 维持 GA 稳定，本排期不启动实现。
+**启动门（双重，缺一不开工）**: ① devclaw v10.3.0 与 claw-ctx v6.13.0 当前迭代**均收口**（Peter 10-09 排期约束）；② devclaw v10.4 Guarded AutoPR 启用受限进化（既有硬前置）。在此之前 claw-rsi v6.x 维持 GA 稳定，本排期不启动实现。
 
 ## 定位一句话
 
