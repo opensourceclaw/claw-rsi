@@ -52,3 +52,17 @@ GAI 理论 → RRSI 搜索纪律 → ModularRSI 数据协议 → SIFT 搜索经�
 7. **Metan**（arXiv:2608.24735）：meta-depth 封顶 ~2 是自改系统的结构病；解法 = **元操作 Ω 固定、递归作用于其产物**（Ω 永不改→稳定；输入单调增→每层视角更高）。→ claw-rsi 引擎原则：进化算子本身固定不参与被改进（与 GAI 红线同构），递归深度由收敛设定而非预设。
 8. **HarnessEvolve**（arXiv:2609.00829，华为 ICT）：credit assignment = 参考轨迹对齐（ground-truth 引导执行路径，定位首次分歧点隔离根因动作）+ 错误聚类找系统性模式；双门 = **质量门**（滤数据泄漏 + prompt bloat）+ **性能门**（当前批改进且近期批不退化，held-out 端选优）；模块解耦（execution/evaluation/optimization/gating 独立）。→ claw-rsi 需求清单全部四项。
 9. **Survey**（清华，88p）：经验五 update surface（skill/memory/环境反馈/RL/meta-evolution）分类图 → claw-rsi 引擎的范围地图；四大未解障碍（纵向评估/迁移/验证/安全治理）与 claw-rsi 路线图 planning 直接对表。
+
+---
+
+## RRSI 复读补条（2026-10-09，Friday 全文精读，含附录 C）
+
+第 2/4 条既有约束不变，以下为**新读出的实现级细节**（排期文档 `claw-rsi-v7-regularized-evolution-schedule.md` 已消费）：
+
+1. **Within-band 规则（Eq.17，原列缺失）**：增益落在噪声带 δ 内的候选不是一律拒绝，而是用塑形分判定：`c ← [w_s·ΔS − w_c·ΔC + w_n·ν > 0]`。其中 **novelty ν 只记结构组件**：`Kstr = {client_tool, skill, memory, subagent}`——prompt/控制流/配置/输出管道/**上下文管理**类编辑**不获得 novelty 加分**。→ 对 claw-rsi 的映射：claw-ctx 类（上下文管理）编辑在 within-band 判定中天然低优，防止进化塌缩到"只调上下文参数"的省力路径。
+2. **非补偿性合取（原列未显式）**：接受 = `floor(S′≥S★−δ) ∧ c ∧ DomainGuard` 三门全过——**分数不能买来成本豁免**，每门独立否决。引擎实现必须保持合取结构，禁止加权折算。
+3. **Leakage critic 严格事前**：在完整评估**之前**读 diff 拒漏——理由是程序性的：漏题候选一旦拿到虚高 evolve 分，会吸引后续轮次围绕它搜索。引擎的 proposal_validator 应把 critic 放在评估前而非验收后。
+4. **组件分类学可作证据 schema 标签候选**：论文的 component tagging（client_tool/skill/memory/subagent + prompt/control-flow/config/output-plumbing/context-management）比 claw-rsi 现有 evidence 六元组的"组件"字段更细——v7 实现六元组时建议直接采用此分类学为 tag 集（与 devclaw 轨迹 schema 无关，不跨仓共用）。
+5. **实证锚（动机引用，非约束）**：四个 baseline 在 evolve 集全部好看、OOD 排名反转（最强 baseline OOD 仅 +0.9，两个低于 H0）；RRSI evolve 增益刻意最小、OOD 均分唯一破 1 分（43.6 vs 39.7）、policy token 省 30%。「evolve 集最小增益 = 设计目标而非遗憾」——devclaw Guarded AutoPR 的验收叙事可直接引用。
+
+—— Friday 2026-10-09
