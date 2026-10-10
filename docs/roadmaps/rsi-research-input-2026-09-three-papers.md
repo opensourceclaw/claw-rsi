@@ -66,3 +66,11 @@ GAI 理论 → RRSI 搜索纪律 → ModularRSI 数据协议 → SIFT 搜索经�
 5. **实证锚（动机引用，非约束）**：四个 baseline 在 evolve 集全部好看、OOD 排名反转（最强 baseline OOD 仅 +0.9，两个低于 H0）；RRSI evolve 增益刻意最小、OOD 均分唯一破 1 分（43.6 vs 39.7）、policy token 省 30%。「evolve 集最小增益 = 设计目标而非遗憾」——devclaw Guarded AutoPR 的验收叙事可直接引用。
 
 —— Friday 2026-10-09
+
+---
+
+## 补条（2026-10-10 00:59，Peter 同意）：HERMES 异构成本结论（arXiv:2610.07832）
+
+非 RSI 论文（harness 运行时架构），仅取一条与家族相关的实证：**原语用轻模型（Qwen3-8B）+ 强激活/诊断模型**的异构配置，距全 frontier 同构配置仅 4.5% 而**推理成本 −26.2%**（Terminal-Bench 4.0）；强化诊断 consistently > 强化激活（+18.5 vs +9.1）。→ 支持 DevClaw 家族的**模型分配方向**：归因/验收裁决面强模型、机械执行面轻模型（devclaw 提案 `proposal-v10.4x-hermes-absorption-20261009.md` 策略 3）。
+
+—— Friday 2026-10-10
