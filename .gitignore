@@ -47,3 +47,5 @@ src/openclaw.plugin.json
 
 # Vitest coverage
 coverage/
+
+.DS_Store
