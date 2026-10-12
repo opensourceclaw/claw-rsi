@@ -1,3 +1,22 @@
+## [6.1.0] - 2026-10-12
+
+### Added
+
+- **E1 证据六元组（`candidateEvidence`，缺省关）**：`CycleRecord` 新增顶层 additive 键 `candidates?` —— 每行恒在键 `component`/`hypothesis`/`accepted`，可选 `diffRef`/`scoreDelta`/`costDelta`。**不编造**语义（设计 §4）：无源 ⇒ **省略键**；有记录无值 ⇒ **显式 `null` + warning**；NaN/∞ ⇒ `null`；**从不 0 填充**。**负证据保留**：遍历 `evolve.proposals` 全候选（非仅 validated），被拒候选以 `accepted:false` 落账；`evolve === null` 或空候选 ⇒ 整键省略。保序确定性。
+- **组件分类学**：`ComponentTag` 9 值闭集白名单 + `isComponentTag` 守卫 + 全函数映射 `TARGET_TO_COMPONENT`（mem→memory / cog→context-management / rl→control-flow / harness|protocol→config），标注「保守默认，待数据回填」；`SCORE_DELTA_PRIMARY_KEYS` 同口径（标准快照三键优先）。
+- **flag 分层**：外层 `RSIConfig.evidenceExport`（rc.2 既有）+ 内层 `RSIConfig.candidateEvidence`（缺省 `false`）；**cand-off 输出与 6.0.0 逐字节相同**（C1′ 字节锁 `tests/fixtures/rsi-cycle-minimal.json` 未触碰，验收方独立核实）。
+- **测试与夹具**：`tests/cycle-evidence-candidates.test.ts`（A–C 组）+ ON 态锁 `tests/fixtures/rsi-cycle-candidates.json`（含 anchors 说明）；D 组真包 interop smoke 扩展——`candidates` 顶层键经真 `claw-graph` `importRunLedger` **容忍导入**（`status=imported`，未泄入 run-root attrs）。
+
+### Changed
+
+- **版本重编号备案**（Peter 2026-10-12 裁定）：E1–E4 留在 **6.x** 线（v6.1.0 / v6.2.0 / v6.3.0 / v6.4.0），`v7.0.0` 预留给未来的架构级变更；历史回执中的 `v7 E1` / `v7-e1` 标识映射到本 6.1.0 线，排期文档头已备案（`042e338`）。
+- 两个调用点（`src/scheduler.ts`、`src/capability/rsi-capability.ts`）透传 `includeCandidates: config.candidateEvidence`。
+
+### Verification
+
+- 全量 `npx vitest run` **524 passed / 52 files / 0 failed**；`npx tsc --noEmit` rc=0；`npm run build` rc=0；**零新依赖**。
+- 独立验收 **8/8 PASS**（`inbox/inbox-results/task-edith-v7e1-acceptance-20261012.md`）；D 组真包 smoke `RESULT: PASS`。
+
 ## [5.5.5] - 2026-09-06
 
 ### Fixed
