@@ -1,3 +1,24 @@
+## [6.2.0] - 2026-10-12
+
+### Added
+
+- **退火编辑预算（`RSIConfig.annealingBudget`，缺省关）**：`annealingBudget(t, bMax, bMin, horizon)` 纯函数——余弦退火 `b_t = b_min + 0.5·(b_max−b_min)·(1+cos(π·min(t,T)/T))`；`t=0 ⇒ b_max`、`t=T ⇒ b_min`、`t>T` 保持 `b_min`、`[0,T]` **单调不增**；每轮编辑数 `effectiveN = min(maxN, floor(b_t))`——**与既有 `maxN` 取交，硬上限不放松**。轮次 `t` 由 `_evolve` 单调轮计数器喂入（R1）；`horizon ≤ 0` 防御性返回 `b_min`。
+- **停滞检测 + 未探索组件预留（RRSI 补条 4）**：`isStagnant(recentProgress, w, δ)`——近 w 轮进展 ≤ δ 为真；**数据不足（< w 轮）⇒ false，不伪装停滞**。停滞且 flag 开时，自 `effectiveN` 划出 `floor(b_t·exploreReserve)` 名额定向探索**未探索 target**——纯**选择面保护**：在自然候选池内优先占位，**不合成无源候选**（空名额当轮弃用，A1）；预留候选仍须过 critic 与既有三门。
+- **事前 Leakage Critic（`RSIConfig.leakageCritic`，缺省关）**：`validate()` 新增**第 4 门**并置于 **`gates[0]`（评分前）**；两组结构性规则——**A. 基准特有内容**（`rationale`/`title` 命中基准标记词表 `benchmark`/`held-out`/`test set`/`eval set`/`evaluation set`/`leaderboard`）⇒ `leakage:benchmark-specific`；**B. 惰性机关**（`action ∈ {disable, remove}`）⇒ `leakage:lazy-mechanism`。**fail-open**：仅显式结构命中才拒、不命中一律放行（不猜、不编造指控）；**只读**候选（GAI 红线），不改写被评估内容。
+- **结构化拒因落账（R5 = B2'）**：`EvolveReport.rejections?: CandidateRejection[]`（自包含行 `{proposalId, component, hypothesis, gate, reason}`，gate/reason 取**首个失败门**）→ `CycleRecord.rejections?` 顶层 additive 键（挂 `candidateEvidence` **同 flag**、空则整键省略；claw-graph 未知键，`importRunLedger` **容忍导入**）。**E1 六元组六字段零改动**，E1 两 fixture（`rsi-cycle-minimal.json` / `rsi-cycle-candidates.json`）未触碰（验收方 git 实证）。
+- **测试与夹具**：新增 `tests/proposal_generator_budget.test.ts`（206 行）、`tests/proposal_validator_leakage.test.ts`（162 行）、`tests/rsi_loop_e2_budget_leakage.test.ts`（246 行）——共 **41 用例**（退火曲线/取交/四态矩阵/字节锁/门序/词表）。
+
+### Changed
+
+- 新增两个 flag（`RSIConfig.annealingBudget` / `RSIConfig.leakageCritic`，均缺省 `false`，沿 `evidenceExport` 分层先例）；`GateName` 并集 additive 扩展 `"leakage"`；`EvoTarget` 增运行时枚举 `EVO_TARGETS`（单一事实源）。
+- 六常量集中面并显式标注「**保守默认，待数据回填**」：`EDIT_BUDGET_B_MAX=3`、`EDIT_BUDGET_B_MIN=1`、`EDIT_BUDGET_HORIZON=20`、`STAGNATION_WINDOW_W=3`、`STAGNATION_DELTA=0.02`、`EXPLORE_RESERVE=0.2`（与既有 `BUDGET_WINDOW`/`CONVERGENCE_WINDOW` **并列不混**，语义独立）。
+- **OFF 态零分支**：`annealingBudget` 假 ⇒ `generate` 直用 `maxN`（不进退火计算）；`leakageCritic` 假 ⇒ `gates[]` 恰为 v6.1.0 三门 → **关闭态输出与 6.1.0 逐字节等价**。
+
+### Verification
+
+- 全量 `npx vitest run` **565 passed / 55 files / 0 failed**；`npx tsc --noEmit` rc=0；`npm run build` rc=0；**零新依赖**（`package.json`/lock 0 行 diff）。
+- 独立验收 **8/8 PASS**（`inbox/inbox-results/task-edith-v620e2-acceptance-20261012.md`，含 14 组自建探针）；D 组真包 interop `rejections` 键容忍导入。
+
 ## [6.1.0] - 2026-10-12
 
 ### Added
