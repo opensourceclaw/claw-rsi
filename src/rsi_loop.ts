@@ -35,10 +35,12 @@ import type {
   AuditEntry,
   CandidateRejection,
   EvoTarget,
+  PruningSuggestion,
 } from "./evolution/types.js";
-import { TARGET_TO_COMPONENT } from "./evolution/types.js";
-import { ProposalGenerator, STAGNATION_WINDOW_W } from "./evolution/proposal_generator.js";
+import { EVO_TARGETS, TARGET_TO_COMPONENT } from "./evolution/types.js";
+import { ProposalGenerator, STAGNATION_WINDOW_W, isStagnant } from "./evolution/proposal_generator.js";
 import type { GenerateContext } from "./evolution/proposal_generator.js";
+import { evaluatePruningAll } from "./evolution/structure_pruning.js";
 import { ProposalValidator } from "./evolution/proposal_validator.js";
 import type { HistoryStore, HistoryRecord } from "./history-store.js";
 import { SCORE_DELTA_PRIMARY_KEYS } from "./interop/cycle-evidence.js";
@@ -122,6 +124,16 @@ export interface RSIConfig {
    * @default false
    */
   domainGuard?: boolean;
+
+  /**
+   * v6.4.0 E4 (design §2.1–§2.3, ruling R5): structure-pruning suggestions
+   * (window with no positive gain ⇒ report to the proposer + audit) and the
+   * explore-first suppression of the E2 exploration reserve. Report plane only —
+   * never in `gates[]`/the candidate pipeline, no auto-delete. Default false
+   * keeps the evolve output byte-identical to v6.3.0.
+   * @default false
+   */
+  structuralPruning?: boolean;
 }
 
 /** Result of one runCycle() call. */
@@ -160,6 +172,15 @@ function recordProgress(record: HistoryRecord): number {
     if (typeof value === "number" && Number.isFinite(value) && value > best) best = value;
   }
   return best;
+}
+
+/**
+ * v6.4.0 E4 — attach pruning suggestions to a report (design §2.2). Empty ⇒ key
+ * omitted (byte discipline, same convention as `rejections`).
+ */
+function withPruning(report: EvolveReport, suggestions: PruningSuggestion[]): EvolveReport {
+  if (suggestions.length > 0) report.pruningSuggestions = suggestions;
+  return report;
 }
 
 // ---------------------------------------------------------------------------
@@ -224,6 +245,7 @@ export class RSILoop {
       leakageCritic: false,
       selectionGates: false,
       domainGuard: false,
+      structuralPruning: false,
       ...(options?.config ?? {}),
     };
     this._historyStore = options?.historyStore ?? null;
@@ -380,9 +402,15 @@ export class RSILoop {
       auditLog: [],
     };
 
+    // v6.4.0 E4 — pruning suggestions (report plane; independent of candidate
+    // generation). Gated by `structuralPruning`; computed once and attached to
+    // whichever report is returned.
+    const pruningSuggestions =
+      this.config.structuralPruning === true ? this._buildPruningSuggestions() : [];
+
     // 1. Build module metrics
     const modules = this._buildModuleMetrics(snapshot);
-    if (modules.length === 0) return emptyReport;
+    if (modules.length === 0) return withPruning(emptyReport, pruningSuggestions);
 
     // 2. Score improvement potential
     const improvement = this._improvementScorer.score(modules);
@@ -400,13 +428,16 @@ export class RSILoop {
     }
 
     if (evoProposals.length === 0) {
-      return {
-        proposals: [],
-        validated: [],
-        rejected: [],
-        rollbacks: [],
-        auditLog: this._auditLineage.export(),
-      };
+      return withPruning(
+        {
+          proposals: [],
+          validated: [],
+          rejected: [],
+          rollbacks: [],
+          auditLog: this._auditLineage.export(),
+        },
+        pruningSuggestions,
+      );
     }
 
     // 4. Validate proposals (v6.2.0 E2: leakage critic gate, ordered first;
@@ -472,7 +503,7 @@ export class RSILoop {
     if (carryRejections && rejections.length > 0) {
       report.rejections = rejections;
     }
-    return report;
+    return withPruning(report, pruningSuggestions);
   }
 
   /**
@@ -492,6 +523,40 @@ export class RSILoop {
       ctx.recentProgress = records.map(recordProgress).slice(-STAGNATION_WINDOW_W);
     }
     return ctx;
+  }
+
+  /**
+   * v6.4.0 E4 — build structure-pruning suggestions (design §2.1/§2.2, rulings
+   * R1/R2/R3/R7). Report plane only: never enters `gates[]`/the candidate
+   * pipeline, and no deletion path exists (GAI read-only). Without a HistoryStore
+   * there is no evidence source ⇒ no suggestions (no fabrication). Targets in the
+   * current E2 exploration-reserve set are suppressed this round (ruling R3:
+   * explore-first, prune-later).
+   */
+  _buildPruningSuggestions(): PruningSuggestion[] {
+    if (this._historyStore === null) return [];
+    const records = this._historyStore.getAll();
+    const byTarget = new Map<EvoTarget, HistoryRecord[]>();
+    for (const r of records) {
+      const bucket = byTarget.get(r.targetModule);
+      if (bucket === undefined) byTarget.set(r.targetModule, [r]);
+      else bucket.push(r);
+    }
+    return evaluatePruningAll(byTarget, this._exploreReserveSet(records));
+  }
+
+  /**
+   * v6.4.0 E4 (ruling R3) — the E2 exploration-reserve set: when progress is
+   * stagnant, targets with no history records are reserved for exploration and
+   * must not be suggested for pruning this round (same definition as E2's
+   * `selectModules` reserve). Not stagnant ⇒ empty set.
+   */
+  _exploreReserveSet(records: HistoryRecord[]): Set<EvoTarget> {
+    const explored = new Set<EvoTarget>();
+    for (const r of records) explored.add(r.targetModule);
+    const recentProgress = records.map(recordProgress).slice(-STAGNATION_WINDOW_W);
+    if (!isStagnant(recentProgress)) return new Set();
+    return new Set(EVO_TARGETS.filter((tg) => !explored.has(tg)));
   }
 
   /**

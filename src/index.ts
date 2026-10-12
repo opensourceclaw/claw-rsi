@@ -122,6 +122,16 @@ export {
   evaluateDomainGuard,
 } from "./evolution/selection_gates.js";
 export type { SelectionGateInput, DomainGuardInput } from "./evolution/selection_gates.js";
+// v6.4.0 E4 — structure pruning (report plane; no auto-delete path)
+export {
+  PRUNE_WINDOW,
+  PRUNE_MIN_SAMPLES,
+  PRUNE_GAIN_EPS,
+  isPositiveGain,
+  evaluatePruning,
+  evaluatePruningAll,
+} from "./evolution/structure_pruning.js";
+export type { PruningInput, PruningRecordView } from "./evolution/structure_pruning.js";
 export { AutoRollback } from "./evolution/auto_rollback.js";
 export type { RollbackConfig, BaselineStore } from "./evolution/auto_rollback.js";
 export { AuditLineage } from "./evolution/audit_lineage.js";
@@ -138,6 +148,9 @@ export type {
   RollbackState,
   AuditEntry,
   CandidateRejection,
+  PruningSuggestion,
+  PruningWindow,
+  PruningGainSummary,
   EvolveReport,
 } from "./evolution/types.js";
 
