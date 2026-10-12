@@ -1,6 +1,6 @@
 # ClawRSI — Recursive Self-Improvement Engine
-**Status**: ✅ GA — v6.4.0 (E4 structure-pruning suggestions + directed exploration) — E-line complete (E1–E4)
-**Current Version**: 6.4.0
+**Status**: ✅ GA — v6.5.0 (baseline harness: δ calibration protocol + noise-floor wake)
+**Current Version**: 6.5.0
 **Repository**: https://github.com/opensourceclaw/claw-rsi
 
 ---

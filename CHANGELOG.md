@@ -1,3 +1,30 @@
+## [6.5.0] - 2026-10-13
+
+### Added
+
+- **可重复评估基线 harness（δ 标定协议，`src/replay/calibrator.ts` 纯模块）**：**block bootstrap 为主**（`blockLength` 缺省 5）+ **plain bootstrap 对照**；`δ = max(std, (p95−p5)/2)` **跨采样法 ∧ 跨候选取大**（保守取大，宁宽勿窄）；内联 `mulberry32` 确定性 PRNG ⇒ **同输入同 seed ⇒ δ 逐字可复算**。常量面（`CALIBRATION_N_DEFAULT=1000`／`BLOCK_LENGTH_DEFAULT=5`／`SEED_DEFAULT=0x9e3779b9`／`MIN_SAMPLES=30`）标「保守默认，待数据回填」。
+- **标定账本（`.devclaw/rsi-calibration.json`，append-only）**：记录自包含 `{calibrationSource, n, blockLength, window, blockSpread, plainSpread, deltaCalib, seedSet, costCaliber, generatedAt}`；`resolveCalibrationDelta(costCaliber)` 直读唤醒；**两成本口径（`rsi-native` / `host-tokens`）分别标定、从不混用**；样本 < `MIN_SAMPLES` ⇒ `insufficient`（记录「样本不足」，**不冒充 δ**，维持 DESIGN + degraded）。
+- **三级 δ 诚实制（ruling R1）**：`DESIGN`（缺省常量；reason `selection:noise-floor-uncalibrated`，`degraded`）→ `resample-model`（账本注入 δ，**改进运行时 δ 但仍 `degraded`**，reason `selection:noise-floor-resample-model`）→ `observed`（**唯一清除 `degraded` 的层级**；待 T3 回填）。
+- **噪声地板唤醒（验收侧）**：`aggregateAppliedScore` 从**应用后** `effect.delta` 主键聚合真源 S′；`evaluateAcceptanceNoiseFloor` 为验收侧入口——`noiseFloorGate(sPrime, deltaCalibrated, delta, calibrationSource)` **仅 +2 optional 参数**，**缺省逐字等于 E3**（门的存在/顺序/合取/`degraded` 语义零改动）；pre-selection 恒 `degraded`（不接 ProposalScorer）。
+- **测试**：新增 4 测试文件（`tests/replay/`：`acceptance-score` / `calibrator` / `calibration-ledger` / `baseline_harness_golden`）——共 **40 用例**（三态、确定性可复算、非法扰动负向四锁、golden 字节锁）。
+
+### Changed
+
+- `noiseFloorGate` 增 `calibrationSource` 入参；导出 `RESAMPLE_MODEL_SOURCE` / `OBSERVED_SOURCE` / `CalibrationSource` 与标定面（`src/index.ts` / `src/replay/index.ts`）。
+- **仓库卫生（OBS-BH-1）**：`520e05d` `git rm --cached docs/.DS_Store` + `.gitignore`（沿 devclaw CX-7.1 先例）。
+
+### Verification
+
+- 全量 `npx vitest run` **666 passed / 65 files / 0 failed**（= v6.4.0 基线 626 + 新增 40）；`tests/replay` 面单跑 **89/89**；`npx tsc --noEmit` rc=0；`npm run build` rc=0；**零新依赖**。
+- 独立验收 **7/7 PASS** + **「δ 三级诚实制可宣称落地」销项判定**（`inbox/inbox-results/task-edith-baselineharness-acceptance-20261013.md`，含 18 组自建探针 18/18）；`git diff 10d210c`：E1 两 fixture 与 `package.json`/lock 0 diff。
+
+### Known limitations（诚实条目，随版声明）
+
+- **①标定器输入序敏感（F1）**：block bootstrap 依**输入数组序**分块 ⇒ 同记录集、同 seed、仅顺序不同 ⇒ δ 不同（Edith 以 3 seed 实证全部不等）。设计 §2.4 的「输入序扰动无效」论证在 `evaluateReplay` 层成立（已实证 JSON 逐字同），**在校准器层不成立**。**v6.5.1 修复候选**（重采样前按 `streamOrder` 规范排序，或将「输入须规范序」钉入接口与 provenance）。
+- **②标定记录未含 β 集（F2）**：δ 随 `betas.throughput` 变化（0.05→0.5 ⇒ δ 0.2729→0.4797），而 `CalibrationRecord` 仅有 `costCaliber`、**无 β 字段** ⇒ 同口径不同 β 的标定记录在账本中**不可区分**，取 latest 时无法察觉 β 已变。建议记录 β 集（至少 `throughput`）或固化 β 并标注。
+- **③`δ_resample-model` 为合成模型噪声**：block/plain bootstrap 注入的是**模型噪声**、**非观测噪声**——记录级自披露（`calibrationSource` 字段即为此设计），故其**不清 `degraded`**。
+- **④`δ_observed` 待 T3 回填**：`observed` 层级已就位但**今日无源**；四步计划第 ② 步（T3 回填）升态③。
+
 ## [6.4.0] - 2026-10-12
 
 ### Added
