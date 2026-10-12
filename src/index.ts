@@ -108,6 +108,7 @@ export {
   MODULE_SCOPE_WINDOW,
   NOISE_FLOOR_REASON_UNSOURCED,
   NOISE_FLOOR_REASON_UNCALIBRATED,
+  NOISE_FLOOR_REASON_RESAMPLE_MODEL,
   NOISE_FLOOR_REASON_BELOW,
   SHAPING_REASON_UNSOURCED,
   SHAPING_REASON_NONPOSITIVE,
@@ -132,6 +133,41 @@ export {
   evaluatePruningAll,
 } from "./evolution/structure_pruning.js";
 export type { PruningInput, PruningRecordView } from "./evolution/structure_pruning.js";
+// v6.5.0 — repeatable-evaluation baseline harness (δ calibration; three-tier honesty)
+export {
+  CALIBRATION_N_DEFAULT,
+  CALIBRATION_BLOCK_LENGTH_DEFAULT,
+  CALIBRATION_SEED_DEFAULT,
+  CALIBRATION_MIN_SAMPLES,
+  RESAMPLE_MODEL_SOURCE,
+  OBSERVED_SOURCE,
+  mulberry32,
+  resamplePlain,
+  resampleBlock,
+  calibrateReplay,
+} from "./replay/calibrator.js";
+export type {
+  CalibrationSource,
+  CalibrationInput,
+  CalibrationResult,
+  SpreadStat,
+} from "./replay/calibrator.js";
+export {
+  CALIBRATION_RELPATH,
+  loadCalibrationRecords,
+  appendCalibrationRecord,
+  resolveCalibrationDelta,
+  runCalibration,
+} from "./replay/calibration-ledger.js";
+export type {
+  CalibrationRecord,
+  CalibrationRecordSource,
+  ResolvedCalibration,
+  RunCalibrationOptions,
+  RunCalibrationResult,
+} from "./replay/calibration-ledger.js";
+export { aggregateAppliedScore, evaluateAcceptanceNoiseFloor } from "./replay/acceptance-score.js";
+export type { AppliedScore, AcceptanceNoiseFloorInput } from "./replay/acceptance-score.js";
 export { AutoRollback } from "./evolution/auto_rollback.js";
 export type { RollbackConfig, BaselineStore } from "./evolution/auto_rollback.js";
 export { AuditLineage } from "./evolution/audit_lineage.js";

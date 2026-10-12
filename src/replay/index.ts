@@ -38,3 +38,38 @@ export {
 } from "./evaluator.js";
 export type { ReplayInputOptions, ReplayInputs } from "./evaluator-io.js";
 export { loadReplayInputs, HISTORY_RELPATH } from "./evaluator-io.js";
+// v6.5.0 — repeatable-evaluation baseline harness (δ calibration)
+export type {
+  CalibrationSource,
+  CalibrationInput,
+  CalibrationResult,
+  SpreadStat,
+} from "./calibrator.js";
+export {
+  CALIBRATION_N_DEFAULT,
+  CALIBRATION_BLOCK_LENGTH_DEFAULT,
+  CALIBRATION_SEED_DEFAULT,
+  CALIBRATION_MIN_SAMPLES,
+  RESAMPLE_MODEL_SOURCE,
+  OBSERVED_SOURCE,
+  mulberry32,
+  resamplePlain,
+  resampleBlock,
+  calibrateReplay,
+} from "./calibrator.js";
+export type {
+  CalibrationRecord,
+  CalibrationRecordSource,
+  ResolvedCalibration,
+  RunCalibrationOptions,
+  RunCalibrationResult,
+} from "./calibration-ledger.js";
+export {
+  CALIBRATION_RELPATH,
+  loadCalibrationRecords,
+  appendCalibrationRecord,
+  resolveCalibrationDelta,
+  runCalibration,
+} from "./calibration-ledger.js";
+export type { AppliedScore, AcceptanceNoiseFloorInput } from "./acceptance-score.js";
+export { aggregateAppliedScore, evaluateAcceptanceNoiseFloor } from "./acceptance-score.js";
