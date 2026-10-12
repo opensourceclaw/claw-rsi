@@ -8,6 +8,9 @@
  */
 
 import type { EvoProposal, EvoTarget, EvoAction, GateResult, ValidationResult } from "./types.js";
+import { TARGET_TO_COMPONENT } from "./types.js";
+import { evaluateDomainGuard, evaluateSelectionGates } from "./selection_gates.js";
+import type { SelectionGateInput, DomainGuardInput } from "./selection_gates.js";
 
 // ---------------------------------------------------------------------------
 // v6.2.0 E2 — leakage critic (design §2.3, ruling R4)
@@ -49,10 +52,35 @@ export interface ValidatorConfig {
   leakageMarkers?: readonly string[];
 }
 
+/**
+ * v6.3.0 E3 — per-proposal E3 gate inputs (candidate-level sources). No source
+ * exists today (design §5); an absent field ⇒ the corresponding gate/segment
+ * degrades (fail-open). When a source lands, the caller supplies it here.
+ */
+export interface CandidateGateInput {
+  selection?: SelectionGateInput;
+  domainGuard?: DomainGuardInput;
+}
+
 /** v6.2.0 E2 — per-call validation options (flag threaded from RSIConfig). */
 export interface ValidateOptions {
   /** Enable the leakage critic gate (default false: gates identical to v6.1.0). */
   leakageEnabled?: boolean;
+  /**
+   * v6.3.0 E3 (design §3, ruling R2) — enable the three selection-side gates
+   * (noise floor + within-band shaping + over-band cost). Default false.
+   */
+  selectionGatesEnabled?: boolean;
+  /**
+   * v6.3.0 E3 (design §3, ruling R2) — enable the DomainGuard gate (ModularRSI
+   * verification trio merged into one gate). Default false.
+   */
+  domainGuardEnabled?: boolean;
+  /**
+   * v6.3.0 E3 — per-proposal E3 gate inputs keyed by proposal id. Absent ⇒ each
+   * E3 gate degrades (no candidate-level source today).
+   */
+  candidateGateInputs?: Record<string, CandidateGateInput>;
 }
 
 // ---------------------------------------------------------------------------
@@ -78,10 +106,18 @@ export class ProposalValidator {
    * v6.2.0 E2: when `opts.leakageEnabled`, the leakage critic runs FIRST (design
    * §2.3) so a leakage candidate is rejected before any downstream scoring. When
    * disabled, `gates[]` is exactly the v6.1.0 three-gate array.
+   *
+   * v6.3.0 E3: gate order (ruling R1) is
+   *   [leakage?] → [domainGuard?] → [noiseFloor, shaping, cost?] →
+   *   safety → plausibility → governance
+   * — the E3 gates are additive at the front (the E2-reserved DomainGuard slot)
+   * and are absent (byte-identical to E2 OFF) when their flags are off.
    */
   validate(proposal: EvoProposal, opts?: ValidateOptions): ValidationResult {
     const gates: GateResult[] = [];
     if (opts?.leakageEnabled) gates.push(this._leakageGate(proposal));
+    if (opts?.domainGuardEnabled) gates.push(this._domainGuardGate(proposal, opts));
+    if (opts?.selectionGatesEnabled) gates.push(...this._selectionGates(proposal, opts));
     gates.push(
       this._safetyGate(proposal),
       this._plausibilityGate(proposal),
@@ -129,6 +165,30 @@ export class ProposalValidator {
     }
 
     return { gate: "leakage", passed: true, reason: "Leakage gate passed." };
+  }
+
+  /**
+   * v6.3.0 E3 (design §2.5, ruling R1) — DomainGuard: the ModularRSI verification
+   * trio as a single gate with three segments. No segment has a source today, so
+   * all three are skipped-degraded (fail-open). A caller may inject segment
+   * inputs via `opts.candidateGateInputs` when a source exists.
+   */
+  private _domainGuardGate(proposal: EvoProposal, opts?: ValidateOptions): GateResult {
+    const input = opts?.candidateGateInputs?.[proposal.id]?.domainGuard ?? {};
+    return evaluateDomainGuard(input);
+  }
+
+  /**
+   * v6.3.0 E3 (design §2.1–2.4) — the three selection-side gates, as an ordered
+   * non-compensatory conjunction. Candidate-level S′/ΔS have no source today
+   * (ruling R7), so the gates degrade (fail-open) unless a caller injects inputs.
+   */
+  private _selectionGates(proposal: EvoProposal, opts?: ValidateOptions): GateResult[] {
+    const input: SelectionGateInput =
+      opts?.candidateGateInputs?.[proposal.id]?.selection ?? {
+        component: TARGET_TO_COMPONENT[proposal.targetModule],
+      };
+    return evaluateSelectionGates(input);
   }
 
   private _safetyGate(proposal: EvoProposal): GateResult {
