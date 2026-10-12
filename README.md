@@ -1,6 +1,6 @@
 # ClawRSI — Recursive Self-Improvement Engine
-**Status**: ✅ GA — v6.0.0
-**Current Version**: 6.0.0 (GA)
+**Status**: ✅ GA — v6.1.0 (E1 evidence six-tuple)
+**Current Version**: 6.1.0
 **Repository**: https://github.com/opensourceclaw/claw-rsi
 
 ---
