@@ -142,6 +142,45 @@ export interface CandidateRejection {
   reason: string;
 }
 
+/**
+ * v6.4.0 E4 (design §2.1/§2.2, rulings R1/R7) — the pruning window a suggestion
+ * was judged over. Eligibility requires `sampleCount >= minSamples`.
+ */
+export interface PruningWindow {
+  /** Effect records actually inspected for this target (≤ windowSize). */
+  sampleCount: number;
+  /** Sample floor m. */
+  minSamples: number;
+  /** Configured window size (max most-recent effect records considered). */
+  windowSize: number;
+}
+
+/**
+ * v6.4.0 E4 (design §2.2, ruling R2) — gain summary over the pruning window.
+ * `maxPrimaryDelta` is null when no delta source exists (never fabricated).
+ */
+export interface PruningGainSummary {
+  /** Records labelled "improved" in the window (always 0 for a suggestion). */
+  improvedCount: number;
+  /** Max primary-key delta over the window; null when no delta source. */
+  maxPrimaryDelta: number | null;
+}
+
+/**
+ * v6.4.0 E4 (design §2.1/§2.2, rulings R2/R4/R6) — a structure-pruning
+ * suggestion. REPORT-ONLY: reported to the proposer, never auto-applied (no
+ * deletion execution path exists). `component` is the `EvoTarget` mapped through
+ * the E1 taxonomy (ruling R6); `evidenceRefs` are the HistoryStore record ids the
+ * judgement rests on.
+ */
+export interface PruningSuggestion {
+  target: EvoTarget;
+  component: ComponentTag;
+  window: PruningWindow;
+  evidenceRefs: string[];
+  gainSummary: PruningGainSummary;
+}
+
 export interface EvolveReport {
   proposals: EvoProposal[];
   validated: EvoProposal[];
@@ -154,6 +193,13 @@ export interface EvolveReport {
    * to v6.1.0) or when there are no rejections.
    */
   rejections?: CandidateRejection[];
+  /**
+   * v6.4.0 E4 (additive, gated by `structuralPruning`): structure-pruning
+   * suggestions (design §2.1/§2.2). Report plane only — never in `gates[]`/the
+   * candidate pipeline, and no auto-delete path. Key omitted when the flag is off
+   * (byte-identical to v6.3.0) or when there are no suggestions.
+   */
+  pruningSuggestions?: PruningSuggestion[];
 }
 
 // ---------------------------------------------------------------------------

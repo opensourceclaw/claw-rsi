@@ -42,7 +42,7 @@ import type { ImprovementProposal } from "../proposer.js";
 import { HistoryStore } from "../history-store.js";
 import { loadPolicies } from "../policy/policy-store.js";
 import { loadAcceptanceCosts } from "../diagnostics/budget.js";
-import { TARGET_TO_COMPONENT, type CandidateEvidence, type CandidateRejection } from "../evolution/types.js";
+import { TARGET_TO_COMPONENT, type CandidateEvidence, type CandidateRejection, type PruningSuggestion } from "../evolution/types.js";
 
 /** Executable cycle stages, in the loop's real execution order (rsi_loop.ts runCycle). */
 const CYCLE_STAGE_ORDER: CycleStage[] = ["observe", "reflect", "analyze", "propose", "verify", "evolve"];
@@ -80,6 +80,13 @@ export interface CycleRecord {
    * claw-graph — tolerated top-level key.
    */
   rejections?: CandidateRejection[];
+  /**
+   * v6.4.0 E4 (additive, same `candidateEvidence` gate — same rule as
+   * `rejections`; the value itself is produced only under `structuralPruning`):
+   * structure-pruning suggestions (design §2.2, ruling R2). Key omitted when
+   * empty. Unknown to claw-graph — tolerated top-level key.
+   */
+  pruningSuggestions?: PruningSuggestion[];
 }
 
 /** Evidence references, passed by import callers as `gateDocs` (artifact nodes + ref provenance). */
@@ -270,6 +277,9 @@ export function buildCycleRecord(input: BuildCycleRecordInput): CycleRecord {
     // v6.2.0 E2 — structured rejection reasons (same gate; empty ⇒ key omitted).
     const rejections = cycle.evolve?.rejections;
     if (rejections !== undefined && rejections.length > 0) record.rejections = rejections;
+    // v6.4.0 E4 — structure-pruning suggestions (same gate; empty ⇒ key omitted).
+    const pruning = cycle.evolve?.pruningSuggestions;
+    if (pruning !== undefined && pruning.length > 0) record.pruningSuggestions = pruning;
   }
   return record;
 }
