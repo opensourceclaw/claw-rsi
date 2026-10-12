@@ -82,6 +82,8 @@ export const MODULE_SCOPE_WINDOW = 1;
 
 export const NOISE_FLOOR_REASON_UNSOURCED = "selection:noise-floor-unsourced";
 export const NOISE_FLOOR_REASON_UNCALIBRATED = "selection:noise-floor-uncalibrated";
+/** v6.5.0 — δ is a resample-model estimate (synthetic-model noise, NOT observed): still degraded (ruling R1). */
+export const NOISE_FLOOR_REASON_RESAMPLE_MODEL = "selection:noise-floor-resample-model";
 export const NOISE_FLOOR_REASON_BELOW = "selection:noise-floor-below";
 export const SHAPING_REASON_UNSOURCED = "selection:shaping-unsourced";
 export const SHAPING_REASON_NONPOSITIVE = "selection:shaping-nonpositive";
@@ -107,6 +109,17 @@ export interface SelectionGateInput {
   deltaC?: number | null;
   /** Whether δ was calibrated on a baseline harness (design §2.2). No harness today ⇒ false. */
   deltaCalibrated?: boolean;
+  /**
+   * v6.5.0 — runtime δ injected from a calibration record (rulings R1/R5). Absent
+   * ⇒ the DESIGN constant `NOISE_FLOOR_DELTA`. Never jittered (β/δ jitter is an
+   * illegal perturbation — design §2.4).
+   */
+  delta?: number | null;
+  /**
+   * v6.5.0 — δ provenance (ruling R1): "observed" is the only source that clears
+   * `degraded`; "resample-model" is synthetic-model noise and keeps `degraded:true`.
+   */
+  calibrationSource?: "observed" | "resample-model" | null;
 }
 
 /**
@@ -156,26 +169,34 @@ export function resolveCostDelta(
 /**
  * Noise floor gate (design §2.1/§2.2). `floor(S′ ≥ S★ − δ)`.
  *  - no S′ source ⇒ skipped-degraded (fail-open, never fabricate a candidate score);
- *  - S′ present ⇒ verdict produced with the conservative δ constant, marked
- *    `degraded` + `uncalibrated` until a calibration record exists (ruling R3).
+ *  - S′ present ⇒ verdict produced with δ, marked `degraded` until an OBSERVED
+ *    calibration record exists (ruling R1/R3).
+ *
+ * v6.5.0 (ruling R1 three-tier δ honesty): `delta` defaults to the DESIGN constant
+ * and may be injected from a calibration record; `calibrationSource` distinguishes
+ * a resample-model δ (synthetic-model noise ⇒ still degraded, reason
+ * RESAMPLE-MODEL) from the DESIGN fallback (UNCALIBRATED). Only `deltaCalibrated`
+ * (set for an observed source) clears `degraded`. Defaults keep E3 byte-identical.
  */
 export function noiseFloorGate(
   sPrime: number | null | undefined,
   deltaCalibrated = false,
+  delta: number = NOISE_FLOOR_DELTA,
+  calibrationSource?: "observed" | "resample-model" | null,
 ): GateResult {
   if (!isFiniteNumber(sPrime)) {
     return { gate: "noiseFloor", passed: true, reason: NOISE_FLOOR_REASON_UNSOURCED, degraded: true };
   }
-  const floor = SELECTION_S_STAR - NOISE_FLOOR_DELTA;
+  const floor = SELECTION_S_STAR - delta;
   if (sPrime < floor) {
     return { gate: "noiseFloor", passed: false, reason: NOISE_FLOOR_REASON_BELOW, degraded: !deltaCalibrated };
   }
-  return {
-    gate: "noiseFloor",
-    passed: true,
-    reason: deltaCalibrated ? "Noise floor passed." : NOISE_FLOOR_REASON_UNCALIBRATED,
-    degraded: !deltaCalibrated,
-  };
+  const reason = deltaCalibrated
+    ? "Noise floor passed."
+    : calibrationSource === "resample-model"
+      ? NOISE_FLOOR_REASON_RESAMPLE_MODEL
+      : NOISE_FLOOR_REASON_UNCALIBRATED;
+  return { gate: "noiseFloor", passed: true, reason, degraded: !deltaCalibrated };
 }
 
 /**
@@ -227,7 +248,12 @@ export function costGate(
 export function evaluateSelectionGates(input: SelectionGateInput): GateResult[] {
   const novelty = isStructuralNovelty(input.component) ? 1 : 0;
   return [
-    noiseFloorGate(input.sPrime, input.deltaCalibrated ?? false),
+    noiseFloorGate(
+      input.sPrime,
+      input.deltaCalibrated ?? false,
+      isFiniteNumber(input.delta) ? input.delta : NOISE_FLOOR_DELTA,
+      input.calibrationSource ?? null,
+    ),
     shapingGate(input.deltaS, input.deltaC, novelty),
     costGate(input.deltaC, input.deltaS),
   ];
