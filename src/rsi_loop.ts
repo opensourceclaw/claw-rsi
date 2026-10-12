@@ -107,6 +107,21 @@ export interface RSIConfig {
    * @default false
    */
   leakageCritic?: boolean;
+
+  /**
+   * v6.3.0 E3 (design §3, ruling R2): the three selection-side gates (noise
+   * floor + within-band shaping + over-band cost). Default false keeps `gates[]`
+   * byte-identical to E2 OFF.
+   * @default false
+   */
+  selectionGates?: boolean;
+
+  /**
+   * v6.3.0 E3 (design §3, ruling R2): the DomainGuard gate (ModularRSI
+   * verification trio merged into one gate, three segments). Default false.
+   * @default false
+   */
+  domainGuard?: boolean;
 }
 
 /** Result of one runCycle() call. */
@@ -207,6 +222,8 @@ export class RSILoop {
       candidateEvidence: false,
       annealingBudget: false,
       leakageCritic: false,
+      selectionGates: false,
+      domainGuard: false,
       ...(options?.config ?? {}),
     };
     this._historyStore = options?.historyStore ?? null;
@@ -392,9 +409,12 @@ export class RSILoop {
       };
     }
 
-    // 4. Validate proposals (v6.2.0 E2: leakage critic gate, ordered first)
+    // 4. Validate proposals (v6.2.0 E2: leakage critic gate, ordered first;
+    //    v6.3.0 E3: DomainGuard + three selection gates, additive at the front)
     const validations = this._proposalValidator.validateAll(evoProposals, {
       leakageEnabled: this.config.leakageCritic === true,
+      selectionGatesEnabled: this.config.selectionGates === true,
+      domainGuardEnabled: this.config.domainGuard === true,
     });
     const validated: EvoProposal[] = [];
     const rejectedEvo: EvoProposal[] = [];
@@ -442,9 +462,14 @@ export class RSILoop {
       auditLog: this._auditLineage.export(),
     };
     // v6.2.0 E2 (ruling R5 = B2'): structured rejection reasons, gated by the
-    // leakage critic flag (off ⇒ key absent ⇒ byte-identical to v6.1.0); empty
-    // ⇒ key omitted.
-    if (this.config.leakageCritic === true && rejections.length > 0) {
+    // rejection-producing flags (all off ⇒ key absent ⇒ byte-identical to
+    // v6.1.0); empty ⇒ key omitted. v6.3.0 E3 extends the gate to its two flags
+    // (a selection/DomainGuard rejection is carried the same way).
+    const carryRejections =
+      this.config.leakageCritic === true ||
+      this.config.selectionGates === true ||
+      this.config.domainGuard === true;
+    if (carryRejections && rejections.length > 0) {
       report.rejections = rejections;
     }
     return report;

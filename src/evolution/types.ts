@@ -37,13 +37,57 @@ export interface EvoProposal {
 /**
  * Gate names. v6.2.0 E2 (additive): "leakage" is the pre-evaluation critic gate
  * (design §2.3, ruling R4), ordered first in `gates[]`.
+ *
+ * v6.3.0 E3 (additive): "domainGuard" is the ModularRSI verification-trio gate
+ * (single gate, three segments — design §2.5, ruling R1); "noiseFloor" /
+ * "shaping" / "cost" are the three selection-side gates (design §2.1–2.4,
+ * ruling R2). Consumers read known gate names and ignore unknown ones (rc.2
+ * tolerant-parsing spirit).
  */
-export type GateName = "safety" | "plausibility" | "governance" | "leakage";
+export type GateName =
+  | "safety"
+  | "plausibility"
+  | "governance"
+  | "leakage"
+  | "domainGuard"
+  | "noiseFloor"
+  | "shaping"
+  | "cost";
+
+/**
+ * v6.3.0 E3 — per-segment status of a composite gate (design §2.5): "pass" ran
+ * and succeeded; "fail" ran and failed; "skipped-degraded" had no source and was
+ * skipped (fail-open, never fabricated).
+ */
+export type GateSegmentStatus = "pass" | "skipped-degraded" | "fail";
+
+/** v6.3.0 E3 — a sub-check within a composite gate (e.g. domainGuard). */
+export interface GateSegment {
+  name: string;
+  status: GateSegmentStatus;
+  detail: string;
+}
 
 export interface GateResult {
   gate: GateName;
   passed: boolean;
   reason: string;
+  /**
+   * v6.3.0 E3 (additive): sub-check statuses for a composite gate (domainGuard).
+   * Only set by E3 gates; the v6.1.0 three gates never carry it.
+   */
+  segments?: GateSegment[];
+  /**
+   * v6.3.0 E3 (additive): true when the gate ran without a real source (no
+   * fabrication — design §5). Only set by E3 gates.
+   */
+  degraded?: boolean;
+  /**
+   * v6.3.0 E3 (additive): true when the verdict rests on a DESIGN constant
+   * rather than a measured/calibrated value (design §1.7/§2.4 — β-involved
+   * passes are provisional, never auto-admitted). Only set by E3 gates.
+   */
+  provisional?: boolean;
 }
 
 export interface ValidationResult {

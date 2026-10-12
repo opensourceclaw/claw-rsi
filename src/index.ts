@@ -94,7 +94,34 @@ export {
   LEAKAGE_REASON_BENCHMARK,
   LEAKAGE_REASON_LAZY,
 } from "./evolution/proposal_validator.js";
-export type { ValidatorConfig, ValidateOptions } from "./evolution/proposal_validator.js";
+export type { ValidatorConfig, ValidateOptions, CandidateGateInput } from "./evolution/proposal_validator.js";
+// v6.3.0 E3 — selection-side gates + DomainGuard
+export {
+  SELECTION_S_STAR,
+  NOISE_FLOOR_DELTA,
+  SHAPING_W_S,
+  SHAPING_W_C,
+  SHAPING_W_N,
+  COST_BETA0,
+  COST_BETA1,
+  STRUCTURAL_NOVELTY_COMPONENTS,
+  MODULE_SCOPE_WINDOW,
+  NOISE_FLOOR_REASON_UNSOURCED,
+  NOISE_FLOOR_REASON_UNCALIBRATED,
+  NOISE_FLOOR_REASON_BELOW,
+  SHAPING_REASON_UNSOURCED,
+  SHAPING_REASON_NONPOSITIVE,
+  COST_REASON_UNSOURCED,
+  COST_REASON_OVER_BAND,
+  isStructuralNovelty,
+  resolveCostDelta,
+  noiseFloorGate,
+  shapingGate,
+  costGate,
+  evaluateSelectionGates,
+  evaluateDomainGuard,
+} from "./evolution/selection_gates.js";
+export type { SelectionGateInput, DomainGuardInput } from "./evolution/selection_gates.js";
 export { AutoRollback } from "./evolution/auto_rollback.js";
 export type { RollbackConfig, BaselineStore } from "./evolution/auto_rollback.js";
 export { AuditLineage } from "./evolution/audit_lineage.js";
@@ -105,6 +132,8 @@ export type {
   EvoRisk,
   GateName,
   GateResult,
+  GateSegment,
+  GateSegmentStatus,
   ValidationResult,
   RollbackState,
   AuditEntry,
