@@ -33,9 +33,15 @@ import type {
   ValidationResult,
   RollbackState,
   AuditEntry,
+  CandidateRejection,
+  EvoTarget,
 } from "./evolution/types.js";
-import { ProposalGenerator } from "./evolution/proposal_generator.js";
+import { TARGET_TO_COMPONENT } from "./evolution/types.js";
+import { ProposalGenerator, STAGNATION_WINDOW_W } from "./evolution/proposal_generator.js";
+import type { GenerateContext } from "./evolution/proposal_generator.js";
 import { ProposalValidator } from "./evolution/proposal_validator.js";
+import type { HistoryStore, HistoryRecord } from "./history-store.js";
+import { SCORE_DELTA_PRIMARY_KEYS } from "./interop/cycle-evidence.js";
 import { AutoRollback } from "./evolution/auto_rollback.js";
 import { AuditLineage } from "./evolution/audit_lineage.js";
 
@@ -86,6 +92,21 @@ export interface RSIConfig {
    * @default false
    */
   candidateEvidence?: boolean;
+
+  /**
+   * v6.2.0 E2 (design §2.1/§2.2, ruling R1/R2): annealed edit budget b_t +
+   * stagnation reserve for unexplored targets. Default false keeps the evolve
+   * output byte-identical to v6.1.0 (the generator uses maxN unchanged).
+   * @default false
+   */
+  annealingBudget?: boolean;
+
+  /**
+   * v6.2.0 E2 (design §2.3, ruling R4): pre-evaluation leakage critic gate
+   * (ordered first). Default false keeps `gates[]` at the v6.1.0 three gates.
+   * @default false
+   */
+  leakageCritic?: boolean;
 }
 
 /** Result of one runCycle() call. */
@@ -108,6 +129,22 @@ export interface RSICycleResult {
   evolve: EvolveReport | null;
   /** Human-readable summary message. */
   message: string;
+}
+
+/**
+ * v6.2.0 E2 — per-record progress for stagnation detection (ruling R3): the max
+ * positive primary-key delta of the record's effect; 0 when absent (no source ⇒
+ * no progress, never fabricated).
+ */
+function recordProgress(record: HistoryRecord): number {
+  const delta = record.effect?.delta;
+  if (delta == null) return 0;
+  let best = 0;
+  for (const key of SCORE_DELTA_PRIMARY_KEYS) {
+    const value = delta[key];
+    if (typeof value === "number" && Number.isFinite(value) && value > best) best = value;
+  }
+  return best;
 }
 
 // ---------------------------------------------------------------------------
@@ -138,6 +175,11 @@ export class RSILoop {
   // v5.8.0 T1 — 分歧 ledger workspace（接线只记录；缺省 cwd，沿用 .devclaw/ 惯例）
   _divergenceLedgerWorkspace: string;
 
+  // v6.2.0 E2 — 单调轮计数器（ruling R1：每 runCycle +1；重启归零 ⇒ 退火重启，如实文档化）
+  _roundIndex = 0;
+  // v6.2.0 E2 — 可选历史引用：仅用于停滞检测的进展/未探索 target 输入（无则退化，不造源）
+  _historyStore: HistoryStore | null;
+
   constructor(options?: {
     config?: RSIConfig;
     observer?: Observer;
@@ -154,6 +196,8 @@ export class RSILoop {
     reflectStage?: ReflectStage;
     // v5.8.0 T1 — 分歧 ledger workspace（测试注入临时目录；缺省 cwd）
     divergenceLedgerWorkspace?: string;
+    // v6.2.0 E2 — 可选历史引用（停滞检测的进展/未探索 target 源；缺省 null ⇒ 退化）
+    historyStore?: HistoryStore;
   }) {
     this.config = {
       dryRun: false,
@@ -161,8 +205,11 @@ export class RSILoop {
       maxProposals: 3,
       evidenceExport: false,
       candidateEvidence: false,
+      annealingBudget: false,
+      leakageCritic: false,
       ...(options?.config ?? {}),
     };
+    this._historyStore = options?.historyStore ?? null;
     this._observer = options?.observer ?? new Observer();
     this._analyzer = options?.analyzer ?? new Analyzer();
     this._proposer = options?.proposer ?? new Proposer();
@@ -171,8 +218,11 @@ export class RSILoop {
     this._reflectStage = options?.reflectStage ?? null;
     this._divergenceLedgerWorkspace = options?.divergenceLedgerWorkspace ?? process.cwd();
 
-    // v2.0
-    this._proposalGenerator = options?.proposalGenerator ?? new ProposalGenerator();
+    // v2.0 (v6.2.0 E2: the annealing-budget flag gates the default generator's
+    // budget; an injected generator owns its own budget config)
+    this._proposalGenerator =
+      options?.proposalGenerator ??
+      new ProposalGenerator({ budget: { enabled: this.config.annealingBudget === true } });
     this._proposalValidator = options?.proposalValidator ?? new ProposalValidator();
     this._autoRollback = options?.autoRollback ?? new AutoRollback();
     this._auditLineage = options?.auditLineage ?? new AuditLineage();
@@ -181,6 +231,9 @@ export class RSILoop {
 
   /** Execute one full Observe -> Analyze -> Propose -> Verify -> Evolve cycle. */
   runCycle(): RSICycleResult {
+    // v6.2.0 E2 — monotone round index for the annealing budget (ruling R1).
+    const roundIndex = this._roundIndex++;
+
     // ---- OBSERVE ---------------------------------------------------------
     let snapshot: HealthSnapshot;
     try {
@@ -222,7 +275,7 @@ export class RSILoop {
       // v2.0 — still run evolve even with no proposals
       let evolve: EvolveReport | null = null;
       try {
-        evolve = this._evolve(snapshot, analysis, []);
+        evolve = this._evolve(snapshot, analysis, [], roundIndex);
       } catch {
         // non-fatal
       }
@@ -270,7 +323,7 @@ export class RSILoop {
     // ---- EVOLVE (v2.0) ---------------------------------------------------
     let evolveReport: EvolveReport | null = null;
     try {
-      evolveReport = this._evolve(snapshot, analysis, applied);
+      evolveReport = this._evolve(snapshot, analysis, applied, roundIndex);
     } catch {
       // Non-fatal: evolve failure should not fail the whole cycle.
     }
@@ -300,6 +353,7 @@ export class RSILoop {
     snapshot: HealthSnapshot,
     analysis: AnalysisReport,
     _applied: ImprovementProposal[],
+    roundIndex = 0,
   ): EvolveReport {
     const emptyReport: EvolveReport = {
       proposals: [],
@@ -316,8 +370,13 @@ export class RSILoop {
     // 2. Score improvement potential
     const improvement = this._improvementScorer.score(modules);
 
-    // 3. Generate EvoProposals
-    const evoProposals = this._proposalGenerator.generate(improvement, analysis, snapshot);
+    // 3. Generate EvoProposals (v6.2.0 E2: annealing budget + stagnation reserve)
+    const evoProposals = this._proposalGenerator.generate(
+      improvement,
+      analysis,
+      snapshot,
+      this._buildGenerateContext(roundIndex),
+    );
 
     for (const p of evoProposals) {
       this._auditLineage.recordGeneration(p);
@@ -333,10 +392,13 @@ export class RSILoop {
       };
     }
 
-    // 4. Validate proposals
-    const validations = this._proposalValidator.validateAll(evoProposals);
+    // 4. Validate proposals (v6.2.0 E2: leakage critic gate, ordered first)
+    const validations = this._proposalValidator.validateAll(evoProposals, {
+      leakageEnabled: this.config.leakageCritic === true,
+    });
     const validated: EvoProposal[] = [];
     const rejectedEvo: EvoProposal[] = [];
+    const rejections: CandidateRejection[] = [];
 
     for (const result of validations) {
       this._auditLineage.recordValidation(result.proposalId, result);
@@ -350,6 +412,16 @@ export class RSILoop {
         this._auditLineage.recordApplication(prop.id);
       } else {
         rejectedEvo.push(prop);
+        const decisive = result.gates.find((g) => !g.passed);
+        if (decisive !== undefined) {
+          rejections.push({
+            proposalId: prop.id,
+            component: TARGET_TO_COMPONENT[prop.targetModule],
+            hypothesis: prop.rationale,
+            gate: decisive.gate,
+            reason: decisive.reason,
+          });
+        }
       }
     }
 
@@ -362,13 +434,39 @@ export class RSILoop {
       }
     }
 
-    return {
+    const report: EvolveReport = {
       proposals: evoProposals,
       validated,
       rejected: rejectedEvo,
       rollbacks,
       auditLog: this._auditLineage.export(),
     };
+    // v6.2.0 E2 (ruling R5 = B2'): structured rejection reasons, gated by the
+    // leakage critic flag (off ⇒ key absent ⇒ byte-identical to v6.1.0); empty
+    // ⇒ key omitted.
+    if (this.config.leakageCritic === true && rejections.length > 0) {
+      report.rejections = rejections;
+    }
+    return report;
+  }
+
+  /**
+   * v6.2.0 E2 — build the generate context (design §2.1/§2.2). History-derived
+   * inputs (progress, explored targets) are only available when a HistoryStore
+   * was injected; without it the stagnation branch degrades (no reserve) rather
+   * than fabricating a source. Progress per record = max positive primary-key
+   * delta (ruling R3).
+   */
+  _buildGenerateContext(roundIndex: number): GenerateContext {
+    const ctx: GenerateContext = { roundIndex };
+    if (this._historyStore !== null) {
+      const records = this._historyStore.getAll();
+      const explored = new Set<EvoTarget>();
+      for (const r of records) explored.add(r.targetModule);
+      ctx.exploredTargets = [...explored];
+      ctx.recentProgress = records.map(recordProgress).slice(-STAGNATION_WINDOW_W);
+    }
+    return ctx;
   }
 
   /**

@@ -10,6 +10,31 @@
 import type { EvoProposal, EvoTarget, EvoAction, GateResult, ValidationResult } from "./types.js";
 
 // ---------------------------------------------------------------------------
+// v6.2.0 E2 — leakage critic (design §2.3, ruling R4)
+// ---------------------------------------------------------------------------
+
+/**
+ * Family A markers: candidate rationale/title bound to a specific benchmark /
+ * held-out set rather than a general mechanism. Conservative minimal start,
+ * pending data backfill (ruling R4). Matched case-insensitively as substrings.
+ */
+export const LEAKAGE_BENCHMARK_MARKERS: readonly string[] = [
+  "benchmark",
+  "held-out",
+  "held out",
+  "test set",
+  "eval set",
+  "evaluation set",
+  "leaderboard",
+];
+
+/** Family B actions: suppressing measurement to fake improvement (ruling R4). */
+export const LEAKAGE_LAZY_ACTIONS: readonly EvoAction[] = ["disable", "remove"];
+
+export const LEAKAGE_REASON_BENCHMARK = "leakage:benchmark-specific";
+export const LEAKAGE_REASON_LAZY = "leakage:lazy-mechanism";
+
+// ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
@@ -20,6 +45,14 @@ export interface ValidatorConfig {
   maxImprovementRatio?: number;
   /** Whether to attempt claw-gov governance gate (default true). */
   governanceEnabled?: boolean;
+  /** v6.2.0 E2 — Family A benchmark markers (default LEAKAGE_BENCHMARK_MARKERS). */
+  leakageMarkers?: readonly string[];
+}
+
+/** v6.2.0 E2 — per-call validation options (flag threaded from RSIConfig). */
+export interface ValidateOptions {
+  /** Enable the leakage critic gate (default false: gates identical to v6.1.0). */
+  leakageEnabled?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -34,19 +67,26 @@ export class ProposalValidator {
       protectedTargets: config?.protectedTargets ?? ["protocol"],
       maxImprovementRatio: config?.maxImprovementRatio ?? 0.5,
       governanceEnabled: config?.governanceEnabled ?? true,
+      leakageMarkers: config?.leakageMarkers ?? LEAKAGE_BENCHMARK_MARKERS,
     };
   }
 
   /**
    * Run a single proposal through all gates.
    * Returns ValidationResult with per-gate details.
+   *
+   * v6.2.0 E2: when `opts.leakageEnabled`, the leakage critic runs FIRST (design
+   * §2.3) so a leakage candidate is rejected before any downstream scoring. When
+   * disabled, `gates[]` is exactly the v6.1.0 three-gate array.
    */
-  validate(proposal: EvoProposal): ValidationResult {
-    const gates: GateResult[] = [
+  validate(proposal: EvoProposal, opts?: ValidateOptions): ValidationResult {
+    const gates: GateResult[] = [];
+    if (opts?.leakageEnabled) gates.push(this._leakageGate(proposal));
+    gates.push(
       this._safetyGate(proposal),
       this._plausibilityGate(proposal),
       this._governanceGate(proposal),
-    ];
+    );
 
     const passed = gates.every((g) => g.passed);
 
@@ -61,13 +101,35 @@ export class ProposalValidator {
   /**
    * Batch-validate proposals.
    */
-  validateAll(proposals: EvoProposal[]): ValidationResult[] {
-    return proposals.map((p) => this.validate(p));
+  validateAll(proposals: EvoProposal[], opts?: ValidateOptions): ValidationResult[] {
+    return proposals.map((p) => this.validate(p, opts));
   }
 
   // ------------------------------------------------------------------------
   // Gates
   // ------------------------------------------------------------------------
+
+  /**
+   * v6.2.0 E2 — pre-evaluation leakage critic (design §2.3). Structural,
+   * fail-open: rejects only on an explicit structural match; never guesses.
+   * Read-only over the proposal (GAI red line).
+   */
+  private _leakageGate(proposal: EvoProposal): GateResult {
+    // Family A — benchmark-specific content (rationale/title bound to a
+    // specific benchmark/held-out set rather than a general mechanism).
+    const haystack = `${proposal.title} ${proposal.rationale}`.toLowerCase();
+    const matched = this._config.leakageMarkers.some((m) => haystack.includes(m.toLowerCase()));
+    if (matched) {
+      return { gate: "leakage", passed: false, reason: LEAKAGE_REASON_BENCHMARK };
+    }
+
+    // Family B — lazy mechanism (suppress measurement to fake improvement).
+    if (LEAKAGE_LAZY_ACTIONS.includes(proposal.action)) {
+      return { gate: "leakage", passed: false, reason: LEAKAGE_REASON_LAZY };
+    }
+
+    return { gate: "leakage", passed: true, reason: "Leakage gate passed." };
+  }
 
   private _safetyGate(proposal: EvoProposal): GateResult {
     // Reject protected targets

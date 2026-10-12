@@ -36,6 +36,9 @@ export class RSICapability implements IRSICapability {
       observer: this.observer,
       analyzer: this.analyzer,
       reflectStage: new ReflectStage({ history: historyStore, effects: effectTracker }),
+      // v6.2.0 E2 — share history so the annealing-budget stagnation inputs
+      // (recent progress + explored targets) have a real source.
+      historyStore,
       ...(config ? { config } : {}),
     });
     this.scheduler = new RSIScheduler(this.loop, undefined, undefined, {

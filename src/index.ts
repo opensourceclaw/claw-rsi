@@ -75,10 +75,26 @@ export type { ModuleMetrics, ModuleScore, ImprovementReport, TrendDirection } fr
 export type { TypedFailureSignal, FailureSeverityLevel } from "./cortex/types.js";
 
 // v2.0 — Evolution (Auto-Fix Engine)
-export { ProposalGenerator } from "./evolution/proposal_generator.js";
-export type { ProposalGeneratorConfig } from "./evolution/proposal_generator.js";
-export { ProposalValidator } from "./evolution/proposal_validator.js";
-export type { ValidatorConfig } from "./evolution/proposal_validator.js";
+export {
+  ProposalGenerator,
+  annealingBudget,
+  isStagnant,
+  EDIT_BUDGET_B_MAX,
+  EDIT_BUDGET_B_MIN,
+  EDIT_BUDGET_HORIZON,
+  STAGNATION_WINDOW_W,
+  STAGNATION_DELTA,
+  EXPLORE_RESERVE,
+} from "./evolution/proposal_generator.js";
+export type { ProposalGeneratorConfig, ProposalBudgetConfig, GenerateContext } from "./evolution/proposal_generator.js";
+export {
+  ProposalValidator,
+  LEAKAGE_BENCHMARK_MARKERS,
+  LEAKAGE_LAZY_ACTIONS,
+  LEAKAGE_REASON_BENCHMARK,
+  LEAKAGE_REASON_LAZY,
+} from "./evolution/proposal_validator.js";
+export type { ValidatorConfig, ValidateOptions } from "./evolution/proposal_validator.js";
 export { AutoRollback } from "./evolution/auto_rollback.js";
 export type { RollbackConfig, BaselineStore } from "./evolution/auto_rollback.js";
 export { AuditLineage } from "./evolution/audit_lineage.js";
@@ -87,10 +103,12 @@ export type {
   EvoTarget,
   EvoAction,
   EvoRisk,
+  GateName,
   GateResult,
   ValidationResult,
   RollbackState,
   AuditEntry,
+  CandidateRejection,
   EvolveReport,
 } from "./evolution/types.js";
 
