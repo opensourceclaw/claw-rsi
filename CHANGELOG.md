@@ -1,3 +1,29 @@
+## [6.3.0] - 2026-10-12
+
+### Added
+
+- **选择侧三门（`RSIConfig.selectionGates`，缺省关）**：**非补偿性布尔合取** `floor(S′ ≥ S★−δ) ∧ c ∧ DomainGuard`——三门**独立否决**、**分数不可买成本豁免**；门面插入 E2 预留的 DomainGuard 位之后、既有三门之前（终序 `[leakage?] → [domainGuard?] → [noiseFloor, shaping, cost?] → safety → plausibility → governance`）。子门：①**δ 噪声地板** `noiseFloor`（`S′ < S★−δ` ⇒ 拒，**等号落通过侧**；`S′` 无源 ⇒ `skip-degraded`；δ 未标定 ⇒ `degraded` + `selection:noise-floor-uncalibrated`）；②**within-band 塑形分** `shaping`（`w_s·ΔS − w_c·ΔC + w_n·ν > 0`，ν = 结构新颖性 `component ∈ Kstr`，**`cog` → context-management 类编辑 ν 恒 0**）；③**超带成本约束** `cost`（`ΔC ≤ β0 + β1·ΔS`，rsi-native 口径 `AcceptanceCost.cycles+attempts`；**β-involved 通过标 `provisional`**）。
+- **DomainGuard（`RSIConfig.domainGuard`，缺省关）**：ModularRSI 验证门三件套合并为**单一门、三段**——`programCheck`（程序检查）/ `generalizationReview`（泛化 diff review；`CrossProjectValidator` **未接线**，R5） / `executionVerification`（执行验证）；段级 `pass`/`skipped-degraded`/`fail` **透明**进 `segments`；**fail-open**（仅显式结构失败才拒），**只读**（GAI 红线）。
+- **门名 additive 扩展**：`GateName` 增 `"domainGuard"|"noiseFloor"|"shaping"|"cost"`；`GateResult` 增 `segments?`/`degraded?`/`provisional?`（仅 E3 门携带，E1/E2 三门不带）。消费方读已知门名、忽略未知（rc.2 容忍解析精神）。
+- **拒收落账面扩展**：`rejections` 顶层键由 `leakageCritic` 单 flag 扩为**任一拒收型 flag**（`leakageCritic` / `selectionGates` / `domainGuard`）——全关 ⇒ 键缺席 ⇒ **与 E2 逐字节等价**。
+- **测试与夹具**：新增 `tests/selection_gates.test.ts`（327 行）、`tests/noise_floor_calibration.test.ts`（54 行）、`tests/rsi_loop_e3_golden.test.ts`（145 行）——共 **34 用例**（独立否决/ν 判例/标定三态/golden 字节锁）。
+
+### Changed
+
+- 新增两 flag（`RSIConfig.selectionGates` / `RSIConfig.domainGuard`，均缺省 `false`，沿 `evidenceExport` 分层先例）；`candidateGateInputs` **接线缝**——门**随源喂入唤醒**（零门码改动）。
+- 常量集中面显式标 **「DESIGN constant, NOT a measured value」**：`SELECTION_S_STAR=0`、`NOISE_FLOOR_DELTA=0.02`、`SHAPING_W_S/W_C/W_N=1.0`、`COST_BETA0=0.0`、`COST_BETA1=0.1`、`MODULE_SCOPE_WINDOW=1`、`STRUCTURAL_NOVELTY_COMPONENTS`。
+- **OFF 态零分支**：两 flag 假 ⇒ 均不加入 `gates[]` → **关闭态输出与 6.2.0 E2 OFF 逐字节等价**（E1 两 fixture 与 `package.json`/lock 相对 `b6d555f` 0 diff）。
+- **不重复造门**：回归检测复用既有 `auto_rollback`（事前门 vs 事后回归，互补不重叠）；泛化判定只声明 `CrossProjectValidator` 接线位（pattern 级 → diff 级升级列 R5，不预实现）。
+
+### Verification
+
+- 全量 `npx vitest run` **599 passed / 58 files / 0 failed**（= v6.2.0 基线 565 + 新增 34）；`npx tsc --noEmit` rc=0；`npm run build` rc=0；**零新依赖**。
+- 独立验收 **7/7 PASS**（`inbox/inbox-results/task-edith-v630e3-acceptance-20261012.md`，含 14 组自建探针 14/14）。
+
+### 诚实条目（S′ 与标定源今日「待具备」）
+
+- 候选级 `ΔS`（S′）**今日无源** ⇒ 门 1 无源即降级（不猜、不伪造候选分）；`δ`/`β0`/`β1` 为 **DESIGN 常量非测量值**；**ProposalScorer 未接线** —— **门骨架先行，源建成后按配置唤醒**（零门码改动）。
+
 ## [6.2.0] - 2026-10-12
 
 ### Added
