@@ -42,6 +42,7 @@ import type { ImprovementProposal } from "../proposer.js";
 import { HistoryStore } from "../history-store.js";
 import { loadPolicies } from "../policy/policy-store.js";
 import { loadAcceptanceCosts } from "../diagnostics/budget.js";
+import { TARGET_TO_COMPONENT, type CandidateEvidence } from "../evolution/types.js";
 
 /** Executable cycle stages, in the loop's real execution order (rsi_loop.ts runCycle). */
 const CYCLE_STAGE_ORDER: CycleStage[] = ["observe", "reflect", "analyze", "propose", "verify", "evolve"];
@@ -49,6 +50,12 @@ const CYCLE_STAGE_ORDER: CycleStage[] = ["observe", "reflect", "analyze", "propo
 export const CYCLE_EXPORT_RELPATH = path.join(".devclaw", "rsi-cycles");
 export const EXPORT_STATE_FILE = ".export-state.json";
 const TAG_SAFE = /^[A-Za-z0-9._-]+$/;
+
+/**
+ * scoreDelta primary-key priority order (design §10-4; conservative default,
+ * pending data backfill). First key present in an effect record's delta wins.
+ */
+export const SCORE_DELTA_PRIMARY_KEYS: readonly string[] = ["healthScore", "coverageScore", "performanceScore"];
 
 export interface CycleRecord {
   pipelineId: string;
@@ -61,6 +68,12 @@ export interface CycleRecord {
     POLICY?: Record<string, { status: string }>;
   };
   acceptanceCost?: { tokens?: number | null; wallClockMs?: number | null };
+  /**
+   * v7 E1 (additive, gated by `candidateEvidence`): evolution-candidate-level
+   * evidence six-tuple. Key omitted when there are no candidates (empty-bucket
+   * omission discipline). Unknown to claw-graph — tolerated top-level key.
+   */
+  candidates?: CandidateEvidence[];
 }
 
 /** Evidence references, passed by import callers as `gateDocs` (artifact nodes + ref provenance). */
@@ -76,6 +89,8 @@ export interface BuildCycleRecordInput {
   window: { from: number; to: number };
   /** Record version field; defaults to this package's own version (package.json). */
   version?: string;
+  /** v7 E1 — assemble the `candidates` six-tuple (default false: byte-identical to rc.3). */
+  includeCandidates?: boolean;
 }
 
 export interface CycleEvidenceInput {
@@ -89,6 +104,8 @@ export interface CycleEvidenceInput {
   window?: { from?: number; to?: number };
   /** Assemble + verify only — no file, no state write. */
   dryRun?: boolean;
+  /** v7 E1 — assemble the `candidates` six-tuple (threaded from config.candidateEvidence). */
+  includeCandidates?: boolean;
 }
 
 export interface CycleEvidenceResult {
@@ -155,6 +172,46 @@ function shortPolicyId(id: string): string {
   return id.startsWith("π:") ? id.slice(2) : id;
 }
 
+/**
+ * v7 E1 — assemble the evolution-candidate evidence six-tuple from the cycle's
+ * evolve report (design §2.4/§2.5). Iterates ALL candidates (not only validated)
+ * so negative evidence (rejected candidates) is retained. Pure apart from the
+ * tolerant HistoryStore read. No fabrication: fields without a source are omitted.
+ */
+function buildCandidates(cycle: RSICycleResult, history: HistoryStore): CandidateEvidence[] {
+  const evolve = cycle.evolve;
+  if (evolve === null) return [];
+  const validated = new Set(evolve.validated.map((p) => p.id));
+  const out: CandidateEvidence[] = [];
+  for (const prop of evolve.proposals) {
+    const rec = history.get(prop.id);
+    const entry: CandidateEvidence = {
+      component: TARGET_TO_COMPONENT[prop.targetModule],
+      hypothesis: prop.rationale,
+      accepted: validated.has(prop.id),
+    };
+    if (rec?.trajectory !== undefined) entry.diffRef = `rsi-history.json#${prop.id}`;
+    // scoreDelta (design §4, rulings #2/#4): no effect record => no source =>
+    // omit (absent). Effect record present but no primary-key value => recorded
+    // without a value => explicit null (+ warning, never fabricated).
+    const effect = rec?.effect;
+    if (effect != null) {
+      const delta = effect.delta ?? {};
+      const key = SCORE_DELTA_PRIMARY_KEYS.find(
+        (k) => typeof delta[k] === "number" && Number.isFinite(delta[k]),
+      );
+      if (key !== undefined) {
+        entry.scoreDelta = delta[key];
+      } else {
+        entry.scoreDelta = null;
+        console.warn(`[rsi] scoreDelta primary key absent for candidate ${prop.id} (recorded, no value — no fabrication)`);
+      }
+    }
+    out.push(entry);
+  }
+  return out;
+}
+
 export function buildCycleRecord(input: BuildCycleRecordInput): CycleRecord {
   if (!TAG_SAFE.test(input.stamp)) {
     throw new RangeError(`invalid stamp ${JSON.stringify(input.stamp)}: must match ${TAG_SAFE} (file/id safe)`);
@@ -198,6 +255,12 @@ export function buildCycleRecord(input: BuildCycleRecordInput): CycleRecord {
       return values.length > 0 ? values.reduce((a, b) => a + b, 0) : null;
     };
     record.acceptanceCost = { tokens: sumIfAny((c) => c.tokens), wallClockMs: sumIfAny((c) => c.wallClockMs) };
+  }
+
+  // v7 E1 — candidate six-tuple (gated; absent key when off, so byte-identical).
+  if (input.includeCandidates) {
+    const candidates = buildCandidates(cycle, history);
+    if (candidates.length > 0) record.candidates = candidates;
   }
   return record;
 }
@@ -329,7 +392,13 @@ export async function exportCycleEvidence(input: CycleEvidenceInput): Promise<Cy
   const from = input.window?.from ?? watermark;
   const to = input.window?.to ?? nowMs;
 
-  const record = buildCycleRecord({ workspace: input.workspace, cycle: input.cycle, stamp, window: { from, to } });
+  const record = buildCycleRecord({
+    workspace: input.workspace,
+    cycle: input.cycle,
+    stamp,
+    window: { from, to },
+    includeCandidates: input.includeCandidates,
+  });
   const refs = deriveEvidenceRefs(record, input.workspace);
   const time = new Date(nowMs).toISOString();
 

@@ -50,7 +50,11 @@ export class RSICapability implements IRSICapability {
     // v6.0.0-rc.2 — Evidence Interop: same opt-in export as the scheduler path
     // (capability-triggered cycles bypass the scheduler); never throws.
     if (this.loop.config.evidenceExport) {
-      await exportCycleEvidence({ workspace: this.loop._divergenceLedgerWorkspace, cycle: result });
+      await exportCycleEvidence({
+        workspace: this.loop._divergenceLedgerWorkspace,
+        cycle: result,
+        includeCandidates: this.loop.config.candidateEvidence,
+      });
     }
     return result;
   }

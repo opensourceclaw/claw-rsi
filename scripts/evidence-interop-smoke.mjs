@@ -52,6 +52,7 @@ async function main() {
   const { upsertPolicy } = await import(pathToFileURL(path.join(DIST, "policy", "policy-store.js")).href);
   const { initialPolicy } = await import(pathToFileURL(path.join(DIST, "policy", "policy-registry.js")).href);
   const { appendAcceptanceCost } = await import(pathToFileURL(path.join(DIST, "diagnostics", "budget.js")).href);
+  const { HistoryStore } = await import(pathToFileURL(path.join(DIST, "history-store.js")).href);
 
   const ws = fs.mkdtempSync(path.join(os.tmpdir(), "rsi-rc2-smoke-"));
   const NOW = 1758300000000;
@@ -137,6 +138,54 @@ async function main() {
     check("proposal event node present", store.getNode("run:smoke:pipeline:rsi-cycle-smoke-1:a1b2c3d4") !== undefined);
     const reportDoc = store.getNode("run:smoke:artifact:gate:3f2a91c7d8e4b6a0-replay-report");
     check("π replay-report artifact node carries the reportHash ref", reportDoc?.provenance?.source?.startsWith("reportHash:") === true);
+
+    // 6. v7 E1 — evolution-candidate six-tuple: tolerated by the real import.
+    const ws2 = fs.mkdtempSync(path.join(os.tmpdir(), "rsi-e1-smoke-"));
+    try {
+      const hist = new HistoryStore(path.join(ws2, ".devclaw", "rsi-history.json"));
+      hist.record({
+        proposalId: "c0ffee01",
+        title: "t",
+        targetModule: "mem",
+        action: "tune",
+        risk: "low",
+        finalStatus: "applied",
+        effect: { proposalId: "c0ffee01", beforeMetrics: {}, afterMetrics: {}, appliedAt: 1, measuredAt: 2, effect: "improved", delta: { healthScore: 0.12 } },
+        addedToQueueAt: null,
+        appliedAt: null,
+        verifiedAt: null,
+        recordedAt: 1,
+        trajectory: { annotations: [], unannotatable: [], annotatedBy: "smoke", annotatedAt: 1 },
+      });
+      const evo = (id, targetModule, rationale) => ({ id, title: `t-${id}`, targetModule, action: "tune", currentValue: 0.5, expectedValue: 0.55, risk: "low", rationale, createdAt: 1 });
+      const cycle2 = {
+        success: true,
+        stageFailed: null,
+        snapshot: null,
+        analysis: null,
+        proposals: [],
+        applied: [],
+        rejected: [],
+        message: "e1-smoke",
+        evolve: { proposals: [evo("c0ffee01", "mem", "h1"), evo("c0ffee02", "cog", "h2")], validated: [evo("c0ffee01", "mem", "h1")], rejected: [evo("c0ffee02", "cog", "h2")], rollbacks: [], auditLog: [] },
+      };
+      const ex2 = await exportCycleEvidence({ workspace: ws2, cycle: cycle2, stamp: "e1-smoke", now: () => NOW, includeCandidates: true });
+      console.log(`\n[6] E1 export candidates: ${JSON.stringify(ex2.record.candidates)}`);
+      check("candidates six-tuple present (2 rows)", Array.isArray(ex2.record.candidates) && ex2.record.candidates.length === 2);
+      check("negative evidence retained (accepted:false present)", ex2.record.candidates?.some((c) => c.accepted === false) === true);
+      check("scoreDelta from measured effect", ex2.record.candidates?.[0]?.scoreDelta === 0.12);
+      const dir2 = path.dirname(ex2.file);
+      const sc2 = graph.scanLedgerDir(dir2);
+      const store2 = new graph.InMemoryGraphStore();
+      const gate2 = new graph.GovernedWriteGate(store2, new graph.DefaultPermissionChecker(graph.runImportPermissionRules()), graph.DEFAULT_INVARIANTS);
+      const rep2 = graph.importRunLedger(store2, gate2, [{ tag: "e1-smoke", pipelineState: sc2.entries[0].pipelineState }], { time: new Date(NOW).toISOString() });
+      console.log(`[7] importRunLedger (E1 record): status=${rep2.entries[0].status} nodes+=${rep2.totals.nodesAdded} edges+=${rep2.totals.edgesAdded}`);
+      check("import tolerates the top-level candidates key", rep2.entries[0].status === "imported");
+      const root2 = store2.getNode("run:e1-smoke:pipeline:rsi-cycle-e1-smoke");
+      check("candidates key NOT leaked into graph run-root attrs (tolerated, ignored)", root2?.attrs !== undefined && !("candidates" in root2.attrs));
+    } finally {
+      fs.rmSync(ws2, { recursive: true, force: true });
+    }
 
     if (failures > 0) fail(`${failures} check(s) failed`);
     console.log("\nRESULT: PASS — evidence interop closed loop proven against the real claw-graph package");

@@ -166,7 +166,11 @@ export class RSIScheduler {
       // history records were just written above so finalStatus is current;
       // never throws — degrades when claw-graph is absent).
       if (this.loop.config.evidenceExport) {
-        await exportCycleEvidence({ workspace: this.loop._divergenceLedgerWorkspace, cycle: result });
+        await exportCycleEvidence({
+          workspace: this.loop._divergenceLedgerWorkspace,
+          cycle: result,
+          includeCandidates: this.loop.config.candidateEvidence,
+        });
       }
 
       return result;

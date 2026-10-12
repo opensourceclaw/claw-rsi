@@ -78,6 +78,14 @@ export interface RSIConfig {
    * optional claw-graph package is absent (never throws).
    */
   evidenceExport?: boolean;
+
+  /**
+   * v7 E1 (design §3): layer the evolution-candidate evidence six-tuple into
+   * the exported run-record. Nested under `evidenceExport` — default false keeps
+   * the CycleRecord byte-identical to rc.3 even when evidenceExport is on.
+   * @default false
+   */
+  candidateEvidence?: boolean;
 }
 
 /** Result of one runCycle() call. */
@@ -152,6 +160,7 @@ export class RSILoop {
       autoApply: false,
       maxProposals: 3,
       evidenceExport: false,
+      candidateEvidence: false,
       ...(options?.config ?? {}),
     };
     this._observer = options?.observer ?? new Observer();
