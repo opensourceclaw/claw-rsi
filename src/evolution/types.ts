@@ -131,3 +131,79 @@ export interface PatternLibraryConfig {
   minProjects?: number;
   maxPatterns?: number;
 }
+
+// ---------------------------------------------------------------------------
+// v7 E1 — RRSI component taxonomy + evolution-candidate evidence six-tuple
+// (design: docs/design/v7-e1-evidence-six-tuple-design.md §2.1/§2.2)
+// ---------------------------------------------------------------------------
+
+/** RRSI component taxonomy tags (closed whitelist). */
+export type ComponentTag =
+  | "client_tool"
+  | "skill"
+  | "memory"
+  | "subagent"
+  | "prompt"
+  | "control-flow"
+  | "config"
+  | "output-plumbing"
+  | "context-management";
+
+/** Taxonomy whitelist — single source of truth. */
+export const COMPONENT_TAGS: readonly ComponentTag[] = [
+  "client_tool",
+  "skill",
+  "memory",
+  "subagent",
+  "prompt",
+  "control-flow",
+  "config",
+  "output-plumbing",
+  "context-management",
+] as const;
+
+/** Consumer-side whitelist guard. */
+export function isComponentTag(x: unknown): x is ComponentTag {
+  return typeof x === "string" && (COMPONENT_TAGS as readonly string[]).includes(x);
+}
+
+/**
+ * EvoTarget -> ComponentTag total mapping (design §10-1; conservative default,
+ * pending data backfill). rl/harness/protocol are semantic calls flagged for
+ * review when E2+ data lands; extend the taxonomy, never re-map existing values.
+ */
+export const TARGET_TO_COMPONENT: Record<EvoTarget, ComponentTag> = {
+  mem: "memory",
+  cog: "context-management",
+  rl: "control-flow",
+  harness: "config",
+  protocol: "config",
+};
+
+/**
+ * Candidate cost delta — same shape as the acceptanceCost slot
+ * (null = no real source, never 0).
+ */
+export interface CandidateCostDelta {
+  tokens?: number | null;
+  wallClockMs?: number | null;
+}
+
+/**
+ * Evolution-candidate-level evidence six-tuple (design §2.1).
+ *
+ * No-fabrication field semantics (design §4):
+ *  - component / hypothesis / accepted: always present (construction-guaranteed);
+ *  - diffRef: omitted when the candidate has no lineage record;
+ *  - scoreDelta: omitted when no measured effect, or the primary key is absent
+ *    (never fabricated);
+ *  - costDelta: omitted today — no per-candidate cost source exists.
+ */
+export interface CandidateEvidence {
+  component: ComponentTag;
+  hypothesis: string;
+  diffRef?: string;
+  scoreDelta?: number | null;
+  costDelta?: CandidateCostDelta | null;
+  accepted: boolean;
+}
