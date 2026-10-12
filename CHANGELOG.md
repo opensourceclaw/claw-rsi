@@ -1,3 +1,30 @@
+## [6.4.0] - 2026-10-12
+
+### Added
+
+- **结构剪枝建议（`RSIConfig.structuralPruning`，缺省关）**：**报告面 only** —— `evaluatePruning` 纯函数产出结构化剪枝**建议**（`pruningSuggestions` 挂 `EvolveReport` / `CycleRecord`），**全仓无自动删除执行路径**（`_apply` 仍 v0.1 no-op；建议仅设置/导出、无消费方）。合格判定：窗口内**有效应记录 < 3**（`PRUNE_MIN_SAMPLES`）⇒ `insufficient-samples`（null）；**零 effect 记录** ⇒ null（**走 E2 探索预留**，纪律对称）；**任一正增益**（`effect === "improved"` ∨ 主键 delta > ε）⇒ 不合格（**保守：任一增益迹象即挡剪枝**）。
+- **停滞定向探索联动（探索先行、剪枝后置）**：`_exploreReserveSet` 复用 E2 `isStagnant`；集合内 target 的剪枝建议标 `suppressed:true`（`suppressed ⇒ null`）——先探索、后剪枝、互为对冲。
+- **自包含建议行（审计链）**：`{target, component, window{sampleCount,minSamples,windowSize}, evidenceRefs, gainSummary}`——`evidenceRefs` 为**真实记录 id**，`component = TARGET_TO_COMPONENT[target]`（不硬造组件级聚合）。
+- **测试与夹具**：新增三测试文件——共 **27 用例**（合格判定正负向/审计链字段/抑制对照/golden 字节锁）。
+
+### Changed
+
+- 新增 flag `RSIConfig.structuralPruning`（缺省 `false`）；导出面沿 **`candidateEvidence` ∧ `structuralPruning` 双 flag**（与 E2 `rejections` 同规：证据面附加键共用导出开关）。
+- 常量集中面显式标「**保守默认，待数据回填**」：`PRUNE_WINDOW=10`、`PRUNE_MIN_SAMPLES=3`、`PRUNE_GAIN_EPS=0.0`（count 窗口径与 E2 `isStagnant` 先例一致）。
+- **OFF 态零分支**：flag 假 ⇒ 无 `pruningSuggestions` 键、`gates[]` 恒三门 → **关闭态输出与 6.3.0 逐字节等价**。
+
+### Verification
+
+- 全量 `npx vitest run` **626 passed / 61 files / 0 failed**（= v6.3.0 基线 599 + 新增 27）；`npx tsc --noEmit` rc=0；`npm run build` rc=0；**零新依赖**。
+- 独立验收 **7/7 PASS**（`inbox/inbox-results/task-edith-v640e4-acceptance-20261012.md`，含 12 组自建探针 12/12）；相对 `26fb9fb`：E1 两 fixture 与 `package.json`/lock 0 diff。
+
+### E 线收官（E1–E4 → v6.1.0–v6.4.0）
+
+- **正则可进化（Regularized Evolution）引擎侧四期交付完毕**：E1 证据六元组（v6.1.0）→ E2 退火编辑预算 + Leakage Critic（v6.2.0）→ E3 选择侧三门 × ModularRSI 验证门（v6.3.0）→ **E4 结构剪枝建议 + 定向探索深化（v6.4.0，本版）**。
+- 四期共同纪律逐期确认：**feature flag 分层（缺省关）+ 关闭态 golden 链锁定（rc.3 → v6.1.0 → v6.2.0 → v6.3.0 → v6.4.0）+ GAI 只读 + 零新依赖 + 常量面标「保守默认待回填」**。
+- **登记项**：「反向探索优先级」未实现（Friday 裁为范围削减，T3 数据回填后如需激活，`_exploreReserveSet` 优先级一行级改动；不构成判据缺口）。
+- **`v7.0.0` 号保留**（版本重编号备案 `042e338`）：仅未来的架构级变更使用 7.x。
+
 ## [6.3.0] - 2026-10-12
 
 ### Added
