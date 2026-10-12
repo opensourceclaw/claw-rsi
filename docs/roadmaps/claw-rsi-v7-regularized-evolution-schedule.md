@@ -1,6 +1,8 @@
 # claw-rsi v7 候选排期 — Regularized Evolution（受限进化的引擎侧分期）
 
 **From**: Friday（Architect）｜ **Date**: 2026-10-09 ｜ **状态**: ✅ **APPROVED**（Peter 2026-10-09 10:28，含排期约束）
+
+> **版本重编号备案（2026-10-12，Peter 裁定）**：整轮 Regularized Evolution 留在 **6.x**——v6.0.0 GA 刚发布、整体架构无大变更、四期均为算法能力增量（flag 分层缺省关，关闭态字节等价，semver MINOR 位），major 号 **v7.0.0 保留给未来真正的架构变更**。期号 → 版本号映射：**E1 → v6.1.0｜E2 → v6.2.0｜E3 → v6.3.0｜E4 → v6.4.0**（新功能进 MINOR 位；patch 位留给真修复；版本号=期号，自证溯源）。若 E2+E3 因共用 DomainGuard 一次接线而合并交付，则合并占 **v6.2.0**，E4 顺延 v6.3.0。本文档标题与文件名之 "v7" 为历史命名，不改不换引用；既有 "v7" 回执（E1 设计/实现/复核/验收，2026-10-12）作为历史记录原样保留，发布 notes 注映射即可。E1 收口 commit `12bbea0`，发布时版本 bump **6.1.0**（Karen 面）。后续任务书/回执/发布一律按新号。
 **输入**: `rsi-research-input-2026-09-three-papers.md`（含 2026-10-09 RRSI 复读补条）
 **启动门（双重，缺一不开工）**: ① devclaw v10.3.0 与 claw-ctx v6.13.0 当前迭代**均收口**（Peter 10-09 排期约束）；② devclaw v10.4 Guarded AutoPR 启用受限进化（既有硬前置）。在此之前 claw-rsi v6.x 维持 GA 稳定，本排期不启动实现。
 
