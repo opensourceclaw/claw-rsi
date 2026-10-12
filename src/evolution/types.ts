@@ -11,6 +11,9 @@
 
 export type EvoTarget = "mem" | "cog" | "rl" | "harness" | "protocol";
 
+/** All EvoTarget values (runtime enumeration; single source of truth). */
+export const EVO_TARGETS: readonly EvoTarget[] = ["mem", "cog", "rl", "harness", "protocol"] as const;
+
 export type EvoAction = "tune" | "replace" | "disable" | "add" | "remove";
 
 export type EvoRisk = "low" | "medium" | "high";
@@ -31,8 +34,14 @@ export interface EvoProposal {
 // Validation
 // ---------------------------------------------------------------------------
 
+/**
+ * Gate names. v6.2.0 E2 (additive): "leakage" is the pre-evaluation critic gate
+ * (design §2.3, ruling R4), ordered first in `gates[]`.
+ */
+export type GateName = "safety" | "plausibility" | "governance" | "leakage";
+
 export interface GateResult {
-  gate: "safety" | "plausibility" | "governance";
+  gate: GateName;
   passed: boolean;
   reason: string;
 }
@@ -75,12 +84,32 @@ export interface AuditEntry {
 // Report
 // ---------------------------------------------------------------------------
 
+/**
+ * v6.2.0 E2 (design §2.4, ruling R5 = B2') — a self-contained rejection record:
+ * `proposalId` for in-process reads; `component` + `hypothesis` to join with a
+ * `CandidateEvidence` row (the E1 six-tuple carries no id field). Gate/reason
+ * are the decisive (first-failing) gate's structured code.
+ */
+export interface CandidateRejection {
+  proposalId: string;
+  component: ComponentTag;
+  hypothesis: string;
+  gate: GateName;
+  reason: string;
+}
+
 export interface EvolveReport {
   proposals: EvoProposal[];
   validated: EvoProposal[];
   rejected: EvoProposal[];
   rollbacks: RollbackState[];
   auditLog: AuditEntry[];
+  /**
+   * v6.2.0 E2 (additive, gated by `leakageCritic`): structured rejection reasons
+   * for every rejected candidate. Key omitted when the flag is off (byte-identical
+   * to v6.1.0) or when there are no rejections.
+   */
+  rejections?: CandidateRejection[];
 }
 
 // ---------------------------------------------------------------------------
