@@ -51,6 +51,14 @@ export interface CalibrationRecord {
   /** δ_calib = conservative max; null when insufficient. */
   deltaCalib: number | null;
   costCaliber: "rsi-native" | "host-tokens";
+  /**
+   * v6.6.0 (additive) — the score caliber the δ was measured on. Absent for the
+   * resample/insufficient records (which calibrate the S′ primary-key domain);
+   * sandbox-observed records carry their NATIVE caliber (e.g. `tests-passed`),
+   * which never matches the primary-key domain (ruling R2 — ledgered, not
+   * un-degrading).
+   */
+  scoreCaliber?: string;
   generatedAt: string;
 }
 
@@ -103,12 +111,19 @@ export interface ResolvedCalibration {
 export function resolveCalibrationDelta(
   costCaliber: "rsi-native" | "host-tokens" | null,
   workspace: string = process.cwd(),
+  expectedScoreCaliber?: string,
 ): ResolvedCalibration | null {
   if (costCaliber === null) return null;
   const records = loadCalibrationRecords(workspace);
   for (let i = records.length - 1; i >= 0; i--) {
     const record = records[i];
     if (record.costCaliber !== costCaliber) continue;
+    // v6.6.0 (ruling R2): a record carrying a score caliber is only resolvable
+    // when the caller asks for that exact caliber — a sandbox-native caliber
+    // (e.g. `tests-passed`) is therefore ledgered but never un-degrades the S′
+    // primary-key domain. Records without a score caliber (resample/legacy) are
+    // unaffected.
+    if (record.scoreCaliber !== undefined && record.scoreCaliber !== expectedScoreCaliber) continue;
     if (
       record.deltaCalib === null ||
       (record.calibrationSource !== "observed" && record.calibrationSource !== "resample-model")
