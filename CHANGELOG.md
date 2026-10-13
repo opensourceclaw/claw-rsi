@@ -1,3 +1,33 @@
+## [6.6.0] - 2026-10-13
+
+### Added
+
+- **沙箱 apply→measure 测量环（`src/sandbox/`，默认休眠）**：`apply-runner.ts` 在**一次性 worktree** 内 create→apply→teardown（try/finally 必清理，异常不残留、**主线零写入**）；`measure-runner.ts` 跑测量命令并以 **JSON reporter 为唯一主指标**（coverage 为次、尽力——缺失即缺键，**不填 0**）；`run-ledger.ts` 落 `.devclaw/rsi-measure-runs.json`（**append-only**，失败条目留痕五要素 `who/when/which/command/provenance`）；`measure-loop.ts` 编排「标签优先级 + 预算帽 + 熔断 + δ_observed 喂入」。
+- **候选工件加载器（`payload.ts`）**：`CandidatePayload` 自外部工件加载，**路径越界**（绝对路径 / `..` 分段 / normalize 后逃逸）与**畸形**（非对象 / 缺字段 / 空 files）一律 **fail-closed**。
+- **显式测量命令模板（DEV-1 裁定）**：默认 runner 要求命令含 `{jsonOutputFile}` **token**，执行前替换为本次测量的实际输出路径（before/after 各异）；**命令不含 token ⇒ `outcome:"failed"`**，error **直接给出含 token 的正确写法样例**（fail-closed 且可行动——不静默追加、不做工具绑定的魔法改写）。
+- **标签优先级（调用侧裁决）**：回归守卫（`after.failed > before.failed` ⇒ `regressed`）**恒前置** → `improved`（仅 test 类 + `declaredMetric` 存在且可测 + 相对 >5%）→ 否则 `neutral`；`declaredMetric` 缺失/非可测 ⇒ **neutral**（无声明口径不得主张改善）。`EffectTracker.classify` 未改。
+
+### Changed
+
+- `src/scheduler.ts`：新增 `shared.sandboxLoop?` + `triggerNow` 后置环——测量环整体 try/catch 隔离，**测量面故障不可能打断 RSI propose 主循环**（R7；熔断后恢复仅 `reset()`，须人工）。
+- `src/replay/calibration-ledger.ts`：`CalibrationRecord` **additive** 增可选 `scoreCaliber?`，`resolveCalibrationDelta` 增可选第三参 `expectedScoreCaliber`（**缺省 = 现状行为逐字不变**，存量 resample/无 caliber 记录零影响）；携带 scoreCaliber 的记录**仅在调用方显式索要该口径时可解析**（口径匹配闸，R2）。
+- `src/effect-tracker.ts`：`EffectRecord` **additive** 增可选 `provenance?`（既有读取路径零影响）。
+- `src/index.ts`：导出 sandbox 模块（additive）。
+- `.gitignore`：+`.tmp/`（R6，隔离 worktree 噪声）。
+
+### Verification
+
+- 全量 `npx vitest run` **712 passed / 70 files / 0 failed**（= v6.5.0 基线 666/65 **+46 用例 / +5 文件**：+42 沙箱环单测 + 4 DEV-1 token 用例；**既有用例零改动**）；`npm run typecheck` rc=0；`npx tsc --noEmit` rc=0；`npm run build` rc=0；**零新依赖**（仅 Node 内置 `child_process`/`fs`/`path`）。
+- 独立验收 **M1-M10 PASS** + **DEV-1 定向复验 R1-R4 PASS**（**零偏差 / 零红线违反**）：真 worktree + 真 vitest 命令经 `SandboxMeasureLoop` 一周期，before 666 → after 679 **逐位可复算**、worktree 用后即焚（`git worktree list` 仅主线）、主线零写入、R2 口径闸负向对照、R7 熔断隔离、确定性（n≥2 逐位一致）。
+- 证据链：设计 APPROVED（`5e05efc`，design-review 7 rulings）→ code-review APPROVED ×2（impl + DEV-1 微修）→ 验收 PASS ×2 → 收口 commit `51a5160`（15 文件 +1810/-1）。
+
+### Known limitations（诚实条目，随版声明）
+
+- **①休眠发布**：`enabled=false` 默认；测量环**不随包自动运行**——启用（**翻开关 + 节奏/预算定档**）是**独立决策门**（Peter 定档）。
+- **②payload 作者门**：候选实例化 = **人 / 经 code-review 的离线草稿**（外部工件）；循环**只 apply 不 generate**，本期**无自动生成路径**。跑 payload 测试 = 执行 payload 代码（具备本机 node 权限），**「测量环不触网」红线不管辖 payload 内代码触网**——v6.6.0 缓解 = 作者门 + 全量账本 + 主线零写入。
+- **③`provenance=sandbox-measured`（非生产运行态）**：形如 `sandbox-measured:<runId> worktree <sha>, not merged`；δ_observed **仅在同 `scoreCaliber`**（`tests-passed`/`coverage-lines`）**且样本 ≥30** 才落账解除 degraded——**宁缺毋滥**。按 6h×3 候选节奏，**最早 ~10 周期（≈2.5 天）**才可能解锁首条 `observed`。
+- **④测量命令契约**：默认 runner 要求命令含 `{jsonOutputFile}` token，**缺失 fail-closed**（报错自带正确写法）；run-ledger `command` 字段记**替换后的有效命令**（实际执行面逐字可复算，非作者手稿）。
+
 ## [6.5.0] - 2026-10-13
 
 ### Added

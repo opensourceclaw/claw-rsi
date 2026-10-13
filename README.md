@@ -1,6 +1,6 @@
 # ClawRSI — Recursive Self-Improvement Engine
-**Status**: ✅ GA — v6.5.0 (baseline harness: δ calibration protocol + noise-floor wake)
-**Current Version**: 6.5.0
+**Status**: ✅ GA — v6.6.0 (sandbox apply→measure loop: worktree-sandboxed apply, JSON-reporter measurement, run ledger, δ_observed feed — dormant by default; enablement is a separate decision gate)
+**Current Version**: 6.6.0
 **Repository**: https://github.com/opensourceclaw/claw-rsi
 
 ---
