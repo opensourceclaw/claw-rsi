@@ -228,6 +228,39 @@ export type { CategoryStat, ModuleActionPairStat, ROIEntry, SuccessRateReport } 
 export { RLFeedback } from "./rl-feedback.js";
 export type { RLFSignal, RLFFeedback } from "./rl-feedback.js";
 
+// v6.6.0 — Sandbox apply→measure loop
+export {
+  validatePayload,
+  loadPayload,
+  loadPayloadsFromDir,
+  isSafeRelativePath,
+} from "./sandbox/payload.js";
+export type { CandidatePayload, PayloadFile, PayloadValidation, SandboxTargetModule } from "./sandbox/payload.js";
+export { createWorktree, applyPayload, teardownWorktree, withWorktree } from "./sandbox/apply-runner.js";
+export type { WorktreeHandle, ApplyRunnerOptions, CommandRunner } from "./sandbox/apply-runner.js";
+export { runMeasurement, defaultArtifactPaths, JSON_OUTPUT_TOKEN } from "./sandbox/measure-runner.js";
+export type { MeasureResult, MeasureRunnerOptions, MeasureCommandRunner } from "./sandbox/measure-runner.js";
+export { loadMeasureRuns, appendMeasureRun, MEASURE_RUNS_RELPATH } from "./sandbox/run-ledger.js";
+export type { MeasureRunEntry } from "./sandbox/run-ledger.js";
+export {
+  SandboxMeasureLoop,
+  labelMeasureEffect,
+  feedObservedCalibration,
+  observedSpread,
+  sampleStd,
+  OBSERVED_CALIBERS,
+  MEASURE_MAX_CANDIDATES_DEFAULT,
+  MEASURE_SINGLE_TIMEOUT_MS_DEFAULT,
+  MEASURE_CONSECUTIVE_FAILURE_LIMIT_DEFAULT,
+} from "./sandbox/measure-loop.js";
+export type {
+  MeasureLoopConfig,
+  MeasureLoopOptions,
+  MeasureCycleOutcome,
+  MeasureEffect,
+  ObservedFeedResult,
+} from "./sandbox/measure-loop.js";
+
 // v3.0 — Pattern Evolution
 export { PatternMiner } from "./evolution/pattern_miner.js";
 export { PatternMerger } from "./evolution/pattern_merger.js";

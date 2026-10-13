@@ -39,6 +39,12 @@ export interface EffectRecord {
   precisionFace?: PrecisionFace;
   /** v5.6.0：窗口回扫命中详情（维度 + delta），吸收态下只写一次 */
   windowScan?: WindowScan;
+  /**
+   * v6.6.0 (additive) — measurement provenance self-disclosure (design §5.4).
+   * Absent for legacy/production records; `sandbox-measured:<runId> worktree <sha>,
+   * not merged` for sandbox measurements. Read paths never fabricate it.
+   */
+  provenance?: string;
 }
 
 export interface EffectSummary {

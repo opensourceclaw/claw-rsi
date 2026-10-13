@@ -13,6 +13,7 @@ import type { HistoryRecord } from "./history-store.js";
 import { Observer } from "./observer.js";
 import type { HealthSnapshot } from "./observer.js";
 import type { ImprovementProposal } from "./proposer.js";
+import type { SandboxMeasureLoop } from "./sandbox/measure-loop.js";
 
 export interface SchedulerConfig {
   intervalMs: number;
@@ -69,11 +70,13 @@ export class RSIScheduler {
   private observer: Observer;
   private historyStore: HistoryStore;
 
+  private sandboxLoop: SandboxMeasureLoop | null;
+
   constructor(
     loop: RSILoop,
     config?: Partial<SchedulerConfig>,
     observer?: Observer,
-    shared?: { historyStore?: HistoryStore; effectTracker?: EffectTracker },
+    shared?: { historyStore?: HistoryStore; effectTracker?: EffectTracker; sandboxLoop?: SandboxMeasureLoop },
   ) {
     this.loop = loop;
     this.config = { ...DEFAULT_CONFIG, ...config };
@@ -82,6 +85,8 @@ export class RSIScheduler {
     this.tracker = shared?.effectTracker ?? new EffectTracker(undefined, this.config.regressionWindowDays);
     this.observer = observer ?? new Observer();
     this.historyStore = shared?.historyStore ?? new HistoryStore();
+    // v6.6.0 — 沙箱测量环（可选注入；不新增开关，随调度器 enabled 一并生效）
+    this.sandboxLoop = shared?.sandboxLoop ?? null;
   }
 
   start(): void {
@@ -160,6 +165,19 @@ export class RSIScheduler {
           verifiedAt: null,
           recordedAt: Date.now(),
         });
+      }
+
+      // v6.6.0 — Sandbox apply→measure loop (post-cycle; design §3.2/A2).
+      // Ruling R7: a measure-loop failure (incl. an open breaker) must NEVER break
+      // the propose cycle — it is caught here and left to the run ledger.
+      if (this.sandboxLoop) {
+        try {
+          const candidates = this.sandboxLoop.collectCandidates();
+          if (candidates.length > 0) this.sandboxLoop.runCycle(candidates);
+        } catch (err) {
+          const reason = err instanceof Error ? err.message : String(err);
+          console.warn(`[rsi] sandbox measure loop failed (propose cycle unaffected): ${reason}`);
+        }
       }
 
       // v6.0.0-rc.2 — Evidence Interop: export this cycle's run-record (opt-in;
