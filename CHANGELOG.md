@@ -1,3 +1,9 @@
+## [Unreleased]
+
+### Added
+
+- **配对执行阈值 `minScore`（`SandboxMeasureLoop`）**：默认 `0` = **关门**（不做任何过滤）；仅当候选 payload **带 `score` 且低于阈值**时才丢弃配对执行——**payload 无 `score` 一律不门**（无声明口径不拦）。`CandidatePayload.score` 为可选字段，缺省即 legacy 行为。
+
 ## [6.6.0] - 2026-10-13
 
 ### Added
