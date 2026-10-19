@@ -1,12 +1,12 @@
 # plan-draft-claw-rsi-L3-to-L4-预研-roadmap-20261019
 
-**From**: Friday(Architect)｜ **待**: Peter 计划审批 ｜ **性质**: 预研轨道（均不越出治理型 L2 边界；L3/L4 启用仍是 charter 修订，另行审批）
+**From**: Friday(Architect)｜ **待**: ~~Peter 计划审批~~ → **已批准**（Peter 20:54 批准整份 roadmap）｜ **性质**: 预研轨道（均不越出治理型 L2 边界；L3/L4 启用仍是 charter 修订，另行审批）
 **背景**: Peter 18:10 问"更快到 L4"。本 roadmap 回答：L4 = 部署环境自适应，其信任前提复用 L3 的"经验可靠"设施，无跳级捷径。五步依赖链如下。
 
 ## 五步依赖链（预研轨道）
 
-### S1 · A+C 准入标准落地 ✅ 已立项（今日）
-负上界准入 + evaluatorImmutability gate。Jarvis 实现中。**L4 信任前提的第一块**。
+### S1 · A+C 准入标准落地 ✅ 完成（2026-10-19）
+负上界准入 + evaluatorImmutability gate。v6.8.0 已发布，Edith 验收 PASS 5/5。**L4 信任前提的第一块已就位**。
 
 ### S2 · 经验持久化 spike（L3 技术底座，小）
 现状：诊断靠循环内内部指标，经验跑完即弃。目标：验证"trajectory→卡片→复用重验"跨 run 自动回路的可行性——复用 probe-contrast P3 卡片设施 + backlog-E 的 origin-run provenance。**产出**: spike 报告（可行性裁决 + 立项建议），不直接进 main。
