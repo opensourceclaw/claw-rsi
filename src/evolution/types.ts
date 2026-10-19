@@ -270,12 +270,32 @@ export interface EvolveReport {
 // v3.0 — Pattern Evolution types
 // ---------------------------------------------------------------------------
 
+/** S2 — Life-Harness failure layers (earliest dominant bottleneck). */
+export type FailureLayer = "contract" | "skill" | "action" | "trajectory";
+
+/** S2 — when a layer's remediation applies (paper §1.3). */
+export type ActivationTiming =
+  | "pre-interaction"
+  | "task-conditioning"
+  | "pre-execution"
+  | "post-feedback";
+
+/** S2 — backlog-E provenance: the run a card was derived from. */
+export interface OriginRunRef {
+  runId: string;
+  /** Ledger locator, e.g. `.devclaw/rsi-measure-runs.json#<runId>`. */
+  ledgerRef: string;
+  capturedAt: number;
+}
+
 export type MinedPatternType =
   | "api_usage"
   | "architecture"
   | "code_style"
   | "error_recovery"
-  | "config_pattern";
+  | "config_pattern"
+  // S2 — experience card four-layer extension (Life-Harness §1.2).
+  | FailureLayer;
 
 /**
  * probe-contrast P3 — a library card's promotion status. `unverified` means the
@@ -309,6 +329,26 @@ export interface MinedPattern {
    * `patternVerification()` to derive it.
    */
   verification?: PatternVerification;
+  /**
+   * S2 (additive) — Life-Harness failure layer carried by an experience card.
+   * Absent on legacy mined cards.
+   */
+  failureLayer?: FailureLayer;
+  /** S2 (additive) — when this layer's remediation applies. */
+  activationTiming?: ActivationTiming;
+  /**
+   * S2 (additive) — provenance chain (backlog-E). PROVENANCE ONLY: origin runs
+   * never promote a card. Absent on legacy cards.
+   */
+  originRuns?: OriginRunRef[];
+  /**
+   * S2 (additive) — validation evidence refs. This (or the legacy
+   * `supportingEvidence`) is the ONLY promotion input. Kept separate from
+   * `originRuns` so provenance cannot trigger auto-promotion.
+   */
+  verificationEvidence?: string[];
+  /** S2 (additive) — last successful verification time. */
+  lastValidatedAt?: number;
 }
 
 export interface ExecutionTrajectory {
@@ -336,6 +376,11 @@ export interface PatternLibraryConfig {
   minConfidence?: number;
   minProjects?: number;
   maxPatterns?: number;
+  /**
+   * S2 (additive) — JSON store path for cross-process persistence. Absent ⇒
+   * in-memory only (legacy behavior; no file is written).
+   */
+  storagePath?: string;
 }
 
 // ---------------------------------------------------------------------------

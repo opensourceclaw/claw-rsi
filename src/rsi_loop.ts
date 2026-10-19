@@ -96,6 +96,13 @@ export interface RSIConfig {
   candidateEvidence?: boolean;
 
   /**
+   * S2 (additive): attach the persisted experience-card provenance face to the
+   * exported run-record. Default false keeps exports byte-identical.
+   * @default false
+   */
+  experienceCards?: boolean;
+
+  /**
    * v6.2.0 E2 (design §2.1/§2.2, ruling R1/R2): annealed edit budget b_t +
    * stagnation reserve for unexplored targets. Default false keeps the evolve
    * output byte-identical to v6.1.0 (the generator uses maxN unchanged).
@@ -241,6 +248,7 @@ export class RSILoop {
       maxProposals: 3,
       evidenceExport: false,
       candidateEvidence: false,
+      experienceCards: false,
       annealingBudget: false,
       leakageCritic: false,
       selectionGates: false,

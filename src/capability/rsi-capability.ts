@@ -57,6 +57,7 @@ export class RSICapability implements IRSICapability {
         workspace: this.loop._divergenceLedgerWorkspace,
         cycle: result,
         includeCandidates: this.loop.config.candidateEvidence,
+        includeExperienceCards: this.loop.config.experienceCards,
       });
     }
     return result;
