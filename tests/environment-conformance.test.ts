@@ -283,7 +283,7 @@ describe("S4-M1 — WorkspaceEnvironment lifecycle", () => {
     ).rejects.toThrow(/no recovery primitives/);
   });
 
-  it("rejects an image base, duplicate runId, repeats > 1, and use after teardown", async () => {
+  it("rejects an image base, duplicate runId, invalid repeats, and use after teardown", async () => {
     const env = make();
     await expect(
       env.measure.prepare({
@@ -302,9 +302,10 @@ describe("S4-M1 — WorkspaceEnvironment lifecycle", () => {
       env.measure.prepare({ runId: "r2", base: { kind: "sha", sha: BASE_SHA }, profile: profile() }),
     ).rejects.toThrow(/already prepared/);
 
+    // S3: repeats > 1 is supported; only non-positive/invalid counts reject.
     await expect(
-      env.measure.measure(handle, { task: task(), spec: { ...spec, repeats: 2 }, side: "reference" }),
-    ).rejects.toThrow(/repeats=1/);
+      env.measure.measure(handle, { task: task(), spec: { ...spec, repeats: 0 }, side: "reference" }),
+    ).rejects.toThrow(/positive integer/);
 
     await env.measure.teardown(handle);
     await env.measure.teardown(handle); // idempotent

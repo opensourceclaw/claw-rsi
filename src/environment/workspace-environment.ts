@@ -10,8 +10,9 @@
  * so M2 can add a container implementation behind the same contract, and the
  * conformance suite can lock behavioural equivalence.
  *
- * M1 scope: measurement only. There is no task source (empty supply, honest),
- * no recovery primitive, and `repeats` must be 1 (stability sampling is S3).
+ * Measurement only. There is no task source (empty supply, honest) and no
+ * recovery primitive. `repeats > 1` returns per-metric samples for S3's
+ * δ_observed estimation.
  */
 
 import * as fs from "node:fs";
@@ -26,7 +27,9 @@ import {
   runMeasurement,
   defaultArtifactPaths,
   type MeasureCommandRunner,
+  type MeasureResult,
 } from "../sandbox/measure-runner.js";
+import { aggregateRepeatMetrics } from "../sandbox/stability.js";
 import type { CandidatePayload } from "../sandbox/payload.js";
 import type {
   Environment,
@@ -140,10 +143,9 @@ export class WorkspaceEnvironment implements Environment {
 
   private async measureOne(handle: MeasureHandle, request: MeasureRequest): Promise<Measurement> {
     const state = this.require(handle);
-    if (request.spec.repeats !== 1) {
-      throw new RangeError(
-        `WorkspaceEnvironment M1 supports repeats=1 only (got ${request.spec.repeats}); stability sampling lands with S3`,
-      );
+    const repeats = request.spec.repeats;
+    if (!Number.isInteger(repeats) || repeats < 1) {
+      throw new RangeError(`repeats must be a positive integer; got ${repeats}`);
     }
 
     const paths = defaultArtifactPaths(state.worktree.dir);
@@ -151,26 +153,60 @@ export class WorkspaceEnvironment implements Environment {
     const coverageSummaryFile =
       request.spec.artifacts.coverageSummaryFile ?? paths.coverageSummaryFile;
 
-    // Mirror SandboxMeasureLoop.measureAt: stale artifacts are cleared first, so
-    // a failed measurement can never read the other side's old reporter.
-    for (const file of [jsonOutputFile, coverageSummaryFile]) {
-      try {
-        fs.rmSync(file, { force: true });
-      } catch {
-        // best-effort, same as the loop
-      }
-    }
-
     const started = Date.now();
-    const result = runMeasurement({
-      cwd: state.worktree.dir,
-      command: request.spec.command,
-      timeoutMs: request.spec.timeoutMs,
-      jsonOutputFile,
-      coverageSummaryFile,
-      ...(this.opts.measureRun !== undefined ? { run: this.opts.measureRun } : {}),
-    });
+    const results: MeasureResult[] = [];
+    for (let i = 0; i < repeats; i++) {
+      // Mirror SandboxMeasureLoop.measureAt: stale artifacts are cleared first,
+      // so a failed measurement can never read a prior repeat's reporter.
+      for (const file of [jsonOutputFile, coverageSummaryFile]) {
+        try {
+          fs.rmSync(file, { force: true });
+        } catch {
+          // best-effort, same as the loop
+        }
+      }
+      const result = runMeasurement({
+        cwd: state.worktree.dir,
+        command: request.spec.command,
+        timeoutMs: request.spec.timeoutMs,
+        jsonOutputFile,
+        coverageSummaryFile,
+        ...(this.opts.measureRun !== undefined ? { run: this.opts.measureRun } : {}),
+      });
+      if (!result.ok) {
+        return {
+          taskId: request.task.taskId,
+          runId: handle.runId,
+          envId: this.id,
+          profileRef: state.profileRef,
+          regime: request.task.regime,
+          metrics: null,
+          cost: { wallClockMs: Date.now() - started, tokens: null, caliber: null },
+          traceRef: null,
+          outcome: "failed",
+          ...(result.error !== undefined ? { error: result.error } : {}),
+          measuredAt: Date.now(),
+          revealAt: request.task.reveal?.at ?? null,
+        };
+      }
+      results.push(result);
+    }
     const wallClockMs = Date.now() - started;
+    const samples = results.map((result) => result.metrics ?? {});
+    const metrics = repeats === 1 ? results[0].metrics : aggregateRepeatMetrics(samples);
+    const repeatSamples =
+      repeats > 1
+        ? Object.fromEntries(
+            [...new Set(samples.flatMap((sample) => Object.keys(sample)))]
+              .sort()
+              .map((key) => [
+                key,
+                samples
+                  .map((sample) => sample[key])
+                  .filter((value): value is number => typeof value === "number"),
+              ]),
+          )
+        : undefined;
 
     return {
       taskId: request.task.taskId,
@@ -178,11 +214,11 @@ export class WorkspaceEnvironment implements Environment {
       envId: this.id,
       profileRef: state.profileRef,
       regime: request.task.regime,
-      metrics: result.metrics,
+      metrics,
+      ...(repeatSamples !== undefined ? { repeatSamples } : {}),
       cost: { wallClockMs, tokens: null, caliber: null },
       traceRef: null,
-      outcome: result.ok ? "measured" : "failed",
-      ...(result.error !== undefined ? { error: result.error } : {}),
+      outcome: "measured",
       measuredAt: Date.now(),
       revealAt: request.task.reveal?.at ?? null,
     };

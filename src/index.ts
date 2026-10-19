@@ -348,6 +348,55 @@ export type {
   MetricComparison,
 } from "./environment/types.js";
 
+// S3 — task bank, drift detection, admission gates
+export { JsonTaskBank, TASK_BANK_RELPATH } from "./environment/task-bank.js";
+export type {
+  TaskBankRecord,
+  TaskBankAddInput,
+  TaskBankOptions,
+} from "./environment/task-bank.js";
+export { monitorTrajectory } from "./diagnostics/trajectory_monitor.js";
+export type {
+  TrajectorySignal,
+  TrajectorySignalKind,
+  TrajectoryMonitorInput,
+} from "./diagnostics/trajectory_monitor.js";
+export {
+  detectBehaviorDrift,
+  BEHAVIOR_DRIFT_WINDOW_DEFAULT,
+  BEHAVIOR_DRIFT_THRESHOLD_DEFAULT,
+} from "./diagnostics/behavior_drift.js";
+export type {
+  TaskRunOutcome,
+  WindowStats,
+  BehaviorDriftSignal,
+  BehaviorDriftOptions,
+} from "./diagnostics/behavior_drift.js";
+export {
+  screenForTaskSpecificContent,
+  screenProposalsBeforeScoring,
+  TASK_SPECIFIC_PATTERNS,
+} from "./evolution/leakage_critic.js";
+export type {
+  LeakageScreenResult,
+  LeakageScreenOptions,
+  FlaggedProposal,
+  PreScorerScreenResult,
+} from "./evolution/leakage_critic.js";
+export {
+  estimateNoiseBand,
+  aggregateRepeatMetrics,
+  evaluateStabilityFloor,
+  median,
+  STABILITY_QUANTILE_DEFAULT,
+} from "./sandbox/stability.js";
+export type { StabilityStatus, StabilityVerdict } from "./sandbox/stability.js";
+export { RrsiCostGate, calibrateCostBeta } from "./environment/cost-gate.js";
+export type {
+  CostCalibrationSample,
+  CostBetaCalibration,
+} from "./environment/cost-gate.js";
+
 // v3.0 — Pattern Evolution
 export { PatternMiner } from "./evolution/pattern_miner.js";
 export { PatternMerger } from "./evolution/pattern_merger.js";
