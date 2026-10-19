@@ -1,3 +1,34 @@
+## [6.9.0] - 2026-10-19
+
+### Added
+
+- **S2 经验持久化（半自动回路）**：新增四层失败分类器与经验卡挖掘（`contract` / `skill` / `action` / `trajectory`；`src/evolution/experience_miner.ts`）。每张卡只携带来源运行 provenance、初始状态为 `unverified`——**不臆造验证证据**。
+- **跨进程 pattern store**：`.devclaw/rsi-patterns.json`（`src/evolution/pattern_store.ts`）为经验卡库的唯一家；写入走同目录临时文件 + rename（原子），中断不会留下半截文件；缺失/畸形 store 读为空库，不抛、不造。
+- **人工确认晋级**：`PatternLibrary.verify()` 对 `skill` / `trajectory` 层要求 `humanConfirmed: true`，否则返回 `requires-human-confirmation`——这两层是启发式归因，晋级必须由人确认。
+- **来源与晋级分离（红线修复）**：`originRuns` 仅作来源记录，**永不参与晋级**；晋级只看验证证据（sandbox 证据校验）。
+- **run-ledger 适配器**：仅当条目真实包含完整 trajectory 字段（stdout/files/errors/config）才适配，metadata-only 条目返回 `null` 并因此不进入卡片回路（`src/evolution/run_ledger_adapter.ts`）。
+- **S4 Environment 抽象**：`Environment` 接口三面——task supply / measure / recovery（`src/environment/types.ts`）；`WorkspaceEnvironment` 为零拷贝委托，conformance golden 与 `SandboxMeasureLoop` 的 metrics/effect/contrast 一致。
+- **`ContainerEnvironment`（S4-M2）**：镜像 digest 强制固定（禁可变 tag）；Podman rootless 优先、Docker 可注入回退；测量在容器内运行、经 bind-mount 的 workdir 回读同一 `runMeasurement` 解析器；隔离守卫固定：仅挂 workdir、默认 `--network none`、无 privileged、无 docker socket、CPU/mem/PID 限额、`no-new-privileges`；recovery 只覆盖 workdir 数据原语（snapshot/restore），不碰进程。
+
+### Changed
+
+- `experienceCards` 证据导出开关（默认 `false`）：关闭时 `evidenceExport` **逐字节不变**。
+- `SandboxMeasureLoop` **零改动**：Environment 为 additive 抽象，既有沙箱路径保持原样。
+- 设计文档随库发布：`inbox/inbox-design-review/detailed-design-environment-abstraction-20261019.md`。
+
+### Verification
+
+- S2：全量 **779/779**；Edith 验收 **PASS 6/6**（含跨进程探针）。
+- S4：M1/M2 合并后亲验 **796 passed + 1 skipped**；M1 conformance golden 与 `SandboxMeasureLoop` 指标/effect/contrast 一致；M2 参数级 9 passed + 1 skipped（本机无容器 runtime）。
+- admission followup：`763/763`（测试 + 文档，无源码改动）。
+
+### Known limitations（诚实条目，随版声明）
+
+- **S2 是半自动**：自动挖掘/落库/引用提示；`skill`/`trajectory` 层晋级**必须人工确认**（`requires-human-confirmation`）；`originRuns` 永不参与晋级。
+- **`experienceCards` 缺省关闭**：关闭时导出逐字节不变，开启是独立决策。
+- **Environment 为 additive**：`SandboxMeasureLoop` 零改动；容器环境需 Podman/Docker，无 runtime 时测试**显式 skip**（绝不静默变绿）。
+- **真实容器 conformance 待在 CI 补跑**：需设 `RSI_CONTAINER_TEST_IMAGE`（digest-pinned）；本机仅完成参数级验证。
+
 ## [6.8.0] - 2026-10-19
 
 ### Added

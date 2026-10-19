@@ -1,6 +1,6 @@
 # ClawRSI — Recursive Self-Improvement Engine
-**Status**: ✅ GA — v6.8.0 (admission-bound + evaluator-gate: paired-Hoeffding negative upper bound as a marking face, plus an evaluatorImmutability gate that only appears on protected surfaces, with a human-ruling bucket for sanctioned exceptions)
-**Current Version**: 6.8.0
+**Status**: ✅ GA — v6.9.0 (experience persistence with a human-confirmed promotion gate, plus an Environment abstraction with workspace and container implementations; container conformance runs in CI)
+**Current Version**: 6.9.0
 **Repository**: https://github.com/opensourceclaw/claw-rsi
 
 ---
