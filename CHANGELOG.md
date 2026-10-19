@@ -1,3 +1,34 @@
+## [6.10.0] - 2026-10-20
+
+### Added
+
+- **S4-M3 `ProfileRegistry`（内容寻址、不可变）**：唯一真源为 `.devclaw/harness-profiles/<profileId>/<version>/<contentHash>/profile.json`；`profileId@version` 至多注册一次，同一 id 可并存不同版本；`list()` **只读 `summary.json`**，从不加载 profile 体；**无双写**（未来 git 镜像只能是可选只读镜像）。
+- **确定性路由（ruling 4）**：`SingleProfileRouter` / `RegimeTagRouter`；路由**非 agentic**、确定且成本有界；derived regime 标签仅在保守置信度阈值（默认 **0.8**）以上被接受，低于阈值视为无 regime 并回退默认。
+- **TaskEnvelope 透传 + evidence 标注**：regime / reveal stamp 随任务信封透传；cycle-evidence 增**环境标注面**（additive）。
+- **S3 任务库 v1（`JsonTaskBank`）**：**第一个真实 `TaskSupplyFace` 实现**；任务带 `admittedAt`、可选初始测量难度基线、regime 标签与 reveal stamp；缺失来源保持 cold start——**不造难度分、不造 stamp**。Temporal-reveal gate：查询设 `notBefore` 时，仅返回 reveal stamp 存在且 `<= notBefore` 的任务；无 stamp 即排除。
+- **行为漂移检测（只读）**：按 regime 分组任务运行结果，比较两个等长连续窗口；成功率偏移达阈值**或**主导成功模式变化即发信号。纯函数、确定性、**只读**——不写账本、不改判定。
+- **trajectory monitor**：汇总任务运行结果，供漂移检测消费。
+- **泄漏筛查（pre-scorer）**：在 `ProposalScorer` 之**前**运行；编码任务/会话/运行特定内容的候选被标记并**暂缓评分**；规则 + 启发式，不确定命中一律 **FLAG**，绝不静默丢弃。
+- **稳定性下限**：以重复测量的 δ_observed（默认 95% 分位、中位数聚合）给出准入不等式 `ΔS >= −δ_observed`；少于两次重复显式 **cold-start**，不造 δ。
+- **CostGate 校准（默认 DISABLED）**：`ΔCost <= β0 + β1 · max(ΔS, 0)`；评估为纯函数，β 由测量对做保守包络校准；默认准入路径仍使用 `DISABLED_COST_GATE`。
+
+### Changed
+
+- `WorkspaceEnvironment` / `ContainerEnvironment` 适配任务库与 TaskSupplyFace 扩展；`cycle-evidence` 增环境标注（additive）；`src/index.ts` 导出新模块。
+
+### Verification
+
+- 合并树亲验：**839 passed + 1 skipped**（skip = M2 真实容器套件，无 runtime），`tsc` **0 error**。
+- S3：819/820（1 skip）→ Friday review APPROVED → Edith 验收 **PASS 6/6**（含 P1 合并预检）。
+- S4-M3：**20/20 side-checked**，合并树覆盖。
+
+### Known limitations（诚实条目，随版声明）
+
+- **三闸是能力面，尚未接线**：泄漏筛查 / 稳定性下限 / 成本闸已实现并有 API 与测试，但 **`rsi_loop.ts` 尚未调用**（接线待 R7 收口）——**不得读作已在线执行**。
+- **CostGate 默认 DISABLED**：恒通过；β 校准数据积累后需**单独审批**才可启用。
+- **真实容器 conformance 待在 CI 补跑**：需设 `RSI_CONTAINER_TEST_IMAGE`（digest-pinned）。
+- **漂移检测只读**：它是信号面，不改变测量判定；**任务库 v1 是第一个真实 TaskSupplyFace**。
+
 ## [6.9.0] - 2026-10-19
 
 ### Added

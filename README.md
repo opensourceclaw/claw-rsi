@@ -1,6 +1,6 @@
 # ClawRSI — Recursive Self-Improvement Engine
-**Status**: ✅ GA — v6.9.0 (experience persistence with a human-confirmed promotion gate, plus an Environment abstraction with workspace and container implementations; container conformance runs in CI)
-**Current Version**: 6.9.0
+**Status**: ✅ GA — v6.10.0 (S4-M3 content-addressed profile registry + deterministic routers; S3 task bank, read-only behavior drift, leakage screen, stability floor and a calibrated cost gate — the three gates are capability surfaces, not yet wired into the loop)
+**Current Version**: 6.10.0
 **Repository**: https://github.com/opensourceclaw/claw-rsi
 
 ---
