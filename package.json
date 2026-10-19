@@ -1,6 +1,6 @@
 {
   "name": "@opensourceclaw/claw-rsi",
-  "version": "6.7.0",
+  "version": "6.8.0",
   "type": "module",
   "description": "Recursive Self-Improvement loop for OpenClaw agents — observe, analyze, propose, verify",
   "files": [
