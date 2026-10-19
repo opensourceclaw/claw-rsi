@@ -449,6 +449,7 @@ export class RSILoop {
     });
     const validated: EvoProposal[] = [];
     const rejectedEvo: EvoProposal[] = [];
+    const humanRuling: EvoProposal[] = [];
     const rejections: CandidateRejection[] = [];
 
     for (const result of validations) {
@@ -461,6 +462,11 @@ export class RSILoop {
         const baseline = this._snapshotToMetrics(snapshot);
         this._autoRollback.saveBaseline(prop, baseline);
         this._auditLineage.recordApplication(prop.id);
+      } else if (result.requiresHumanRuling === true) {
+        // Plan C exception channel: a protected-surface proposal carrying
+        // `requiresHumanRuling` never enters the automatic pipeline — it stops
+        // at the human ruling bucket (not validated, not a rejection).
+        humanRuling.push(prop);
       } else {
         rejectedEvo.push(prop);
         const decisive = result.gates.find((g) => !g.passed);
@@ -503,6 +509,8 @@ export class RSILoop {
     if (carryRejections && rejections.length > 0) {
       report.rejections = rejections;
     }
+    // Plan C — human-ruling bucket (additive; key omitted when empty).
+    if (humanRuling.length > 0) report.humanRuling = humanRuling;
     return withPruning(report, pruningSuggestions);
   }
 

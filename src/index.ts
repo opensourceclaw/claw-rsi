@@ -274,6 +274,25 @@ export type {
   MeasureEffect,
   ObservedFeedResult,
 } from "./sandbox/measure-loop.js";
+export {
+  ADMISSION_RULE,
+  ADMISSION_DELTA_DEFAULT,
+  ADMISSION_CANDIDATES_PER_CYCLE_DEFAULT,
+  ADMISSION_ROUNDS_DEFAULT,
+  ADMISSION_VALIDATION_SAMPLES_DEFAULT,
+  ADMISSION_PRIMARY_METRIC_DEFAULT,
+  ADMISSION_CONFIG_DEFAULT,
+  hoeffdingUpperBound,
+  evaluateAdmission,
+  candidateConstructionSource,
+  freshValidationSource,
+  pairedDelta,
+} from "./sandbox/admission.js";
+export type {
+  AdmissionConfig,
+  AdmissionResult,
+  EvaluateAdmissionInput,
+} from "./sandbox/admission.js";
 
 // v3.0 — Pattern Evolution
 export { PatternMiner } from "./evolution/pattern_miner.js";

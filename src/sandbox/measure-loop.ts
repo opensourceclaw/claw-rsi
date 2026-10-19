@@ -39,6 +39,14 @@ import {
 } from "./measure-runner.js";
 import { loadPayloadsFromDir, type CandidatePayload, type SandboxTargetModule } from "./payload.js";
 import { buildBehaviorContrast } from "./contrast.js";
+import {
+  ADMISSION_CONFIG_DEFAULT,
+  candidateConstructionSource,
+  evaluateAdmission,
+  freshValidationSource,
+  pairedDelta,
+  type AdmissionConfig,
+} from "./admission.js";
 import { appendMeasureRun, loadMeasureRuns, type MeasureRunEntry } from "./run-ledger.js";
 
 export const MEASURE_MAX_CANDIDATES_DEFAULT = 3;
@@ -191,6 +199,13 @@ export interface MeasureLoopConfig {
    * a payload without a `score` is always collected.
    */
   minScore: number;
+  /**
+   * Plan A (Harness-RSI §4.2): admission-judgment budgets. δ/T/m default to the
+   * conservative values in `ADMISSION_CONFIG_DEFAULT`; K defaults to
+   * `maxCandidatesPerCycle`. The judgment is additive — it never changes the
+   * effect label.
+   */
+  admission?: Partial<AdmissionConfig>;
 }
 
 export interface MeasureLoopOptions {
@@ -224,6 +239,7 @@ export interface MeasureCycleOutcome {
 
 export class SandboxMeasureLoop {
   private readonly config: MeasureLoopConfig;
+  private readonly admission: AdmissionConfig;
   private readonly historyStore: HistoryStore;
   private readonly now: () => Date;
   private readonly runIdSeq: () => number;
@@ -238,6 +254,11 @@ export class SandboxMeasureLoop {
       consecutiveFailureLimit:
         opts.config?.consecutiveFailureLimit ?? MEASURE_CONSECUTIVE_FAILURE_LIMIT_DEFAULT,
       minScore: opts.config?.minScore ?? MEASURE_MIN_SCORE_DEFAULT,
+    };
+    this.admission = {
+      ...ADMISSION_CONFIG_DEFAULT,
+      candidatesPerCycle: this.config.maxCandidatesPerCycle,
+      ...(opts.config?.admission ?? {}),
     };
     this.historyStore =
       opts.historyStore ?? new HistoryStore(path.join(opts.workspace, ".devclaw", "rsi-history.json"));
@@ -370,6 +391,23 @@ export class SandboxMeasureLoop {
       });
       this.writeEffect(payload, before.metrics, after.metrics, delta, effect, provenance, started);
 
+      // Plan A — admission judgment on the paired difference (Hoeffding negative
+      // upper bound). The validation source is this post-construction sandbox
+      // pair, independent of where the candidate was authored; without a
+      // primary-metric pair there is no source, so no admission face is written.
+      const deltaHat = pairedDelta(before.metrics, after.metrics, this.admission.primaryMetric);
+      const admission =
+        deltaHat === null
+          ? undefined
+          : evaluateAdmission({
+              deltaHat,
+              validationSource: freshValidationSource(
+                runId,
+                candidateConstructionSource(payload.authoredBy, payload.proposalId),
+              ),
+              config: this.admission,
+            });
+
       // probe-contrast P1: turn the measured pair into a named behavior contrast
       // record (reference = matched config, candidate = payload applied). A
       // record, not a score; surfaced on the ledger + evidence export.
@@ -383,6 +421,7 @@ export class SandboxMeasureLoop {
         before: before.metrics,
         after: after.metrics,
         provenance,
+        ...(admission !== undefined ? { admission } : {}),
       });
 
       return {
