@@ -1,6 +1,6 @@
 # ClawRSI — Recursive Self-Improvement Engine
-**Status**: ✅ GA — v6.6.0 (sandbox apply→measure loop: worktree-sandboxed apply, JSON-reporter measurement, run ledger, δ_observed feed — dormant by default; enablement is a separate decision gate)
-**Current Version**: 6.6.0
+**Status**: ✅ GA — v6.7.0 (probe-contrast: paired behavior contrast, dual-axis nomination, evidence-backed pattern cards with reuse-time re-verify, delivery-form cost + form contract gate — the gate is flag-gated and off by default)
+**Current Version**: 6.7.0
 **Repository**: https://github.com/opensourceclaw/claw-rsi
 
 ---

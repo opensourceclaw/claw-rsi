@@ -1,8 +1,27 @@
-## [Unreleased]
+## [6.7.0] - 2026-10-19
 
 ### Added
 
+- **配对行为对比（P1，`src/sandbox/contrast.ts`）**：沙箱的前后测量落成**具名工件** `BehaviorContrast`——匹配配置的 reference 面 + 已应用候选面 + 各维行为差异 + 具体步骤。它是**记录不是评分**（沿 AB_PREREGISTRATION 口径），并作为 replay evaluator 的输入面；`MeasureRunEntry` 增可选 `contrast`，`cycle-evidence` 为每个已测量候选派生 `*-contrast` ref。
+- **双轴提名（P2，`ProposalGenerator`）**：提案增可选 `dimension`（`invariant` | `domain`）。配置 `dimensions` 时，每个被选模块**按轴各出一张独立卡**——同一弱点提名两次且**不合并**，domain 特例不会污染 invariant 轨；未配置时保持原单轨路径（不打轴标、每模块一张）。
+- **证据背书的 pattern 卡 + 复用重验（P3，`PatternLibrary`）**：`MinedPattern` 增可选 `applicableSituation` / `supportingEvidence`；存储时按证据盖 `verification`，**无证据即 `unverified`、永不晋升**（`promotable()` 只返回有证据卡，未验证卡仍可查询）。任何复用都必须携带 `PATTERN_REVERIFY_NOTICE`（「库内事实是假设，须按当前证据重验」），`reference(id)` 与 `getPatterns()` 均返回该提示。
+- **交付形态成本 + form contract gate（P4，默认关）**：`ProposalScorer` 增 `formCost` 维（常驻 prose 最贵 → skill > script > subagent > plugin-hook）；期望收益相同时**按需形态排在常驻指令之前**，未声明形态则保持中性成本与 legacy 分数。`ProposalValidator` 增 **flag-gated** `formContract` 门，三段硬拒：按需形态缺触发行 / 常驻指令含模板占位（`{{ }}` / `${ }`）/ 引用了未附带的脚本；开关关闭时 `gates[]` 与 P4 前**逐字一致**。
 - **配对执行阈值 `minScore`（`SandboxMeasureLoop`）**：默认 `0` = **关门**（不做任何过滤）；仅当候选 payload **带 `score` 且低于阈值**时才丢弃配对执行——**payload 无 `score` 一律不门**（无声明口径不拦）。`CandidatePayload.score` 为可选字段，缺省即 legacy 行为。
+
+### Changed
+
+- `src/interop/cycle-evidence.ts`：按 P1 的对比工件派生每个已测量候选的证据引用。
+- `tests/interop/derive-evidence-refs-contrast.test.ts`：锁定 `*-contrast` ref 与磁盘 `contrastId` **逐字一致**、只有本周期 PROPOSALS 桶的候选贡献 ref、失败条目（无 contrast）不产出 ref。
+
+### Verification
+
+- 全量 `npx vitest run` **736/736**（实现期）→ **739/739**（Edith 轻量复核；`src` 零改动确认）。
+- 独立验收 **PASS 5/5**（含端到端探针：沙箱测量的配对对比经 `deriveEvidenceRefs` 真实浮现）。
+- 质量链：Peter 计划批准（08:56）→ Jarvis 实现 → Friday review APPROVED → Edith 验收 PASS 5/5 → 收尾 review APPROVED → Edith 复核。
+
+### Known limitations（诚实条目，随版声明）
+
+- **P4 `formContract` 默认关闭**：`flag-gated, default off`；未开启时提案校验行为与 v6.6.0 逐字一致，开启是独立决策。
 
 ## [6.6.0] - 2026-10-13
 
