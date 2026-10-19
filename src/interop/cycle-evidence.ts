@@ -105,6 +105,22 @@ export interface CycleRecord {
    * store is empty (byte-identical exports for existing consumers).
    */
   experienceCards?: ExperienceCardEvidence[];
+  /**
+   * S4-M3 (additive): the environment/profile/regime annotation for this cycle.
+   * Attached only when the caller supplies one — absent ⇒ byte-identical exports.
+   * `regime`/`revealAt` are omitted when the source has no value.
+   */
+  environment?: EnvironmentAnnotation;
+}
+
+/** S4-M3 — environment annotation face (all values sourced, never fabricated). */
+export interface EnvironmentAnnotation {
+  environment: string;
+  profileRef: string;
+  /** Regime id; omitted when the task source has no regime. */
+  regime?: string;
+  /** Epoch ms; omitted when the task source has no reveal stamp. */
+  revealAt?: number;
 }
 
 /** S2 — evidence-export face of one persisted experience card. */
@@ -136,6 +152,8 @@ export interface BuildCycleRecordInput {
   includeCandidates?: boolean;
   /** S2 — attach the persisted experience-card provenance face (default false). */
   includeExperienceCards?: boolean;
+  /** S4-M3 — attach the environment annotation when supplied (absent ⇒ omitted). */
+  environmentAnnotation?: EnvironmentAnnotation;
 }
 
 export interface CycleEvidenceInput {
@@ -153,6 +171,8 @@ export interface CycleEvidenceInput {
   includeCandidates?: boolean;
   /** S2 — attach the experience-card provenance face (threaded from config.experienceCards). */
   includeExperienceCards?: boolean;
+  /** S4-M3 — environment annotation (absent ⇒ key omitted). */
+  environmentAnnotation?: EnvironmentAnnotation;
 }
 
 export interface CycleEvidenceResult {
@@ -347,6 +367,11 @@ export function buildCycleRecord(input: BuildCycleRecordInput): CycleRecord {
       }));
     if (cards.length > 0) record.experienceCards = cards;
   }
+
+  // S4-M3 — environment annotation (additive; absent when not supplied).
+  if (input.environmentAnnotation !== undefined) {
+    record.environment = { ...input.environmentAnnotation };
+  }
   return record;
 }
 
@@ -494,6 +519,7 @@ export async function exportCycleEvidence(input: CycleEvidenceInput): Promise<Cy
     window: { from, to },
     includeCandidates: input.includeCandidates,
     includeExperienceCards: input.includeExperienceCards,
+    environmentAnnotation: input.environmentAnnotation,
   });
   const refs = deriveEvidenceRefs(record, input.workspace);
   const time = new Date(nowMs).toISOString();
