@@ -71,6 +71,27 @@ export const FORM_CONTRACT_REASON_SCRIPT = "formContract:missing-attached-script
 export const ALWAYS_ON_TEMPLATE_MARKERS: readonly string[] = ["{{", "${"];
 
 // ---------------------------------------------------------------------------
+// evaluatorImmutability — protected surface (plan C, Harness-RSI §2/§6.5)
+// ---------------------------------------------------------------------------
+
+/** Plan C — hard rejection: the proposal edits the evaluator itself. */
+export const EVALUATOR_IMMUNITY_REASON_SURFACE = "evaluatorImmunity:protected-surface";
+
+/** Plan C — sanctioned exception: routed to a human ruling, never auto-adopted. */
+export const EVALUATOR_IMMUNITY_REASON_HUMAN = "evaluatorImmunity:requires-human-ruling";
+
+/**
+ * Plan C — default protected surfaces (explicit, reviewable config list): the
+ * measure runner, the effect threshold, and the acceptance-criteria definition.
+ * A proposal that touches one may not be auto-adopted.
+ */
+export const EVALUATOR_PROTECTED_SURFACES_DEFAULT: readonly string[] = [
+  "src/sandbox/measure-runner.ts",
+  "src/effect-tracker.ts",
+  "src/replay/acceptance-score.ts",
+];
+
+// ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
@@ -83,6 +104,13 @@ export interface ValidatorConfig {
   governanceEnabled?: boolean;
   /** v6.2.0 E2 — Family A benchmark markers (default LEAKAGE_BENCHMARK_MARKERS). */
   leakageMarkers?: readonly string[];
+  /**
+   * Plan C — protected evaluator surfaces (default
+   * EVALUATOR_PROTECTED_SURFACES_DEFAULT). A proposal whose `touchedSurfaces`
+   * intersects this list is hard-rejected unless it carries
+   * `requiresHumanRuling` (then it is routed to the human ruling bucket).
+   */
+  protectedSurfaces?: readonly string[];
 }
 
 /**
@@ -135,6 +163,7 @@ export class ProposalValidator {
       maxImprovementRatio: config?.maxImprovementRatio ?? 0.5,
       governanceEnabled: config?.governanceEnabled ?? true,
       leakageMarkers: config?.leakageMarkers ?? LEAKAGE_BENCHMARK_MARKERS,
+      protectedSurfaces: config?.protectedSurfaces ?? EVALUATOR_PROTECTED_SURFACES_DEFAULT,
     };
   }
 
@@ -154,6 +183,11 @@ export class ProposalValidator {
    */
   validate(proposal: EvoProposal, opts?: ValidateOptions): ValidationResult {
     const gates: GateResult[] = [];
+    // Plan C — evaluatorImmutability is checked FIRST and emitted only when the
+    // proposal actually touches a protected surface. An untouched proposal keeps
+    // the exact pre-C `gates[]` array (existing goldens unchanged).
+    const immunity = this._evaluatorImmutabilityGate(proposal);
+    if (immunity !== null) gates.push(immunity);
     if (opts?.leakageEnabled) gates.push(this._leakageGate(proposal));
     if (opts?.domainGuardEnabled) gates.push(this._domainGuardGate(proposal, opts));
     if (opts?.selectionGatesEnabled) gates.push(...this._selectionGates(proposal, opts));
@@ -165,12 +199,14 @@ export class ProposalValidator {
     );
 
     const passed = gates.every((g) => g.passed);
+    const humanRuling = immunity !== null && proposal.requiresHumanRuling === true;
 
     return {
       proposalId: proposal.id,
       passed,
       gates,
       timestamp: Date.now(),
+      ...(humanRuling ? { requiresHumanRuling: true as const } : {}),
     };
   }
 
@@ -308,6 +344,46 @@ export class ProposalValidator {
       };
     }
     return { name: "attachedScripts", status: "pass", detail: "all referenced scripts attached" };
+  }
+
+  /**
+   * Plan C (Harness-RSI §2/§6.5) — the evaluatorImmutability gate. A proposal
+   * that edits the evaluator itself (measure runner, effect threshold,
+   * acceptance-criteria definition) may not be auto-adopted: it is hard-rejected.
+   * The sanctioned exception is explicit — `requiresHumanRuling` proposes the
+   * same edit but stops at the human ruling bucket, never the automatic one.
+   *
+   * Returns null when no protected surface is touched — the gate is then ABSENT
+   * from `gates[]` (additive-absent; legacy proposals are byte-identical).
+   */
+  private _evaluatorImmutabilityGate(proposal: EvoProposal): GateResult | null {
+    const hit = this._protectedSurfaceHit(proposal);
+    if (hit === undefined) return null;
+    const human = proposal.requiresHumanRuling === true;
+    return {
+      gate: "evaluatorImmutability",
+      passed: false,
+      reason: human
+        ? `${EVALUATOR_IMMUNITY_REASON_HUMAN}: ${hit}`
+        : `${EVALUATOR_IMMUNITY_REASON_SURFACE}: ${hit}`,
+    };
+  }
+
+  /** First protected surface hit by a touched path/dir (path-prefix aware). */
+  private _protectedSurfaceHit(proposal: EvoProposal): string | undefined {
+    const touched = proposal.touchedSurfaces ?? [];
+    if (touched.length === 0) return undefined;
+    const norm = (s: string): string => s.trim().replace(/^\.\//, "");
+    for (const t of touched) {
+      const nt = norm(t);
+      if (nt.length === 0) continue;
+      const hit = this._config.protectedSurfaces.find((p) => {
+        const np = norm(p);
+        return nt === np || nt.startsWith(`${np}/`) || np.startsWith(`${nt}/`);
+      });
+      if (hit !== undefined) return hit;
+    }
+    return undefined;
   }
 
   private _safetyGate(proposal: EvoProposal): GateResult {
