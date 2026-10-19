@@ -93,6 +93,10 @@ export {
   LEAKAGE_LAZY_ACTIONS,
   LEAKAGE_REASON_BENCHMARK,
   LEAKAGE_REASON_LAZY,
+  ALWAYS_ON_TEMPLATE_MARKERS,
+  FORM_CONTRACT_REASON_TRIGGER,
+  FORM_CONTRACT_REASON_TEMPLATE,
+  FORM_CONTRACT_REASON_SCRIPT,
 } from "./evolution/proposal_validator.js";
 export type { ValidatorConfig, ValidateOptions, CandidateGateInput } from "./evolution/proposal_validator.js";
 // v6.3.0 E3 — selection-side gates + DomainGuard
@@ -176,6 +180,8 @@ export type {
   EvoTarget,
   EvoAction,
   EvoRisk,
+  ProposalDimension,
+  ProposalForm,
   GateName,
   GateResult,
   GateSegment,
@@ -209,7 +215,7 @@ export type { PullSignalsInput, PullSignalsOutput } from "./tools/rsi_pull_signa
 // v5.2.0 — Effect Tracking & Proposal Prioritization
 export { EffectTracker } from "./effect-tracker.js";
 export type { EffectRecord, EffectSummary, PrecisionFace, WindowScan } from "./effect-tracker.js";
-export { ProposalScorer } from "./proposal-scorer.js";
+export { ProposalScorer, FORM_COST_MAP, FORM_COST_NEUTRAL } from "./proposal-scorer.js";
 export type { ProposalScore } from "./proposal-scorer.js";
 export { ProposalQueue } from "./proposal-queue.js";
 export type { ProposalStatus, QueueEntry } from "./proposal-queue.js";
@@ -252,7 +258,15 @@ export {
   MEASURE_MAX_CANDIDATES_DEFAULT,
   MEASURE_SINGLE_TIMEOUT_MS_DEFAULT,
   MEASURE_CONSECUTIVE_FAILURE_LIMIT_DEFAULT,
+  MEASURE_MIN_SCORE_DEFAULT,
 } from "./sandbox/measure-loop.js";
+export { buildBehaviorContrast, CONTRAST_STEPS } from "./sandbox/contrast.js";
+export type {
+  BehaviorContrast,
+  ContrastSide,
+  ContrastDifference,
+  BuildContrastInput,
+} from "./sandbox/contrast.js";
 export type {
   MeasureLoopConfig,
   MeasureLoopOptions,
@@ -266,9 +280,15 @@ export { PatternMiner } from "./evolution/pattern_miner.js";
 export { PatternMerger } from "./evolution/pattern_merger.js";
 export { CrossProjectValidator } from "./evolution/pattern_cross_validator.js";
 export { PatternLibrary } from "./evolution/pattern_library.js";
+export {
+  PATTERN_REVERIFY_NOTICE,
+  patternVerification,
+  isPromotable,
+} from "./evolution/pattern_library.js";
 export type {
   MinedPattern,
   MinedPatternType,
+  PatternVerification,
   ExecutionTrajectory,
   ProjectResult,
   PatternLibraryConfig,

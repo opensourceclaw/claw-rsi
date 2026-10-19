@@ -7,7 +7,14 @@
  *   3. Governance  — dynamic claw-gov gate (graceful pass if unavailable)
  */
 
-import type { EvoProposal, EvoTarget, EvoAction, GateResult, ValidationResult } from "./types.js";
+import type {
+  EvoProposal,
+  EvoTarget,
+  EvoAction,
+  GateResult,
+  GateSegment,
+  ValidationResult,
+} from "./types.js";
 import { TARGET_TO_COMPONENT } from "./types.js";
 import { evaluateDomainGuard, evaluateSelectionGates } from "./selection_gates.js";
 import type { SelectionGateInput, DomainGuardInput } from "./selection_gates.js";
@@ -36,6 +43,32 @@ export const LEAKAGE_LAZY_ACTIONS: readonly EvoAction[] = ["disable", "remove"];
 
 export const LEAKAGE_REASON_BENCHMARK = "leakage:benchmark-specific";
 export const LEAKAGE_REASON_LAZY = "leakage:lazy-mechanism";
+
+// ---------------------------------------------------------------------------
+// probe-contrast P4 — delivery-form contract (three hard-reject rules)
+// ---------------------------------------------------------------------------
+
+/**
+ * probe-contrast P4 — an on-demand delivery form must declare when it fires.
+ * An always-on prose directive is unconditional, so it needs no trigger line.
+ */
+export const FORM_CONTRACT_REASON_TRIGGER = "formContract:missing-trigger";
+
+/**
+ * probe-contrast P4 — an always-on prose directive is constant; a template
+ * placeholder in its text means it cannot be resolved when injected every turn.
+ */
+export const FORM_CONTRACT_REASON_TEMPLATE = "formContract:always-on-template";
+
+/** probe-contrast P4 — every referenced script must be attached to the proposal. */
+export const FORM_CONTRACT_REASON_SCRIPT = "formContract:missing-attached-script";
+
+/**
+ * probe-contrast P4 — placeholder markers an always-on (constant) directive must
+ * not carry. Deliberately excludes a bare `[tag]` prefix, which the generator
+ * uses as a target label rather than a per-invocation placeholder.
+ */
+export const ALWAYS_ON_TEMPLATE_MARKERS: readonly string[] = ["{{", "${"];
 
 // ---------------------------------------------------------------------------
 // Types
@@ -81,6 +114,12 @@ export interface ValidateOptions {
    * E3 gate degrades (no candidate-level source today).
    */
   candidateGateInputs?: Record<string, CandidateGateInput>;
+  /**
+   * probe-contrast P4 — enable the delivery-form contract gate (three hard-reject
+   * rules). Default false: a legacy proposal (no form/scripts) is unaffected and
+   * `gates[]` is identical to the pre-P4 array.
+   */
+  formContractEnabled?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -118,6 +157,7 @@ export class ProposalValidator {
     if (opts?.leakageEnabled) gates.push(this._leakageGate(proposal));
     if (opts?.domainGuardEnabled) gates.push(this._domainGuardGate(proposal, opts));
     if (opts?.selectionGatesEnabled) gates.push(...this._selectionGates(proposal, opts));
+    if (opts?.formContractEnabled) gates.push(this._formContractGate(proposal));
     gates.push(
       this._safetyGate(proposal),
       this._plausibilityGate(proposal),
@@ -189,6 +229,85 @@ export class ProposalValidator {
         component: TARGET_TO_COMPONENT[proposal.targetModule],
       };
     return evaluateSelectionGates(input);
+  }
+
+  /**
+   * probe-contrast P4 (plan-draft §P4) — the delivery-form contract, three
+   * hard-reject rules as one gate with three segments. Structural and fail-open:
+   * a rule fires only on an explicit structural defect; a proposal that declares
+   * no form/scripts degrades every segment (never fabricated as failing).
+   *
+   *   1. triggerLine    — an on-demand form without a trigger line is rejected;
+   *   2. alwaysOnTemplate — an always-on directive carrying a template placeholder;
+   *   3. attachedScripts — a referenced script that was not attached.
+   */
+  private _formContractGate(proposal: EvoProposal): GateResult {
+    const segments: GateSegment[] = [
+      this._triggerLineSegment(proposal),
+      this._alwaysOnTemplateSegment(proposal),
+      this._attachedScriptsSegment(proposal),
+    ];
+
+    const failed = segments.find((s) => s.status === "fail");
+    const degraded = segments.every((s) => s.status === "skipped-degraded");
+
+    return {
+      gate: "formContract",
+      passed: failed === undefined,
+      reason: failed?.detail ?? "Form contract gate passed.",
+      segments,
+      degraded,
+    };
+  }
+
+  private _triggerLineSegment(proposal: EvoProposal): GateSegment {
+    if (proposal.form === undefined) {
+      return { name: "triggerLine", status: "skipped-degraded", detail: "no delivery form declared" };
+    }
+    if (proposal.form === "always-on-prose") {
+      return { name: "triggerLine", status: "pass", detail: "always-on form needs no trigger line" };
+    }
+    const trigger = proposal.triggerLine;
+    if (trigger === undefined || trigger.trim().length === 0) {
+      return {
+        name: "triggerLine",
+        status: "fail",
+        detail: `${FORM_CONTRACT_REASON_TRIGGER}: on-demand form "${proposal.form}" has no trigger line`,
+      };
+    }
+    return { name: "triggerLine", status: "pass", detail: "on-demand form declares a trigger line" };
+  }
+
+  private _alwaysOnTemplateSegment(proposal: EvoProposal): GateSegment {
+    if (proposal.form !== "always-on-prose") {
+      return { name: "alwaysOnTemplate", status: "skipped-degraded", detail: "not an always-on form" };
+    }
+    const hit = ALWAYS_ON_TEMPLATE_MARKERS.find((m) => proposal.rationale.includes(m));
+    if (hit !== undefined) {
+      return {
+        name: "alwaysOnTemplate",
+        status: "fail",
+        detail: `${FORM_CONTRACT_REASON_TEMPLATE}: always-on directive carries template placeholder "${hit}"`,
+      };
+    }
+    return { name: "alwaysOnTemplate", status: "pass", detail: "always-on directive is constant" };
+  }
+
+  private _attachedScriptsSegment(proposal: EvoProposal): GateSegment {
+    const referenced = proposal.referencedScripts ?? [];
+    if (referenced.length === 0) {
+      return { name: "attachedScripts", status: "skipped-degraded", detail: "no referenced scripts" };
+    }
+    const attached = new Set(proposal.attachedScripts ?? []);
+    const missing = referenced.filter((s) => !attached.has(s));
+    if (missing.length > 0) {
+      return {
+        name: "attachedScripts",
+        status: "fail",
+        detail: `${FORM_CONTRACT_REASON_SCRIPT}: referenced script not attached (${missing.join(", ")})`,
+      };
+    }
+    return { name: "attachedScripts", status: "pass", detail: "all referenced scripts attached" };
   }
 
   private _safetyGate(proposal: EvoProposal): GateResult {

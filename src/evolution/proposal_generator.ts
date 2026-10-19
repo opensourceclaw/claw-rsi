@@ -9,7 +9,7 @@ import type { ImprovementReport, ModuleScore } from "../cortex/improvement_score
 import type { AnalysisReport } from "../analyzer";
 import type { HealthSnapshot } from "../observer";
 import { EVO_TARGETS } from "./types.js";
-import type { EvoProposal, EvoTarget, EvoAction, EvoRisk } from "./types.js";
+import type { EvoProposal, EvoTarget, EvoAction, EvoRisk, ProposalDimension } from "./types.js";
 
 // ---------------------------------------------------------------------------
 // v6.2.0 E2 — annealing edit budget constants (design §4; conservative defaults,
@@ -51,6 +51,14 @@ export interface ProposalGeneratorConfig {
   actionMap?: Partial<Record<EvoTarget, EvoAction>>;
   /** v6.2.0 E2 — annealing edit budget (design §2.1/§2.2). */
   budget?: ProposalBudgetConfig;
+  /**
+   * probe-contrast P2 — nomination axes. When non-empty, every selected module
+   * yields one proposal per axis (independent cards, each stamped with its
+   * `dimension`, never merged). Absent/empty ⇒ legacy single-track behavior (no
+   * `dimension` stamped, one proposal per module). The annealed `limit` still
+   * governs how many MODULES are selected; axis expansion is orthogonal to it.
+   */
+  dimensions?: ProposalDimension[];
 }
 
 /**
@@ -137,7 +145,10 @@ function shortId(): string {
 // ---------------------------------------------------------------------------
 
 export class ProposalGenerator {
-  private _config: Required<Omit<ProposalGeneratorConfig, "budget">> & { budget: Required<ProposalBudgetConfig> };
+  private _config: Required<Omit<ProposalGeneratorConfig, "budget" | "dimensions">> & {
+    budget: Required<ProposalBudgetConfig>;
+    dimensions: ProposalDimension[];
+  };
 
   constructor(config?: ProposalGeneratorConfig) {
     this._config = {
@@ -145,6 +156,7 @@ export class ProposalGenerator {
       improvementFactor: config?.improvementFactor ?? 0.15,
       minPotential: config?.minPotential ?? 0.05,
       actionMap: config?.actionMap ?? {},
+      dimensions: config?.dimensions ?? [],
       budget: {
         enabled: config?.budget?.enabled ?? false,
         bMax: config?.budget?.bMax ?? EDIT_BUDGET_B_MAX,
@@ -202,6 +214,11 @@ export class ProposalGenerator {
     const proposals: EvoProposal[] = [];
     const now = Date.now();
 
+    // probe-contrast P2: axis expansion. Empty config ⇒ `[undefined]` (legacy
+    // single-track — no `dimension` stamped, one proposal per module).
+    const axes: Array<ProposalDimension | undefined> =
+      this._config.dimensions.length > 0 ? [...this._config.dimensions] : [undefined];
+
     for (const mod of selected) {
       const target: EvoTarget = moduleToTarget(mod.module);
       const gap = mod.improvementPotential;
@@ -229,19 +246,25 @@ export class ProposalGenerator {
             ? "improving trend"
             : "stable trend";
 
-      const rationale = `[${target}] ${mod.module} has ${(gap * 100).toFixed(0)}% improvement potential (${trendLabel}). Action ${action} targets worst metrics with expected gain of +${((expectedValue - currentValue) * 100).toFixed(1)}%.`;
+      // P2: one independent card per axis — same weakness, two nominations that
+      // are never merged (distinct ids + distinct axis stamp).
+      for (const dimension of axes) {
+        const axisTag = dimension !== undefined ? `[axis:${dimension}] ` : "";
+        const rationale = `${axisTag}[${target}] ${mod.module} has ${(gap * 100).toFixed(0)}% improvement potential (${trendLabel}). Action ${action} targets worst metrics with expected gain of +${((expectedValue - currentValue) * 100).toFixed(1)}%.`;
 
-      proposals.push({
-        id: shortId(),
-        title: `${action} ${mod.module}`,
-        targetModule: target,
-        action,
-        currentValue,
-        expectedValue,
-        risk,
-        rationale,
-        createdAt: now,
-      });
+        proposals.push({
+          id: shortId(),
+          title: `${action} ${mod.module}`,
+          targetModule: target,
+          action,
+          currentValue,
+          expectedValue,
+          risk,
+          rationale,
+          createdAt: now,
+          ...(dimension !== undefined ? { dimension } : {}),
+        });
+      }
     }
 
     return proposals;
