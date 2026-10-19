@@ -176,6 +176,7 @@ export type {
   EvoTarget,
   EvoAction,
   EvoRisk,
+  ProposalDimension,
   GateName,
   GateResult,
   GateSegment,
