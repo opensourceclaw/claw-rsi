@@ -294,6 +294,60 @@ export type {
   EvaluateAdmissionInput,
 } from "./sandbox/admission.js";
 
+// S4 — Environment abstraction
+export { WorkspaceEnvironment } from "./environment/workspace-environment.js";
+export { ContainerEnvironment } from "./environment/container-environment.js";
+export {
+  ContentAddressedProfileRegistry,
+  computeProfileHash,
+  harnessProfilesRoot,
+  HARNESS_PROFILES_RELPATH,
+} from "./environment/profile-registry.js";
+export {
+  SingleProfileRouter,
+  RegimeTagRouter,
+  DEFAULT_REGIME_CONFIDENCE_MIN,
+} from "./environment/profile-router.js";
+export { makeTaskEnvelope } from "./environment/task-envelope.js";
+export type { TaskEnvelopeInput } from "./environment/task-envelope.js";
+export {
+  DISABLED_COST_GATE,
+  EQUIVALENCE_TOLERANCE_DEFAULT,
+  TASK_FORBIDDEN_PERMISSION_KEYS,
+  assertTaskCarriesNoPermissions,
+  compareMetric,
+} from "./environment/types.js";
+export type {
+  Environment,
+  EnvironmentKind,
+  EnvironmentCapabilities,
+  RegimeLabel,
+  RevealStamp,
+  TaskEnvelope,
+  TaskQuery,
+  TaskSupplyFace,
+  PrepareInput,
+  MeasureHandle,
+  MeasureSpec,
+  MeasureRequest,
+  Measurement,
+  MeasureFace,
+  RecoveryScope,
+  RecoveryPoint,
+  RestoreResult,
+  RecoveryFace,
+  SurfaceKind,
+  HarnessProfile,
+  ProfileSummary,
+  ProfileRegistry,
+  ProfileRouter,
+  CostGate,
+  CostGateInput,
+  CostGateDecision,
+  MetricKind,
+  MetricComparison,
+} from "./environment/types.js";
+
 // v3.0 — Pattern Evolution
 export { PatternMiner } from "./evolution/pattern_miner.js";
 export { PatternMerger } from "./evolution/pattern_merger.js";
