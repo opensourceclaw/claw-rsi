@@ -237,6 +237,11 @@ export interface HarnessProfile {
   readonly profileId: string;
   readonly version: string;
   readonly contentHash: string;
+  /**
+   * S4-M3 (additive) — regime ids this profile serves (routing labels). Absent
+   * ⇒ no regime claim; routing falls back to the default profile.
+   */
+  readonly regimeTags?: ReadonlyArray<string>;
   readonly surfaces: {
     readonly contract: {
       readonly directives: ReadonlyArray<{ id: string; text: string; origin: string }>;
