@@ -9,6 +9,8 @@ import * as path from "node:path";
 import { monitorTrajectory } from "../src/diagnostics/trajectory_monitor.js";
 import { detectBehaviorDrift } from "../src/diagnostics/behavior_drift.js";
 import type { TaskRunOutcome } from "../src/diagnostics/behavior_drift.js";
+import { buildCycleRecord } from "../src/interop/cycle-evidence.js";
+import type { RSICycleResult } from "../src/rsi_loop.js";
 
 describe("S3 — trajectory monitors", () => {
   it("emits repeat/stagnation/budget signals", () => {
@@ -131,5 +133,54 @@ describe("S3 — behavioral drift", () => {
     expect(() => detectBehaviorDrift([], { successRateThreshold: 2 })).toThrow(
       /successRateThreshold/,
     );
+  });
+});
+
+describe("S3 — driftSignals evidence absence semantics", () => {
+  const cycle: RSICycleResult = {
+    success: true,
+    stageFailed: null,
+    snapshot: null,
+    analysis: null,
+    proposals: [],
+    applied: [],
+    rejected: [],
+    evolve: null,
+    message: "test",
+  };
+
+  it("is absent when not supplied, absent when empty, present with one signal", () => {
+    const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "s3-drift-evidence-"));
+
+    const absent = buildCycleRecord({
+      workspace,
+      cycle,
+      stamp: "s3-drift-a",
+      window: { from: 0, to: 1 },
+    });
+    expect("driftSignals" in absent).toBe(false);
+    expect(JSON.stringify(absent).includes('"driftSignals"')).toBe(false);
+
+    const empty = buildCycleRecord({
+      workspace,
+      cycle,
+      stamp: "s3-drift-b",
+      window: { from: 0, to: 1 },
+      driftSignals: [],
+    });
+    expect("driftSignals" in empty).toBe(false);
+    expect(JSON.stringify(empty).includes('"driftSignals"')).toBe(false);
+
+    const one = buildCycleRecord({
+      workspace,
+      cycle,
+      stamp: "s3-drift-c",
+      window: { from: 0, to: 1 },
+      driftSignals: [{ kind: "repeat", detail: "line repeated 3x", observedAt: 1 }],
+    });
+    expect(one.driftSignals).toHaveLength(1);
+    expect(JSON.stringify(one)).toContain('"driftSignals"');
+
+    fs.rmSync(workspace, { recursive: true, force: true });
   });
 });
