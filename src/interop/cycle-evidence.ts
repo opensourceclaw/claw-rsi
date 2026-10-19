@@ -105,6 +105,21 @@ export interface CycleRecord {
    * store is empty (byte-identical exports for existing consumers).
    */
   experienceCards?: ExperienceCardEvidence[];
+  /**
+   * S3 (additive): drift signals from the deterministic trajectory monitors and
+   * the behavioral-distribution detector. Omitted when none are supplied
+   * (byte-identical exports for existing consumers).
+   */
+  driftSignals?: DriftSignalEvidence[];
+}
+
+/** S3 — one drift signal on the evidence export face. */
+export interface DriftSignalEvidence {
+  kind: string;
+  /** Regime id when the signal is regime-scoped; omitted otherwise. */
+  regime?: string;
+  detail: string;
+  observedAt: number;
 }
 
 /** S2 — evidence-export face of one persisted experience card. */
@@ -136,6 +151,8 @@ export interface BuildCycleRecordInput {
   includeCandidates?: boolean;
   /** S2 — attach the persisted experience-card provenance face (default false). */
   includeExperienceCards?: boolean;
+  /** S3 — drift signals to attach (absent/empty ⇒ key omitted). */
+  driftSignals?: readonly DriftSignalEvidence[];
 }
 
 export interface CycleEvidenceInput {
@@ -153,6 +170,8 @@ export interface CycleEvidenceInput {
   includeCandidates?: boolean;
   /** S2 — attach the experience-card provenance face (threaded from config.experienceCards). */
   includeExperienceCards?: boolean;
+  /** S3 — drift signals to attach (absent/empty ⇒ key omitted). */
+  driftSignals?: readonly DriftSignalEvidence[];
 }
 
 export interface CycleEvidenceResult {
@@ -347,6 +366,11 @@ export function buildCycleRecord(input: BuildCycleRecordInput): CycleRecord {
       }));
     if (cards.length > 0) record.experienceCards = cards;
   }
+
+  // S3 — drift signals (additive; absent when none are supplied).
+  if (input.driftSignals !== undefined && input.driftSignals.length > 0) {
+    record.driftSignals = [...input.driftSignals];
+  }
   return record;
 }
 
@@ -494,6 +518,7 @@ export async function exportCycleEvidence(input: CycleEvidenceInput): Promise<Cy
     window: { from, to },
     includeCandidates: input.includeCandidates,
     includeExperienceCards: input.includeExperienceCards,
+    driftSignals: input.driftSignals,
   });
   const refs = deriveEvidenceRefs(record, input.workspace);
   const time = new Date(nowMs).toISOString();
