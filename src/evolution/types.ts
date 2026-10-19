@@ -5,6 +5,8 @@
  * to avoid collision with the existing proposal structure.
  */
 
+import type { AdmissionResult } from "../sandbox/admission.js";
+
 // ---------------------------------------------------------------------------
 // Core Evo types
 // ---------------------------------------------------------------------------
@@ -64,6 +66,18 @@ export interface EvoProposal {
   referencedScripts?: string[];
   /** probe-contrast P4 (additive): script paths actually attached to the proposal. */
   attachedScripts?: string[];
+  /**
+   * evaluatorImmutability (additive): files/areas this proposal modifies. Feeds
+   * the protected-surface gate; absent ⇒ no evaluator surface is claimed (the
+   * gate stays silent, legacy proposals are unaffected).
+   */
+  touchedSurfaces?: string[];
+  /**
+   * evaluatorImmutability (additive): the sanctioned exception channel. A
+   * protected-surface proposal carrying this marker is never auto-adopted — it
+   * is routed to the human-ruling bucket instead of validated/rejected.
+   */
+  requiresHumanRuling?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -87,6 +101,7 @@ export type GateName =
   | "leakage"
   | "domainGuard"
   | "formContract"
+  | "evaluatorImmutability"
   | "noiseFloor"
   | "shaping"
   | "cost";
@@ -132,6 +147,12 @@ export interface ValidationResult {
   passed: boolean;
   gates: GateResult[];
   timestamp: number;
+  /**
+   * evaluatorImmutability (additive): the proposal touches a protected evaluator
+   * surface but carries `requiresHumanRuling` — it must be routed to the human
+   * ruling bucket, never auto-adopted. Only set when that exception applies.
+   */
+  requiresHumanRuling?: true;
 }
 
 // ---------------------------------------------------------------------------
@@ -237,6 +258,12 @@ export interface EvolveReport {
    * (byte-identical to v6.3.0) or when there are no suggestions.
    */
   pruningSuggestions?: PruningSuggestion[];
+  /**
+   * evaluatorImmutability (additive): protected-surface proposals that carry
+   * `requiresHumanRuling`. They are excluded from `validated`/`rejected` and
+   * stop here for a human ruling. Key omitted when empty.
+   */
+  humanRuling?: EvoProposal[];
 }
 
 // ---------------------------------------------------------------------------
@@ -385,4 +412,10 @@ export interface CandidateEvidence {
   scoreDelta?: number | null;
   costDelta?: CandidateCostDelta | null;
   accepted: boolean;
+  /**
+   * Plan A (additive, same `candidateEvidence` gate): admission judgment from the
+   * latest measured sandbox contrast for this proposal. Omitted when no measured
+   * contrast carries an admission face (never fabricated).
+   */
+  admission?: AdmissionResult;
 }

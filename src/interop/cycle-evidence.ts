@@ -43,6 +43,7 @@ import { HistoryStore } from "../history-store.js";
 import { loadPolicies } from "../policy/policy-store.js";
 import { loadAcceptanceCosts } from "../diagnostics/budget.js";
 import { loadMeasureRuns } from "../sandbox/run-ledger.js";
+import type { AdmissionResult } from "../sandbox/admission.js";
 import { TARGET_TO_COMPONENT, type CandidateEvidence, type CandidateRejection, type PruningSuggestion } from "../evolution/types.js";
 
 /** Executable cycle stages, in the loop's real execution order (rsi_loop.ts runCycle). */
@@ -192,10 +193,21 @@ function shortPolicyId(id: string): string {
  * so negative evidence (rejected candidates) is retained. Pure apart from the
  * tolerant HistoryStore read. No fabrication: fields without a source are omitted.
  */
-function buildCandidates(cycle: RSICycleResult, history: HistoryStore): CandidateEvidence[] {
+function buildCandidates(
+  cycle: RSICycleResult,
+  history: HistoryStore,
+  workspace: string,
+): CandidateEvidence[] {
   const evolve = cycle.evolve;
   if (evolve === null) return [];
   const validated = new Set(evolve.validated.map((p) => p.id));
+  // Plan A — latest measured admission per proposal (ledger is oldest → newest,
+  // so the last write wins). No measured admission ⇒ no field (no fabrication).
+  const admissions = new Map<string, AdmissionResult>();
+  for (const run of loadMeasureRuns(workspace)) {
+    if (run.outcome !== "measured" || run.contrast?.admission === undefined) continue;
+    admissions.set(run.proposalId, run.contrast.admission);
+  }
   const out: CandidateEvidence[] = [];
   for (const prop of evolve.proposals) {
     const rec = history.get(prop.id);
@@ -221,6 +233,8 @@ function buildCandidates(cycle: RSICycleResult, history: HistoryStore): Candidat
         console.warn(`[rsi] scoreDelta primary key absent for candidate ${prop.id} (recorded, no value — no fabrication)`);
       }
     }
+    const admission = admissions.get(prop.id);
+    if (admission !== undefined) entry.admission = admission;
     out.push(entry);
   }
   return out;
@@ -273,7 +287,7 @@ export function buildCycleRecord(input: BuildCycleRecordInput): CycleRecord {
 
   // v7 E1 — candidate six-tuple (gated; absent key when off, so byte-identical).
   if (input.includeCandidates) {
-    const candidates = buildCandidates(cycle, history);
+    const candidates = buildCandidates(cycle, history, workspace);
     if (candidates.length > 0) record.candidates = candidates;
     // v6.2.0 E2 — structured rejection reasons (same gate; empty ⇒ key omitted).
     const rejections = cycle.evolve?.rejections;
