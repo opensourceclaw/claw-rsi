@@ -43,9 +43,12 @@ sandbox-measured-pair:<runId> (fresh, independent of candidate-authored:<authore
 | `validationSamples` | m, fresh samples backing Δ̂ | `1` |
 | `primaryMetric` | metric Δ̂ is computed on (loss direction) | `failed` |
 
-With the defaults, Δ̂ must be below ≈ −2.86 before a candidate can be admitted —
-the plan's conservative posture. Raising `validationSamples` tightens the bound as
-more fresh evidence accumulates.
+With the defaults (K=3, T=1, δ=0.05, m=1), `√(2·ln(KT/δ)/m) ≈ 2.86`, so a
+candidate needs **Δ̂ ≲ −2.9** just to have a chance of admission (e.g. at least
+three fewer `failed` on the primary metric). This is the intended conservative
+posture for a single sample — the gate is not meant to pass on one observation.
+The paths through it are raising `m` (more fresh validation samples) or a
+substantially larger loss reduction.
 
 ### Evidence surfaces
 

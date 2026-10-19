@@ -139,6 +139,37 @@ describe("evaluatorImmutability — evolve routing", () => {
     expect(evolve.validated).toHaveLength(0);
     expect(evolve.rejected).toHaveLength(0);
     expect(evolve.humanRuling?.map((p) => p.id)).toEqual(["human"]);
+
+    // P2 (Edith §7.1): the human-ruling branch never reaches saveBaseline, so
+    // checkRegression must see no preSnapshot. Explicit assertion guards against
+    // a future silent move of saveBaseline ahead of the routing branch.
+    const state = loop._autoRollback.checkRegression(candidate, {
+      healthScore: 0.5,
+      coverageScore: 0.5,
+      performanceScore: 0.5,
+    });
+    expect(state.preSnapshot).toEqual({});
+  });
+
+  it("a validated proposal does save a baseline (control for the P2 assertion)", () => {
+    const candidate = proposal({ id: "plain-baseline" });
+    const loop = new RSILoop({
+      observer: new Observer(),
+      proposalGenerator: generatorReturning(candidate),
+    });
+    const evolve = loop._evolve(snapshot(), ANALYSIS, [], 0);
+    expect(evolve.validated.map((p) => p.id)).toEqual(["plain-baseline"]);
+
+    const state = loop._autoRollback.checkRegression(candidate, {
+      healthScore: 0.5,
+      coverageScore: 0.5,
+      performanceScore: 0.5,
+    });
+    expect(state.preSnapshot).toEqual({
+      healthScore: 0.5,
+      coverageScore: 0.5,
+      performanceScore: 0.5,
+    });
   });
 
   it("an untouched proposal still validates (zero regression)", () => {
