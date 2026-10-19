@@ -2,7 +2,7 @@
 
 ### Added
 
-- **准入门槛：配对 Hoeffding 负上界（A，`src/sandbox/admission.ts`）**：在 P1 的行为对比记录之上增一层**准入判定**——`bound = Δ̂ + √(2·ln(K·T/δ)/m)`，**仅当 bound < 0 才 `admissible`**。`Δ̂` 取主指标的**损失方向**（`candidate − reference`，越低越好）；损失上升的候选永不准入。非负或 `+∞` ⇒ `admissible:false`，**记录保留、只做标注**。默认 `δ=0.05`、`K=3`、`T=1`、`m=1`，单轮需 **Δ̂ ≲ −2.9** 才可能过闸（保守姿态）；提高 `validationSamples` 会随新鲜证据累积收紧上界。`validationSource` 同时标出构造源与独立的测量源，供独立性审计。
+- **准入门槛：配对 Hoeffding 负上界（A，`src/sandbox/admission.ts`）**：在 P1 的行为对比记录之上增一层**准入判定**——`bound = Δ̂ + √(2·ln(K·T/δ)/m)`，**仅当 bound < 0 才 `admissible`**。`Δ̂` 取主指标的**损失方向**（`candidate − reference`，越低越好）；损失上升的候选永不准入。非负或 `+∞` ⇒ `admissible:false`，**记录保留、只做标注**。默认 `δ=0.05`、`K=3`、`T=1`、`m=1`，单轮需 **Δ̂ ≲ −2.9** 才可能过闸（保守姿态）；**过闸路径：提高 `validationSamples`（更多新鲜样本）或显著降低 loss**。`validationSource` 同时标出构造源与独立的测量源，供独立性审计。
 - **准入证据面**：`.devclaw/rsi-measure-runs.json` 的 `contrast.admission` 记 `{rule, deltaHat, bound, admissible, validationSource, delta, m}`；cycle evidence 导出（启用 `candidateEvidence` 时）为每个提案附 `candidates[].admission`——**无测量来源即不导出，绝不臆造**；无主指标配对则整条准入面不出现。
 - **`evaluatorImmutability` gate（C，`ProposalValidator`）**：触碰保护面的提案**硬拒**，reason `evaluatorImmunity:protected-surface`。默认保护面：`src/sandbox/measure-runner.ts`、`src/effect-tracker.ts`、`src/replay/acceptance-score.ts`（精确或路径前缀匹配，可配置）。
 - **人工裁决例外通道**：保护面提案若标 `requiresHumanRuling: true`，仍**不自动采纳**——gate 以 `evaluatorImmunity:requires-human-ruling` 拒绝，并由 `RSILoop._evolve` 路由到 `EvolveReport.humanRuling` 桶，而不是 `validated`/`rejected`。它停在人工裁决面，拦的是自动采纳，不是制度变更流程。
