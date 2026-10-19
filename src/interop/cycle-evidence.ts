@@ -44,7 +44,17 @@ import { loadPolicies } from "../policy/policy-store.js";
 import { loadAcceptanceCosts } from "../diagnostics/budget.js";
 import { loadMeasureRuns } from "../sandbox/run-ledger.js";
 import type { AdmissionResult } from "../sandbox/admission.js";
-import { TARGET_TO_COMPONENT, type CandidateEvidence, type CandidateRejection, type PruningSuggestion } from "../evolution/types.js";
+import { loadStoredPatterns, patternStorePath } from "../evolution/pattern_store.js";
+import { patternVerification } from "../evolution/pattern_library.js";
+import {
+  TARGET_TO_COMPONENT,
+  type ActivationTiming,
+  type CandidateEvidence,
+  type CandidateRejection,
+  type FailureLayer,
+  type OriginRunRef,
+  type PruningSuggestion,
+} from "../evolution/types.js";
 
 /** Executable cycle stages, in the loop's real execution order (rsi_loop.ts runCycle). */
 const CYCLE_STAGE_ORDER: CycleStage[] = ["observe", "reflect", "analyze", "propose", "verify", "evolve"];
@@ -89,6 +99,24 @@ export interface CycleRecord {
    * empty. Unknown to claw-graph — tolerated top-level key.
    */
   pruningSuggestions?: PruningSuggestion[];
+  /**
+   * S2 (additive, gated by `includeExperienceCards`): experience-card provenance
+   * from `.devclaw/rsi-patterns.json`. Key omitted when the flag is off or the
+   * store is empty (byte-identical exports for existing consumers).
+   */
+  experienceCards?: ExperienceCardEvidence[];
+}
+
+/** S2 — evidence-export face of one persisted experience card. */
+export interface ExperienceCardEvidence {
+  cardId: string;
+  type: string;
+  failureLayer: FailureLayer;
+  activationTiming?: ActivationTiming;
+  originRuns: OriginRunRef[];
+  verification: "verified" | "unverified";
+  verificationEvidence?: string[];
+  lastValidatedAt?: number;
 }
 
 /** Evidence references, passed by import callers as `gateDocs` (artifact nodes + ref provenance). */
@@ -106,6 +134,8 @@ export interface BuildCycleRecordInput {
   version?: string;
   /** v7 E1 — assemble the `candidates` six-tuple (default false: byte-identical to rc.3). */
   includeCandidates?: boolean;
+  /** S2 — attach the persisted experience-card provenance face (default false). */
+  includeExperienceCards?: boolean;
 }
 
 export interface CycleEvidenceInput {
@@ -121,6 +151,8 @@ export interface CycleEvidenceInput {
   dryRun?: boolean;
   /** v7 E1 — assemble the `candidates` six-tuple (threaded from config.candidateEvidence). */
   includeCandidates?: boolean;
+  /** S2 — attach the experience-card provenance face (threaded from config.experienceCards). */
+  includeExperienceCards?: boolean;
 }
 
 export interface CycleEvidenceResult {
@@ -296,6 +328,25 @@ export function buildCycleRecord(input: BuildCycleRecordInput): CycleRecord {
     const pruning = cycle.evolve?.pruningSuggestions;
     if (pruning !== undefined && pruning.length > 0) record.pruningSuggestions = pruning;
   }
+
+  // S2 — experience-card provenance face (additive; absent when off/empty).
+  if (input.includeExperienceCards) {
+    const cards = loadStoredPatterns(patternStorePath(workspace))
+      .filter((card) => card.failureLayer !== undefined)
+      .map((card): ExperienceCardEvidence => ({
+        cardId: card.id,
+        type: card.type,
+        failureLayer: card.failureLayer as FailureLayer,
+        ...(card.activationTiming !== undefined ? { activationTiming: card.activationTiming } : {}),
+        originRuns: card.originRuns ?? [],
+        verification: patternVerification(card),
+        ...(card.verificationEvidence !== undefined
+          ? { verificationEvidence: card.verificationEvidence }
+          : {}),
+        ...(card.lastValidatedAt !== undefined ? { lastValidatedAt: card.lastValidatedAt } : {}),
+      }));
+    if (cards.length > 0) record.experienceCards = cards;
+  }
   return record;
 }
 
@@ -442,6 +493,7 @@ export async function exportCycleEvidence(input: CycleEvidenceInput): Promise<Cy
     stamp,
     window: { from, to },
     includeCandidates: input.includeCandidates,
+    includeExperienceCards: input.includeExperienceCards,
   });
   const refs = deriveEvidenceRefs(record, input.workspace);
   const time = new Date(nowMs).toISOString();

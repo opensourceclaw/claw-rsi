@@ -303,7 +303,36 @@ export {
   PATTERN_REVERIFY_NOTICE,
   patternVerification,
   isPromotable,
+  HUMAN_CONFIRMATION_LAYERS,
 } from "./evolution/pattern_library.js";
+export type {
+  PatternVerifyStatus,
+  PatternVerifyResult,
+} from "./evolution/pattern_library.js";
+export {
+  PATTERNS_RELPATH,
+  patternStorePath,
+  loadStoredPatterns,
+  savePatternsAtomic,
+} from "./evolution/pattern_store.js";
+export { adaptRunLedgerEntry } from "./evolution/run_ledger_adapter.js";
+export type { AdaptedRunTrajectory } from "./evolution/run_ledger_adapter.js";
+export {
+  mineExperienceCards,
+  classifyFailureLayer,
+  EXPERIENCE_LAYER_ORDER,
+  EXPERIENCE_LAYER_ACTIVATION,
+} from "./evolution/experience_miner.js";
+export type { MineExperienceOptions } from "./evolution/experience_miner.js";
+export {
+  buildReferenceInjection,
+  verifyWithSandboxEvidence,
+} from "./evolution/experience_context.js";
+export type {
+  ExperienceReference,
+  SandboxVerifyStatus,
+  SandboxVerifyResult,
+} from "./evolution/experience_context.js";
 export type {
   MinedPattern,
   MinedPatternType,
@@ -311,4 +340,7 @@ export type {
   ExecutionTrajectory,
   ProjectResult,
   PatternLibraryConfig,
+  FailureLayer,
+  ActivationTiming,
+  OriginRunRef,
 } from "./evolution/types.js";

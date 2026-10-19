@@ -1,4 +1,4 @@
-import { MinedPattern } from "./types.js";
+import { MinedPattern, OriginRunRef } from "./types.js";
 
 // ---------------------------------------------------------------------------
 // PatternMerger — Merge, deduplicate, and generalize mined patterns from
@@ -15,6 +15,37 @@ const DEFAULT_MIN_CONFIDENCE = 0.3;
 
 function makeId(): string {
   return Math.random().toString(16).slice(2, 14);
+}
+
+/** S2 — union provenance/evidence refs without dropping the other side (B3). */
+function unionStrings(a?: readonly string[], b?: readonly string[]): string[] {
+  return Array.from(new Set([...(a ?? []), ...(b ?? [])]));
+}
+
+function unionOriginRuns(
+  a?: readonly OriginRunRef[],
+  b?: readonly OriginRunRef[],
+): OriginRunRef[] {
+  const byKey = new Map<string, OriginRunRef>();
+  for (const ref of [...(a ?? []), ...(b ?? [])]) {
+    byKey.set(`${ref.runId}|${ref.ledgerRef}`, ref);
+  }
+  return Array.from(byKey.values());
+}
+
+function carryS2Fields(target: MinedPattern, incoming: MinedPattern): void {
+  if (target.failureLayer === undefined) target.failureLayer = incoming.failureLayer;
+  if (target.activationTiming === undefined) target.activationTiming = incoming.activationTiming;
+  const origins = unionOriginRuns(target.originRuns, incoming.originRuns);
+  if (origins.length > 0) target.originRuns = origins;
+  const evidence = unionStrings(target.verificationEvidence, incoming.verificationEvidence);
+  if (evidence.length > 0) target.verificationEvidence = evidence;
+  const legacy = unionStrings(target.supportingEvidence, incoming.supportingEvidence);
+  if (legacy.length > 0) target.supportingEvidence = legacy;
+  const validated = Math.max(target.lastValidatedAt ?? 0, incoming.lastValidatedAt ?? 0);
+  if (validated > 0) target.lastValidatedAt = validated;
+  // Evidence-only promotion: provenance (originRuns) never changes verification.
+  if (evidence.length > 0 || legacy.length > 0) target.verification = "verified";
 }
 
 export class PatternMerger {
@@ -85,8 +116,11 @@ export class PatternMerger {
       let bestSimilarity = 0;
 
       for (let i = 0; i < merged.length; i++) {
-        // Only consider each existing pattern once per call for merging
+        // Only consider each existing pattern once per call for merging.
+        // S2: never merge across failure layers/types — identical wording in a
+        // different layer is a different card, not a recurrence.
         if (usedIndices.has(i)) continue;
+        if (merged[i].type !== inc.type) continue;
         const sim = this.jaccardSimilarity(inc.content, merged[i].content);
         if (sim > bestSimilarity) {
           bestSimilarity = sim;
@@ -100,6 +134,8 @@ export class PatternMerger {
         existingPattern.frequency += inc.frequency;
         existingPattern.confidence = Math.max(existingPattern.confidence, inc.confidence);
         existingPattern.lastSeen = Math.max(existingPattern.lastSeen, inc.lastSeen);
+        // S2 (B3): incoming provenance/evidence must not be dropped on merge.
+        carryS2Fields(existingPattern, inc);
 
         // Skip if below thresholds
         if (
@@ -112,10 +148,18 @@ export class PatternMerger {
           usedIndices.add(bestIdx);
         }
       } else {
-        // No good match — add as a new pattern with fresh ID
+        // No good match — add as a new pattern with fresh ID (arrays copied so
+        // later merges cannot alias the incoming card).
         merged.push({
           ...inc,
           id: makeId(),
+          ...(inc.originRuns !== undefined ? { originRuns: [...inc.originRuns] } : {}),
+          ...(inc.verificationEvidence !== undefined
+            ? { verificationEvidence: [...inc.verificationEvidence] }
+            : {}),
+          ...(inc.supportingEvidence !== undefined
+            ? { supportingEvidence: [...inc.supportingEvidence] }
+            : {}),
         });
       }
     }
@@ -196,6 +240,21 @@ export class PatternMerger {
     const earliestSeen = Math.min(...similar.map((p) => p.firstSeen));
     const latestSeen = Math.max(...similar.map((p) => p.lastSeen));
 
+    const originRuns = similar.reduce<OriginRunRef[]>(
+      (acc, p) => unionOriginRuns(acc, p.originRuns),
+      [],
+    );
+    const verificationEvidence = similar.reduce<string[]>(
+      (acc, p) => unionStrings(acc, p.verificationEvidence),
+      [],
+    );
+    const supportingEvidence = similar.reduce<string[]>(
+      (acc, p) => unionStrings(acc, p.supportingEvidence),
+      [],
+    );
+    const sameLayer = similar.every((p) => p.failureLayer === similar[0].failureLayer);
+    const sameTiming = similar.every((p) => p.activationTiming === similar[0].activationTiming);
+
     return {
       id: makeId(),
       type,
@@ -205,6 +264,15 @@ export class PatternMerger {
       confidence: maxConfidence,
       firstSeen: earliestSeen,
       lastSeen: latestSeen,
+      ...(sameLayer && similar[0].failureLayer !== undefined
+        ? { failureLayer: similar[0].failureLayer }
+        : {}),
+      ...(sameTiming && similar[0].activationTiming !== undefined
+        ? { activationTiming: similar[0].activationTiming }
+        : {}),
+      ...(originRuns.length > 0 ? { originRuns } : {}),
+      ...(verificationEvidence.length > 0 ? { verificationEvidence } : {}),
+      ...(supportingEvidence.length > 0 ? { supportingEvidence } : {}),
     };
   }
 }

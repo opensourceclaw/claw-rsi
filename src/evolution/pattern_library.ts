@@ -1,8 +1,10 @@
 import { PatternMiner } from "./pattern_miner.js";
 import { PatternMerger } from "./pattern_merger.js";
 import { CrossProjectValidator } from "./pattern_cross_validator.js";
+import { loadStoredPatterns, savePatternsAtomic } from "./pattern_store.js";
 import type {
   ExecutionTrajectory,
+  FailureLayer,
   MinedPattern,
   MinedPatternType,
   PatternLibraryConfig,
@@ -30,12 +32,31 @@ const DEFAULTS = {
 export const PATTERN_REVERIFY_NOTICE =
   "Library fact is a hypothesis — re-verify against current evidence before use.";
 
-/** P3 — derive a card's promotion status from its `supportingEvidence`. */
+/**
+ * P3/S2 — derive a card's promotion status from VALIDATION EVIDENCE only.
+ * `verificationEvidence` (S2) takes precedence; `supportingEvidence` remains the
+ * legacy P3 input. `originRuns` is provenance and NEVER promotes a card.
+ */
 export function patternVerification(pattern: MinedPattern): PatternVerification {
-  return pattern.supportingEvidence !== undefined && pattern.supportingEvidence.length > 0
-    ? "verified"
-    : "unverified";
+  const evidence = pattern.verificationEvidence ?? pattern.supportingEvidence;
+  return evidence !== undefined && evidence.length > 0 ? "verified" : "unverified";
 }
+
+/** S2 — outcome of an explicit verification call. */
+export type PatternVerifyStatus =
+  | "verified"
+  | "requires-human-confirmation"
+  | "not-found";
+
+export interface PatternVerifyResult {
+  status: PatternVerifyStatus;
+  card?: MinedPattern;
+  /** Set when `status === "requires-human-confirmation"`. */
+  layer?: FailureLayer;
+}
+
+/** S2 — skill/trajectory attribution is heuristic; promotion needs a human. */
+export const HUMAN_CONFIRMATION_LAYERS: readonly FailureLayer[] = ["skill", "trajectory"];
 
 /**
  * P3 — promotion gate: only evidence-backed cards may become a proposal basis.
@@ -58,6 +79,7 @@ export class PatternLibrary {
   private readonly _store: Map<string, MinedPattern>;
   private _projectResults: ProjectResult[];
   private readonly _maxPatterns: number;
+  private readonly _storagePath: string | null;
 
   constructor(config?: PatternLibraryConfig) {
     this.miner = new PatternMiner({
@@ -74,6 +96,16 @@ export class PatternLibrary {
     this._store = new Map();
     this._projectResults = [];
     this._maxPatterns = config?.maxPatterns ?? DEFAULTS.maxPatterns;
+    this._storagePath = config?.storagePath ?? null;
+    if (this._storagePath !== null) {
+      // Cross-process rehydration. Tolerant read; verification is re-derived
+      // from evidence only (originRuns never promote).
+      for (const card of loadStoredPatterns(this._storagePath)) {
+        const stamped = { ...card, verification: patternVerification(card) };
+        this._store.set(stamped.id, stamped);
+      }
+      this._trimToMax();
+    }
   }
 
   /**
@@ -131,8 +163,32 @@ export class PatternLibrary {
     // 6. Enforce capacity limit.
     this._trimToMax();
 
+    // 6b. S2 — persist across processes when a store path is configured.
+    this._persist();
+
     // 7. Return patterns that were added in this update cycle.
     return stamped.filter((p) => !beforeIds.has(p.id));
+  }
+
+  /**
+   * S2 — ingest experience cards directly (the four-layer miner is not the
+   * legacy frequency miner). Merge provenance/evidence, stamp verification from
+   * validation evidence only, trim, and persist.
+   */
+  ingestCards(cards: readonly MinedPattern[]): MinedPattern[] {
+    const beforeIds = new Set(this._store.keys());
+    const merged = this.merger.merge(Array.from(this._store.values()), [...cards]);
+    const stamped = merged.map((card) => ({
+      ...card,
+      verification: patternVerification(card),
+    }));
+
+    this._store.clear();
+    for (const card of stamped) this._store.set(card.id, card);
+    this._trimToMax();
+    this._persist();
+
+    return stamped.filter((card) => !beforeIds.has(card.id));
   }
 
   /**
@@ -153,6 +209,44 @@ export class PatternLibrary {
     const pattern = this._store.get(id);
     if (pattern === undefined) return null;
     return { pattern, notice: PATTERN_REVERIFY_NOTICE };
+  }
+
+  /**
+   * S2 — explicit verification. Only validation evidence promotes; provenance
+   * (`originRuns`) never does. Skill/trajectory attribution is heuristic, so
+   * those layers require a human confirmation flag (semi-automatic verdict).
+   * Persists the card store atomically when configured.
+   */
+  verify(
+    cardId: string,
+    evidence: string,
+    opts: { humanConfirmed?: boolean; now?: () => number } = {},
+  ): PatternVerifyResult {
+    if (evidence.trim().length === 0) {
+      throw new RangeError("verification evidence must be a non-empty reference");
+    }
+    const card = this._store.get(cardId);
+    if (card === undefined) return { status: "not-found" };
+
+    const layer = card.failureLayer;
+    if (layer !== undefined && HUMAN_CONFIRMATION_LAYERS.includes(layer) && opts.humanConfirmed !== true) {
+      return { status: "requires-human-confirmation", card, layer };
+    }
+
+    const evidenceRefs = Array.from(
+      new Set([...(card.verificationEvidence ?? card.supportingEvidence ?? []), evidence]),
+    );
+    card.verificationEvidence = evidenceRefs;
+    card.verification = patternVerification(card);
+    card.lastValidatedAt = (opts.now ?? Date.now)();
+    this._persist();
+    return { status: "verified", card };
+  }
+
+  /** S2 — persist the current store (no-op without a configured path). */
+  private _persist(): void {
+    if (this._storagePath === null) return;
+    savePatternsAtomic(this._storagePath, this.getAll());
   }
 
   /**
