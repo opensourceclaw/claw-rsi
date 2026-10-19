@@ -18,6 +18,14 @@ export type EvoAction = "tune" | "replace" | "disable" | "add" | "remove";
 
 export type EvoRisk = "low" | "medium" | "high";
 
+/**
+ * probe-contrast P2 — nomination axis. `invariant` is a cross-project agent
+ * weakness (planning / tooling / context / delegation); `domain` is a fact of
+ * the current domain. The two axes are nominated and scored independently so a
+ * domain special-case never pollutes the general pattern library.
+ */
+export type ProposalDimension = "invariant" | "domain";
+
 export interface EvoProposal {
   id: string;
   title: string;
@@ -28,6 +36,11 @@ export interface EvoProposal {
   risk: EvoRisk;
   rationale: string;
   createdAt: number;
+  /**
+   * probe-contrast P2 (additive): the nomination axis. Absent when the generator
+   * was not configured with axes (legacy single-track behavior).
+   */
+  dimension?: ProposalDimension;
 }
 
 // ---------------------------------------------------------------------------
