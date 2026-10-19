@@ -1,6 +1,6 @@
 # ClawRSI — Recursive Self-Improvement Engine
-**Status**: ✅ GA — v6.7.0 (probe-contrast: paired behavior contrast, dual-axis nomination, evidence-backed pattern cards with reuse-time re-verify, delivery-form cost + form contract gate — the gate is flag-gated and off by default)
-**Current Version**: 6.7.0
+**Status**: ✅ GA — v6.8.0 (admission-bound + evaluator-gate: paired-Hoeffding negative upper bound as a marking face, plus an evaluatorImmutability gate that only appears on protected surfaces, with a human-ruling bucket for sanctioned exceptions)
+**Current Version**: 6.8.0
 **Repository**: https://github.com/opensourceclaw/claw-rsi
 
 ---
