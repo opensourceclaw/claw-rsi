@@ -252,7 +252,15 @@ export {
   MEASURE_MAX_CANDIDATES_DEFAULT,
   MEASURE_SINGLE_TIMEOUT_MS_DEFAULT,
   MEASURE_CONSECUTIVE_FAILURE_LIMIT_DEFAULT,
+  MEASURE_MIN_SCORE_DEFAULT,
 } from "./sandbox/measure-loop.js";
+export { buildBehaviorContrast, CONTRAST_STEPS } from "./sandbox/contrast.js";
+export type {
+  BehaviorContrast,
+  ContrastSide,
+  ContrastDifference,
+  BuildContrastInput,
+} from "./sandbox/contrast.js";
 export type {
   MeasureLoopConfig,
   MeasureLoopOptions,

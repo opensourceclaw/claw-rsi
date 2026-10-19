@@ -12,6 +12,7 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
+import type { BehaviorContrast } from "./contrast.js";
 import type { SandboxTargetModule } from "./payload.js";
 
 export const MEASURE_RUNS_RELPATH = path.join(".devclaw", "rsi-measure-runs.json");
@@ -34,6 +35,11 @@ export interface MeasureRunEntry {
   effect: "improved" | "neutral" | "regressed" | null;
   /** `sandbox-measured:<runId> worktree <sha>, not merged` (design §5.4). */
   provenance: string;
+  /**
+   * probe-contrast P1 (additive): the named reference + candidate paired behavior
+   * contrast. Present only for a `measured` entry (a failed pair has no both sides).
+   */
+  contrast?: BehaviorContrast;
   outcome: "measured" | "failed";
   /** Present when `outcome: "failed"` (incl. breaker/budget alarms). */
   error?: string;

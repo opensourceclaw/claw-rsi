@@ -42,6 +42,7 @@ import type { ImprovementProposal } from "../proposer.js";
 import { HistoryStore } from "../history-store.js";
 import { loadPolicies } from "../policy/policy-store.js";
 import { loadAcceptanceCosts } from "../diagnostics/budget.js";
+import { loadMeasureRuns } from "../sandbox/run-ledger.js";
 import { TARGET_TO_COMPONENT, type CandidateEvidence, type CandidateRejection, type PruningSuggestion } from "../evolution/types.js";
 
 /** Executable cycle stages, in the loop's real execution order (rsi_loop.ts runCycle). */
@@ -293,6 +294,16 @@ export function deriveEvidenceRefs(record: CycleRecord, workspace: string): Evid
     if (rec?.trajectory !== undefined) {
       refs.push({ name: `${proposalId}-trajectory`, ref: `rsi-history.json#${proposalId}` });
     }
+  }
+  // probe-contrast P1: a sandbox-measured candidate's paired behavior contrast is
+  // an evidence artifact for this cycle (new replay-evaluator input face).
+  const proposalIds = new Set(Object.keys(record.subStages.PROPOSALS));
+  for (const entry of loadMeasureRuns(workspace)) {
+    if (entry.contrast === undefined || !proposalIds.has(entry.contrast.proposalId)) continue;
+    refs.push({
+      name: `${entry.contrast.proposalId}-contrast`,
+      ref: `rsi-measure-runs.json#${entry.contrast.contrastId}`,
+    });
   }
   const reportHashById = new Map<string, string>();
   for (const v of loadPolicies(workspace)) {
