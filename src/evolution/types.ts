@@ -226,6 +226,13 @@ export type MinedPatternType =
   | "error_recovery"
   | "config_pattern";
 
+/**
+ * probe-contrast P3 — a library card's promotion status. `unverified` means the
+ * card carries no `supportingEvidence`; it may be shown but must not be promoted
+ * to a proposal basis (design: plan-draft probe-contrast §P3).
+ */
+export type PatternVerification = "verified" | "unverified";
+
 export interface MinedPattern {
   id: string;
   type: MinedPatternType;
@@ -235,6 +242,22 @@ export interface MinedPattern {
   confidence: number;
   firstSeen: number;
   lastSeen: number;
+  /**
+   * probe-contrast P3 (additive) — when this pattern applies. Consumer-supplied;
+   * never fabricated by the miner (absent ⇒ unset).
+   */
+  applicableSituation?: string;
+  /**
+   * probe-contrast P3 (additive) — refs to the contrast/evidence records that
+   * back this card (e.g. a P1 contrast id). Absent/empty ⇒ `unverified`.
+   */
+  supportingEvidence?: string[];
+  /**
+   * probe-contrast P3 (additive) — promotion status, stamped by PatternLibrary
+   * (derived from `supportingEvidence`). Absent on hand-built cards; use
+   * `patternVerification()` to derive it.
+   */
+  verification?: PatternVerification;
 }
 
 export interface ExecutionTrajectory {

@@ -10,6 +10,10 @@ export interface PatternSummary {
   pattern: string;
   type: string;
   confidence: number;
+  /** probe-contrast P3 — promotion status (unverified cards carry no evidence). */
+  verification?: "verified" | "unverified";
+  /** probe-contrast P3 — mandatory reuse-time re-verification notice. */
+  notice?: string;
 }
 
 export interface IRSICapability {
