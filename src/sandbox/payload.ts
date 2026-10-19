@@ -33,6 +33,12 @@ export interface CandidatePayload {
   files: PayloadFile[];
   /** Self-declared metric dimension the payload expects to improve (drives §5.2 labelling). */
   declaredMetric?: string;
+  /**
+   * probe-contrast P1 (additive): the proposal's scorer value, when known. The
+   * loop uses it to gate paired execution (only candidates at/above the
+   * configured `minScore` are collected). Absent ⇒ ungated.
+   */
+  score?: number;
   /** Payload author self-disclosure (human / offline agent draft), for audit (R3). */
   authoredBy: string;
 }
@@ -96,6 +102,11 @@ export function validatePayload(raw: unknown): PayloadValidation {
     return { ok: false, error: "payload.declaredMetric must be a string when present" };
   }
 
+  const score = raw.score;
+  if (score !== undefined && (typeof score !== "number" || !Number.isFinite(score))) {
+    return { ok: false, error: "payload.score must be a finite number when present" };
+  }
+
   return {
     ok: true,
     payload: {
@@ -103,6 +114,7 @@ export function validatePayload(raw: unknown): PayloadValidation {
       targetModule: targetModule as SandboxTargetModule,
       files: resolvedFiles,
       ...(declaredMetric !== undefined ? { declaredMetric } : {}),
+      ...(score !== undefined ? { score } : {}),
       authoredBy,
     },
   };

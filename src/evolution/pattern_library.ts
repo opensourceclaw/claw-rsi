@@ -6,6 +6,7 @@ import type {
   MinedPattern,
   MinedPatternType,
   PatternLibraryConfig,
+  PatternVerification,
   ProjectResult,
 } from "./types.js";
 
@@ -16,6 +17,33 @@ const DEFAULTS = {
   minProjects: 2,
   maxPatterns: 100,
 } as const;
+
+// ---------------------------------------------------------------------------
+// probe-contrast P3 — evidence-backed cards + reuse-time re-verification
+// ---------------------------------------------------------------------------
+
+/**
+ * probe-contrast P3 — mandatory reuse-time notice. A library fact is a
+ * hypothesis, not a fact: any consumer that surfaces a card to drive work must
+ * carry this notice (design: plan-draft probe-contrast §P3).
+ */
+export const PATTERN_REVERIFY_NOTICE =
+  "Library fact is a hypothesis — re-verify against current evidence before use.";
+
+/** P3 — derive a card's promotion status from its `supportingEvidence`. */
+export function patternVerification(pattern: MinedPattern): PatternVerification {
+  return pattern.supportingEvidence !== undefined && pattern.supportingEvidence.length > 0
+    ? "verified"
+    : "unverified";
+}
+
+/**
+ * P3 — promotion gate: only evidence-backed cards may become a proposal basis.
+ * A card with no `supportingEvidence` is `unverified` and never promoted.
+ */
+export function isPromotable(pattern: MinedPattern): boolean {
+  return patternVerification(pattern) === "verified";
+}
 
 /**
  * Central library that mines, merges, validates, and stores cross-project
@@ -90,9 +118,13 @@ export class PatternLibrary {
     // 4. Cross-project validation against ALL accumulated results.
     const validated = this.validator.validateGroup(merged, this._projectResults);
 
+    // 4b. P3 — stamp promotion status (derived from supportingEvidence; a card
+    // with no evidence is marked `unverified`, never fabricated as verified).
+    const stamped = validated.map((p) => ({ ...p, verification: patternVerification(p) }));
+
     // 5. Persist validated patterns.
     this._store.clear();
-    for (const pattern of validated) {
+    for (const pattern of stamped) {
       this._store.set(pattern.id, pattern);
     }
 
@@ -100,7 +132,27 @@ export class PatternLibrary {
     this._trimToMax();
 
     // 7. Return patterns that were added in this update cycle.
-    return validated.filter((p) => !beforeIds.has(p.id));
+    return stamped.filter((p) => !beforeIds.has(p.id));
+  }
+
+  /**
+   * P3 — promotion surface: cards eligible to become a proposal basis. Only
+   * evidence-backed (`verified`) cards qualify; `unverified` cards stay
+   * queryable but are never promoted.
+   */
+  promotable(): MinedPattern[] {
+    return this.getAll().filter(isPromotable);
+  }
+
+  /**
+   * P3 — resolve a card for reuse. Any consumer referencing a stored card must
+   * carry the returned `notice` (a library fact is a hypothesis, not a fact).
+   * Returns null when the id is unknown.
+   */
+  reference(id: string): { pattern: MinedPattern; notice: string } | null {
+    const pattern = this._store.get(id);
+    if (pattern === undefined) return null;
+    return { pattern, notice: PATTERN_REVERIFY_NOTICE };
   }
 
   /**

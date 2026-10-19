@@ -6,7 +6,7 @@ import { Analyzer } from "../analyzer.js";
 import { HistoryStore } from "../history-store.js";
 import { EffectTracker } from "../effect-tracker.js";
 import { ReflectStage } from "../reflect-stage.js";
-import { PatternLibrary } from "../evolution/pattern_library.js";
+import { PatternLibrary, PATTERN_REVERIFY_NOTICE, patternVerification } from "../evolution/pattern_library.js";
 import { RSIScheduler } from "../scheduler.js";
 import type { SchedulerConfig, SchedulerState } from "../scheduler.js";
 import { exportCycleEvidence } from "../interop/cycle-evidence.js";
@@ -80,6 +80,10 @@ export class RSICapability implements IRSICapability {
       pattern: p.content,
       type: p.type ?? "unknown",
       confidence: p.confidence,
+      // P3 — every surfaced card carries its promotion status + the mandatory
+      // reuse-time notice (a library fact is a hypothesis, not a fact).
+      verification: patternVerification(p),
+      notice: PATTERN_REVERIFY_NOTICE,
     }));
   }
 

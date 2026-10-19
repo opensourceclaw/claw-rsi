@@ -38,11 +38,14 @@ import {
   type MeasureResult,
 } from "./measure-runner.js";
 import { loadPayloadsFromDir, type CandidatePayload, type SandboxTargetModule } from "./payload.js";
+import { buildBehaviorContrast } from "./contrast.js";
 import { appendMeasureRun, loadMeasureRuns, type MeasureRunEntry } from "./run-ledger.js";
 
 export const MEASURE_MAX_CANDIDATES_DEFAULT = 3;
 export const MEASURE_SINGLE_TIMEOUT_MS_DEFAULT = 60_000;
 export const MEASURE_CONSECUTIVE_FAILURE_LIMIT_DEFAULT = 3;
+/** probe-contrast P1: paired execution is gated to candidates at/above this score. */
+export const MEASURE_MIN_SCORE_DEFAULT = 0;
 
 /** Mirrors EffectTracker's EFFECT_THRESHOLD (5%) — the improvement gate. */
 const EFFECT_THRESHOLD = 0.05;
@@ -182,6 +185,12 @@ export interface MeasureLoopConfig {
   maxCandidatesPerCycle: number;
   singleTimeoutMs: number;
   consecutiveFailureLimit: number;
+  /**
+   * probe-contrast P1: only candidates whose payload `score` is at/above this
+   * value are collected for paired execution. `0` (default) disables the gate —
+   * a payload without a `score` is always collected.
+   */
+  minScore: number;
 }
 
 export interface MeasureLoopOptions {
@@ -228,6 +237,7 @@ export class SandboxMeasureLoop {
       singleTimeoutMs: opts.config?.singleTimeoutMs ?? MEASURE_SINGLE_TIMEOUT_MS_DEFAULT,
       consecutiveFailureLimit:
         opts.config?.consecutiveFailureLimit ?? MEASURE_CONSECUTIVE_FAILURE_LIMIT_DEFAULT,
+      minScore: opts.config?.minScore ?? MEASURE_MIN_SCORE_DEFAULT,
     };
     this.historyStore =
       opts.historyStore ?? new HistoryStore(path.join(opts.workspace, ".devclaw", "rsi-history.json"));
@@ -248,12 +258,17 @@ export class SandboxMeasureLoop {
     return this.tripped;
   }
 
-  /** Load valid payloads from the configured payload directory (defective ones are skipped). */
+  /**
+   * Load valid payloads from the configured payload directory (defective ones are
+   * skipped). probe-contrast P1: when `minScore > 0`, a payload carrying a `score`
+   * below the gate is dropped (a payload without a `score` is never gated).
+   */
   collectCandidates(): CandidatePayload[] {
     if (this.opts.payloadDir === undefined) return [];
     return loadPayloadsFromDir(this.opts.payloadDir)
       .filter((v): v is { ok: true; payload: CandidatePayload } => v.ok && v.payload !== undefined)
-      .map((v) => v.payload);
+      .map((v) => v.payload)
+      .filter((p) => this.config.minScore <= 0 || p.score === undefined || p.score >= this.config.minScore);
   }
 
   /** Manual recovery only (ruling R7) — never called automatically. */
@@ -355,6 +370,21 @@ export class SandboxMeasureLoop {
       });
       this.writeEffect(payload, before.metrics, after.metrics, delta, effect, provenance, started);
 
+      // probe-contrast P1: turn the measured pair into a named behavior contrast
+      // record (reference = matched config, candidate = payload applied). A
+      // record, not a score; surfaced on the ledger + evidence export.
+      const contrast = buildBehaviorContrast({
+        contrastId: `${runId}-contrast`,
+        at: base.at,
+        proposalId: payload.proposalId,
+        targetModule: payload.targetModule,
+        runId,
+        baseSha: this.opts.baseSha,
+        before: before.metrics,
+        after: after.metrics,
+        provenance,
+      });
+
       return {
         ...base,
         command: after.effectiveCommand,
@@ -362,6 +392,7 @@ export class SandboxMeasureLoop {
         after: after.metrics,
         delta,
         effect,
+        contrast,
         outcome: "measured",
         wallClockMs: this.now().getTime() - started,
       };
