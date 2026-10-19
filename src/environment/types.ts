@@ -140,7 +140,7 @@ export interface MeasureSpec {
   /** Workspace uses the `{jsonOutputFile}` token contract. */
   readonly command: string;
   readonly timeoutMs: number;
-  /** M1 supports 1 only; stability sampling (k trials) lands with S3. */
+  /** k trials; `k > 1` yields `Measurement.repeatSamples` for δ_observed (S3). */
   readonly repeats: number;
   readonly artifacts: {
     readonly jsonOutputFile?: string;
@@ -165,8 +165,13 @@ export interface Measurement {
   readonly envId: string;
   readonly profileRef: string;
   readonly regime: RegimeLabel | null;
-  /** null = no source; never filled with 0. */
+  /** null = no source; never filled with 0. Median across repeats when k > 1. */
   readonly metrics: Readonly<Record<string, number>> | null;
+  /**
+   * S3 (additive) — per-metric samples when `repeats > 1` (the δ_observed
+   * source). Absent for a single measurement (never fabricated).
+   */
+  readonly repeatSamples?: Readonly<Record<string, ReadonlyArray<number>>>;
   readonly cost: {
     readonly wallClockMs: number;
     /** null = no source (E1 discipline). */

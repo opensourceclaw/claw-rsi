@@ -111,6 +111,12 @@ export interface CycleRecord {
    * `regime`/`revealAt` are omitted when the source has no value.
    */
   environment?: EnvironmentAnnotation;
+  /**
+   * S3 (additive): drift signals from the deterministic trajectory monitors and
+   * the behavioral-distribution detector. Omitted when none are supplied
+   * (byte-identical exports for existing consumers).
+   */
+  driftSignals?: DriftSignalEvidence[];
 }
 
 /** S4-M3 — environment annotation face (all values sourced, never fabricated). */
@@ -121,6 +127,15 @@ export interface EnvironmentAnnotation {
   regime?: string;
   /** Epoch ms; omitted when the task source has no reveal stamp. */
   revealAt?: number;
+}
+
+/** S3 — one drift signal on the evidence export face. */
+export interface DriftSignalEvidence {
+  kind: string;
+  /** Regime id when the signal is regime-scoped; omitted otherwise. */
+  regime?: string;
+  detail: string;
+  observedAt: number;
 }
 
 /** S2 — evidence-export face of one persisted experience card. */
@@ -154,6 +169,8 @@ export interface BuildCycleRecordInput {
   includeExperienceCards?: boolean;
   /** S4-M3 — attach the environment annotation when supplied (absent ⇒ omitted). */
   environmentAnnotation?: EnvironmentAnnotation;
+  /** S3 — drift signals to attach (absent/empty ⇒ key omitted). */
+  driftSignals?: readonly DriftSignalEvidence[];
 }
 
 export interface CycleEvidenceInput {
@@ -173,6 +190,8 @@ export interface CycleEvidenceInput {
   includeExperienceCards?: boolean;
   /** S4-M3 — environment annotation (absent ⇒ key omitted). */
   environmentAnnotation?: EnvironmentAnnotation;
+  /** S3 — drift signals to attach (absent/empty ⇒ key omitted). */
+  driftSignals?: readonly DriftSignalEvidence[];
 }
 
 export interface CycleEvidenceResult {
@@ -372,6 +391,11 @@ export function buildCycleRecord(input: BuildCycleRecordInput): CycleRecord {
   if (input.environmentAnnotation !== undefined) {
     record.environment = { ...input.environmentAnnotation };
   }
+
+  // S3 — drift signals (additive; absent when none are supplied).
+  if (input.driftSignals !== undefined && input.driftSignals.length > 0) {
+    record.driftSignals = [...input.driftSignals];
+  }
   return record;
 }
 
@@ -520,6 +544,7 @@ export async function exportCycleEvidence(input: CycleEvidenceInput): Promise<Cy
     includeCandidates: input.includeCandidates,
     includeExperienceCards: input.includeExperienceCards,
     environmentAnnotation: input.environmentAnnotation,
+    driftSignals: input.driftSignals,
   });
   const refs = deriveEvidenceRefs(record, input.workspace);
   const time = new Date(nowMs).toISOString();

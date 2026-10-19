@@ -24,7 +24,9 @@ import {
   runMeasurement,
   substituteOutputToken,
   type MeasureCommandRunner,
+  type MeasureResult,
 } from "../sandbox/measure-runner.js";
+import { aggregateRepeatMetrics } from "../sandbox/stability.js";
 import type { CandidatePayload } from "../sandbox/payload.js";
 import {
   assertTaskCarriesNoPermissions,
@@ -309,10 +311,9 @@ export class ContainerEnvironment implements Environment {
     const state = this.require(handle);
     // Governance guard: task supply never carries authority (ruling requirement).
     assertTaskCarriesNoPermissions(request.task);
-    if (request.spec.repeats !== 1) {
-      throw new RangeError(
-        `ContainerEnvironment supports repeats=1 only (got ${request.spec.repeats}); stability sampling lands with S3`,
-      );
+    const repeats = request.spec.repeats;
+    if (!Number.isInteger(repeats) || repeats < 1) {
+      throw new RangeError(`repeats must be a positive integer; got ${repeats}`);
     }
 
     const containerJson =
@@ -328,44 +329,78 @@ export class ContainerEnvironment implements Environment {
       return this.failed(state, request, `measurement command is missing the {jsonOutputFile} token`);
     }
 
-    for (const file of [hostJson, hostCoverage]) {
-      try {
-        fs.rmSync(file, { force: true });
-      } catch {
-        // best-effort, same as the loop
+    const started = Date.now();
+    const results: MeasureResult[] = [];
+    for (let i = 0; i < repeats; i++) {
+      for (const file of [hostJson, hostCoverage]) {
+        try {
+          fs.rmSync(file, { force: true });
+        } catch {
+          // best-effort, same as the loop
+        }
       }
+
+      let containerExit = 0;
+      let containerStderr = "";
+      const result = runMeasurement({
+        cwd: state.workDir,
+        // The injected runner below owns execution; this string is unused.
+        command: request.spec.command,
+        timeoutMs: request.spec.timeoutMs,
+        jsonOutputFile: hostJson,
+        coverageSummaryFile: hostCoverage,
+        run: (): { exitCode: number; stdout: string; stderr: string } => {
+          const executed = this.commandRunner(
+            this.runtime.executable,
+            buildContainerRunArgs({
+              image: this.opts.image,
+              workDir: state.workDir,
+              command: substituted,
+              memoryLimit: this.opts.memoryLimit,
+              cpuLimit: this.opts.cpuLimit,
+              pidsLimit: this.opts.pidsLimit,
+              network: this.opts.network,
+            }),
+            request.spec.timeoutMs,
+          );
+          containerExit = executed.exitCode;
+          containerStderr = executed.stderr;
+          return { exitCode: executed.exitCode, stdout: executed.stdout, stderr: executed.stderr };
+        },
+      });
+      if (!result.ok) {
+        return {
+          ...this.failed(
+            state,
+            request,
+            diagnoseContainerError(
+              result.error ?? "measurement failed",
+              containerExit,
+              containerStderr,
+            ),
+          ),
+          cost: { wallClockMs: Date.now() - started, tokens: null, caliber: null },
+        };
+      }
+      results.push(result);
     }
 
-    let containerExit = 0;
-    let containerStderr = "";
-    const started = Date.now();
-    const result = runMeasurement({
-      cwd: state.workDir,
-      // The injected runner below owns execution; this string is unused.
-      command: request.spec.command,
-      timeoutMs: request.spec.timeoutMs,
-      jsonOutputFile: hostJson,
-      coverageSummaryFile: hostCoverage,
-      run: (): { exitCode: number; stdout: string; stderr: string } => {
-        const executed = this.commandRunner(
-          this.runtime.executable,
-          buildContainerRunArgs({
-            image: this.opts.image,
-            workDir: state.workDir,
-            command: substituted,
-            memoryLimit: this.opts.memoryLimit,
-            cpuLimit: this.opts.cpuLimit,
-            pidsLimit: this.opts.pidsLimit,
-            network: this.opts.network,
-          }),
-          request.spec.timeoutMs,
-        );
-        containerExit = executed.exitCode;
-        containerStderr = executed.stderr;
-        return { exitCode: executed.exitCode, stdout: executed.stdout, stderr: executed.stderr };
-      },
-    });
     const wallClockMs = Date.now() - started;
+    const samples = results.map((result) => result.metrics ?? {});
+    const metrics = repeats === 1 ? results[0].metrics : aggregateRepeatMetrics(samples);
+    const repeatSamples =
+      repeats > 1
+        ? Object.fromEntries(
+            [...new Set(samples.flatMap((sample) => Object.keys(sample)))]
+              .sort()
+              .map((key) => [
+                key,
+                samples
+                  .map((sample) => sample[key])
+                  .filter((value): value is number => typeof value === "number"),
+              ]),
+          )
+        : undefined;
 
     return {
       taskId: request.task.taskId,
@@ -373,13 +408,11 @@ export class ContainerEnvironment implements Environment {
       envId: this.id,
       profileRef: state.profileRef,
       regime: request.task.regime,
-      metrics: result.metrics,
+      metrics,
+      ...(repeatSamples !== undefined ? { repeatSamples } : {}),
       cost: { wallClockMs, tokens: null, caliber: null },
       traceRef: null,
-      outcome: result.ok ? "measured" : "failed",
-      ...(result.ok
-        ? {}
-        : { error: diagnoseContainerError(result.error ?? "measurement failed", containerExit, containerStderr) }),
+      outcome: "measured",
       measuredAt: Date.now(),
       revealAt: request.task.reveal?.at ?? null,
     };
