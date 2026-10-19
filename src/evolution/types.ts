@@ -26,6 +26,18 @@ export type EvoRisk = "low" | "medium" | "high";
  */
 export type ProposalDimension = "invariant" | "domain";
 
+/**
+ * probe-contrast P4 — delivery form. Ordered by standing cost: an always-on
+ * prose directive pays on every turn; the others pay only when triggered. The
+ * scorer's `formCost` dimension reads this; absent ⇒ neutral cost.
+ */
+export type ProposalForm =
+  | "always-on-prose"
+  | "skill"
+  | "script"
+  | "subagent"
+  | "plugin-hook";
+
 export interface EvoProposal {
   id: string;
   title: string;
@@ -41,6 +53,17 @@ export interface EvoProposal {
    * was not configured with axes (legacy single-track behavior).
    */
   dimension?: ProposalDimension;
+  /**
+   * probe-contrast P4 (additive): the delivery form. Drives the scorer's formCost
+   * dimension. Absent ⇒ neutral cost (legacy scores unchanged).
+   */
+  form?: ProposalForm;
+  /** probe-contrast P4 (additive): when this proposal triggers, e.g. a file glob or event. */
+  triggerLine?: string;
+  /** probe-contrast P4 (additive): script paths this proposal references. */
+  referencedScripts?: string[];
+  /** probe-contrast P4 (additive): script paths actually attached to the proposal. */
+  attachedScripts?: string[];
 }
 
 // ---------------------------------------------------------------------------
@@ -63,6 +86,7 @@ export type GateName =
   | "governance"
   | "leakage"
   | "domainGuard"
+  | "formContract"
   | "noiseFloor"
   | "shaping"
   | "cost";

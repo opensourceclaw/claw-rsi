@@ -93,6 +93,10 @@ export {
   LEAKAGE_LAZY_ACTIONS,
   LEAKAGE_REASON_BENCHMARK,
   LEAKAGE_REASON_LAZY,
+  ALWAYS_ON_TEMPLATE_MARKERS,
+  FORM_CONTRACT_REASON_TRIGGER,
+  FORM_CONTRACT_REASON_TEMPLATE,
+  FORM_CONTRACT_REASON_SCRIPT,
 } from "./evolution/proposal_validator.js";
 export type { ValidatorConfig, ValidateOptions, CandidateGateInput } from "./evolution/proposal_validator.js";
 // v6.3.0 E3 — selection-side gates + DomainGuard
@@ -177,6 +181,7 @@ export type {
   EvoAction,
   EvoRisk,
   ProposalDimension,
+  ProposalForm,
   GateName,
   GateResult,
   GateSegment,
@@ -210,7 +215,7 @@ export type { PullSignalsInput, PullSignalsOutput } from "./tools/rsi_pull_signa
 // v5.2.0 — Effect Tracking & Proposal Prioritization
 export { EffectTracker } from "./effect-tracker.js";
 export type { EffectRecord, EffectSummary, PrecisionFace, WindowScan } from "./effect-tracker.js";
-export { ProposalScorer } from "./proposal-scorer.js";
+export { ProposalScorer, FORM_COST_MAP, FORM_COST_NEUTRAL } from "./proposal-scorer.js";
 export type { ProposalScore } from "./proposal-scorer.js";
 export { ProposalQueue } from "./proposal-queue.js";
 export type { ProposalStatus, QueueEntry } from "./proposal-queue.js";
