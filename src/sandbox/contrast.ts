@@ -13,6 +13,7 @@
  */
 
 import type { SandboxTargetModule } from "./payload.js";
+import type { AdmissionResult } from "./admission.js";
 
 /** One side of the pair: the named reference, or the candidate. */
 export interface ContrastSide {
@@ -51,6 +52,13 @@ export interface BehaviorContrast {
   /** The concrete steps that produced the pair. */
   steps: string[];
   provenance: string;
+  /**
+   * Admission judgment on the paired difference (plan A, Harness-RSI §4.2): a
+   * Hoeffding negative upper bound with a fresh validation source. Additive
+   * marking face — absent when no primary-metric pair exists. Never changes the
+   * effect verdict.
+   */
+  admission?: AdmissionResult;
 }
 
 /** The steps that produce every pair, in order (kept explicit for replay). */
@@ -73,6 +81,8 @@ export interface BuildContrastInput {
   before: Record<string, number>;
   after: Record<string, number>;
   provenance: string;
+  /** Admission judgment to attach (plan A). Absent ⇒ the record carries no admission face. */
+  admission?: AdmissionResult;
 }
 
 /**
@@ -117,5 +127,6 @@ export function buildBehaviorContrast(input: BuildContrastInput): BehaviorContra
     differences,
     steps: [...CONTRAST_STEPS],
     provenance: input.provenance,
+    ...(input.admission !== undefined ? { admission: input.admission } : {}),
   };
 }
