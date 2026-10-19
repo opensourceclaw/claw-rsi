@@ -275,9 +275,15 @@ export { PatternMiner } from "./evolution/pattern_miner.js";
 export { PatternMerger } from "./evolution/pattern_merger.js";
 export { CrossProjectValidator } from "./evolution/pattern_cross_validator.js";
 export { PatternLibrary } from "./evolution/pattern_library.js";
+export {
+  PATTERN_REVERIFY_NOTICE,
+  patternVerification,
+  isPromotable,
+} from "./evolution/pattern_library.js";
 export type {
   MinedPattern,
   MinedPatternType,
+  PatternVerification,
   ExecutionTrajectory,
   ProjectResult,
   PatternLibraryConfig,
