@@ -36,7 +36,7 @@ jobs:
           node scripts/probe-suite.mjs \
             --out .devclaw/execution-logs/probe-ci-${{ matrix.run-index }}.json \
             --mode ci \
-            --replay-card spike/actions-runner-probe/cards/devclaw-substage-v10.2.3.json
+            --replay-card tests/fixtures/actions-runner/cards/devclaw-substage-v10.2.3.json
 
       - name: Upload execution log
         if: always()

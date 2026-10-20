@@ -1,0 +1,15 @@
+{
+  "id": "v10.2.3:trajectory",
+  "type": "trajectory",
+  "content": "devclaw substage failure: a pipeline substage failed",
+  "source": "experience-miner:trajectory:devclaw-substage-failed",
+  "frequency": 2,
+  "confidence": 0.6,
+  "firstSeen": 0,
+  "lastSeen": 0,
+  "failureLayer": "trajectory",
+  "activationTiming": "post-feedback",
+  "actors": ["TestAgent (Edith)"],
+  "applicableSituation": "project=devclaw session=v10.2.3 run=v10.2.3",
+  "verification": "unverified"
+}
