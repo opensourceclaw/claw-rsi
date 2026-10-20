@@ -369,6 +369,24 @@ export type {
   MetricComparison,
 } from "./environment/types.js";
 
+// devclaw-pipeline bridge (2026-10-20)
+export {
+  DEVCLAW_FIELD_MAP,
+  runLedgerToPipelineState,
+  devclawTrajectoryGap,
+  devclawStateToTrajectory,
+  buildDevclawImportBatch,
+} from "./interop/devclaw_adapter.js";
+export type {
+  DevclawPipelineState,
+  DevclawGateDoc,
+  DevclawImportEntry,
+  DevclawBatchItem,
+  DevclawFieldGap,
+  DevclawMappingMode,
+  MappedDevclawTrajectory,
+} from "./interop/devclaw_adapter.js";
+
 // S3 — task bank, drift detection, admission gates
 export { JsonTaskBank, TASK_BANK_RELPATH } from "./environment/task-bank.js";
 export type {
@@ -432,7 +450,30 @@ export {
 export type {
   PatternVerifyStatus,
   PatternVerifyResult,
+  RecordVerificationInput,
+  RecordVerificationResult,
 } from "./evolution/pattern_library.js";
+export {
+  DEFAULT_VERIFICATION_POLICY,
+  VERIFICATION_EVENTS_RELPATH,
+  VERIFICATION_POLICY_VERSION,
+  VERIFICATION_SCHEMA_VERSION,
+  VerificationLedger,
+  evaluateVerificationRecord,
+  loadVerificationEvents,
+  makeVerificationEvent,
+  projectVerification,
+} from "./evolution/verification_ledger.js";
+export type {
+  VerificationAction,
+  VerificationAdviceSource,
+  VerificationDecision,
+  VerificationEvent,
+  VerificationEventInput,
+  VerificationEventKind,
+  VerificationOutcome,
+  VerificationProjectionOptions,
+} from "./evolution/verification_ledger.js";
 export {
   PATTERNS_RELPATH,
   patternStorePath,
@@ -444,10 +485,16 @@ export type { AdaptedRunTrajectory } from "./evolution/run_ledger_adapter.js";
 export {
   mineExperienceCards,
   classifyFailureLayer,
+  classifyFailureSignature,
+  parseActor,
+  EXPERIENCE_SIGNATURES,
   EXPERIENCE_LAYER_ORDER,
   EXPERIENCE_LAYER_ACTIVATION,
 } from "./evolution/experience_miner.js";
-export type { MineExperienceOptions } from "./evolution/experience_miner.js";
+export type {
+  MineExperienceOptions,
+  FailureSignature,
+} from "./evolution/experience_miner.js";
 export {
   buildReferenceInjection,
   verifyWithSandboxEvidence,
@@ -467,4 +514,7 @@ export type {
   FailureLayer,
   ActivationTiming,
   OriginRunRef,
+  VerificationPolicy,
+  VerificationRecord,
+  VerificationLifecycleKind,
 } from "./evolution/types.js";

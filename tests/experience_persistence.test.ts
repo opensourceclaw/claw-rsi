@@ -198,12 +198,27 @@ describe("S2 — promotion split (T-SPLIT)", () => {
 describe("S2 — merge keeps provenance + evidence (T-MERGE)", () => {
   it("merger unions originRuns and evidence across runs", () => {
     const merged = new PatternMerger().merge(
-      [card({ id: "a", originRuns: [origin("run-a")], verificationEvidence: ["ev-1"] })],
-      [card({ id: "b", originRuns: [origin("run-b")], verificationEvidence: ["ev-2"] })],
+      [
+        card({
+          id: "a",
+          originRuns: [origin("run-a")],
+          verificationEvidence: ["ev-1"],
+          actors: ["TestAgent (Edith)"],
+        }),
+      ],
+      [
+        card({
+          id: "b",
+          originRuns: [origin("run-b")],
+          verificationEvidence: ["ev-2"],
+          actors: ["CodeAgent (Jarvis)"],
+        }),
+      ],
     );
     expect(merged).toHaveLength(1);
     expect(merged[0].originRuns?.map((ref) => ref.runId).sort()).toEqual(["run-a", "run-b"]);
     expect(merged[0].verificationEvidence).toEqual(["ev-1", "ev-2"]);
+    expect(merged[0].actors).toEqual(["TestAgent (Edith)", "CodeAgent (Jarvis)"]);
     expect(merged[0].verification).toBe("verified");
   });
 
