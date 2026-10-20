@@ -14,11 +14,17 @@ function tmp(): string {
 }
 
 const SCRIPT = path.resolve("scripts/probe-suite.mjs");
-const CARD = path.resolve(
-  "spike/actions-runner-probe/cards/devclaw-substage-v10.2.3.json",
-);
+const CARD_REL = "tests/fixtures/actions-runner/cards/devclaw-substage-v10.2.3.json";
+const CARD = path.resolve(CARD_REL);
+const WORKFLOW = path.resolve(".github/workflows/probe-environment.yml");
 
 describe("probe-suite", () => {
+  it("keeps the replay card tracked and in sync with the workflow", () => {
+    expect(fs.existsSync(CARD)).toBe(true);
+    const workflow = fs.readFileSync(WORKFLOW, "utf-8");
+    expect(workflow).toContain(CARD_REL);
+  });
+
   it("writes a four-field execution log with measured metrics and a replay verdict", () => {
     const dir = tmp();
     const out = path.join(dir, "probe.json");
