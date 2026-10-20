@@ -1,3 +1,17 @@
+## [6.11.0] - 2026-10-20
+
+### Added
+
+- **devclaw-pipeline import adapter** (`src/interop/devclaw_adapter.ts`) — strict/derived mapping of devclaw pipeline-state into claw-rsi trajectories; idempotent batch import; no fabricated errors/files (16/16 real corpus imported).
+- **devclaw substage-failure signature** (`experience_miner.ts`) — first real experience cards from devclaw corpus (trajectory layer, actor-aware).
+- **Verification loop v0.11** (`verification_ledger.ts`, PatternLibrary) — append-only verification event ledger, promotion/demotion/decay gates (policy v1: 3 runs/2 successes/60%/2 sources), scenarioKey merge guard, auto/manual stats split.
+- **Behavior vector monitor** (`diagnostics/behavior_vector_monitor.ts`) — 3-gate alert surface over devclaw pipeline behavior vectors (alert-only, observation window 2026-10-20 → 11-03).
+- **Actions-runner environment profile** — 3-tier environment routing (local/container/actions-runner), probe suite, first cross-environment comparison (local vs CI, migration verdict needs-rewrite 6/6 consistent).
+
+### Context
+
+First release with real devclaw corpus flowing through the RSI loop: 16 execution-logs -> 16/16 strict parse -> 1 scenario card (unverified) -> drift baseline insufficient-data (honest). Eligibility standard for L3/L4 frozen at docs/l3-l4-eligibility-standard-frozen-20261020.md.
+
 ## [6.10.0] - 2026-10-20
 
 ### Added
