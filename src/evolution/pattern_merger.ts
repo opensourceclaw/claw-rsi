@@ -38,6 +38,8 @@ function carryS2Fields(target: MinedPattern, incoming: MinedPattern): void {
   if (target.activationTiming === undefined) target.activationTiming = incoming.activationTiming;
   const origins = unionOriginRuns(target.originRuns, incoming.originRuns);
   if (origins.length > 0) target.originRuns = origins;
+  const actors = unionStrings(target.actors, incoming.actors);
+  if (actors.length > 0) target.actors = actors;
   const evidence = unionStrings(target.verificationEvidence, incoming.verificationEvidence);
   if (evidence.length > 0) target.verificationEvidence = evidence;
   const legacy = unionStrings(target.supportingEvidence, incoming.supportingEvidence);
@@ -160,6 +162,7 @@ export class PatternMerger {
           ...(inc.supportingEvidence !== undefined
             ? { supportingEvidence: [...inc.supportingEvidence] }
             : {}),
+          ...(inc.actors !== undefined ? { actors: [...inc.actors] } : {}),
         });
       }
     }
@@ -252,6 +255,7 @@ export class PatternMerger {
       (acc, p) => unionStrings(acc, p.supportingEvidence),
       [],
     );
+    const actors = similar.reduce<string[]>((acc, p) => unionStrings(acc, p.actors), []);
     const sameLayer = similar.every((p) => p.failureLayer === similar[0].failureLayer);
     const sameTiming = similar.every((p) => p.activationTiming === similar[0].activationTiming);
 
@@ -271,6 +275,7 @@ export class PatternMerger {
         ? { activationTiming: similar[0].activationTiming }
         : {}),
       ...(originRuns.length > 0 ? { originRuns } : {}),
+      ...(actors.length > 0 ? { actors } : {}),
       ...(verificationEvidence.length > 0 ? { verificationEvidence } : {}),
       ...(supportingEvidence.length > 0 ? { supportingEvidence } : {}),
     };

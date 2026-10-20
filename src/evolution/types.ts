@@ -342,6 +342,11 @@ export interface MinedPattern {
    */
   originRuns?: OriginRunRef[];
   /**
+   * devclaw substage classifier (additive) — responsible actor(s) parsed from
+   * error context (e.g. "TestAgent (Edith)"). Absent when no actor source.
+   */
+  actors?: string[];
+  /**
    * S2 (additive) — validation evidence refs. This (or the legacy
    * `supportingEvidence`) is the ONLY promotion input. Kept separate from
    * `originRuns` so provenance cannot trigger auto-promotion.

@@ -441,10 +441,16 @@ export type { AdaptedRunTrajectory } from "./evolution/run_ledger_adapter.js";
 export {
   mineExperienceCards,
   classifyFailureLayer,
+  classifyFailureSignature,
+  parseActor,
+  EXPERIENCE_SIGNATURES,
   EXPERIENCE_LAYER_ORDER,
   EXPERIENCE_LAYER_ACTIVATION,
 } from "./evolution/experience_miner.js";
-export type { MineExperienceOptions } from "./evolution/experience_miner.js";
+export type {
+  MineExperienceOptions,
+  FailureSignature,
+} from "./evolution/experience_miner.js";
 export {
   buildReferenceInjection,
   verifyWithSandboxEvidence,
