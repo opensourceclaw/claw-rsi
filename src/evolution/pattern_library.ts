@@ -1,7 +1,21 @@
+import * as path from "node:path";
+
 import { PatternMiner } from "./pattern_miner.js";
 import { PatternMerger } from "./pattern_merger.js";
 import { CrossProjectValidator } from "./pattern_cross_validator.js";
 import { loadStoredPatterns, savePatternsAtomic } from "./pattern_store.js";
+import {
+  DEFAULT_VERIFICATION_POLICY,
+  VerificationLedger,
+  evaluateVerificationRecord,
+} from "./verification_ledger.js";
+import type {
+  VerificationAction,
+  VerificationAdviceSource,
+  VerificationDecision,
+  VerificationEvent,
+  VerificationOutcome,
+} from "./verification_ledger.js";
 import type {
   ExecutionTrajectory,
   FailureLayer,
@@ -10,6 +24,8 @@ import type {
   PatternLibraryConfig,
   PatternVerification,
   ProjectResult,
+  VerificationPolicy,
+  VerificationRecord,
 } from "./types.js";
 
 const DEFAULTS = {
@@ -38,6 +54,8 @@ export const PATTERN_REVERIFY_NOTICE =
  * legacy P3 input. `originRuns` is provenance and NEVER promotes a card.
  */
 export function patternVerification(pattern: MinedPattern): PatternVerification {
+  // v0.11: the ledger projection is authoritative when present.
+  if (pattern.verificationRecord !== undefined) return pattern.verificationRecord.status;
   const evidence = pattern.verificationEvidence ?? pattern.supportingEvidence;
   return evidence !== undefined && evidence.length > 0 ? "verified" : "unverified";
 }
@@ -53,6 +71,32 @@ export interface PatternVerifyResult {
   card?: MinedPattern;
   /** Set when `status === "requires-human-confirmation"`. */
   layer?: FailureLayer;
+}
+
+/** v0.11 — one re-verification observation for a scenario. */
+export interface RecordVerificationInput {
+  scenarioKey: string;
+  runId: string;
+  pipelineId?: string | null;
+  project?: string | null;
+  actor?: string | null;
+  outcome: VerificationOutcome;
+  adviceApplied: boolean;
+  adviceSource?: VerificationAdviceSource;
+  evidenceRef?: string | null;
+  observedAt?: number;
+  /** Capture/decision time; defaults to observedAt or now. */
+  now?: number;
+  reason?: string;
+}
+
+export interface RecordVerificationResult {
+  status: "recorded" | "not-found";
+  action: VerificationAction;
+  duplicate: boolean;
+  event: VerificationEvent | null;
+  record: VerificationRecord | null;
+  card: MinedPattern | null;
 }
 
 /** S2 — skill/trajectory attribution is heuristic; promotion needs a human. */
@@ -80,6 +124,8 @@ export class PatternLibrary {
   private _projectResults: ProjectResult[];
   private readonly _maxPatterns: number;
   private readonly _storagePath: string | null;
+  private readonly _ledger: VerificationLedger;
+  private readonly _policy: VerificationPolicy;
 
   constructor(config?: PatternLibraryConfig) {
     this.miner = new PatternMiner({
@@ -97,11 +143,19 @@ export class PatternLibrary {
     this._projectResults = [];
     this._maxPatterns = config?.maxPatterns ?? DEFAULTS.maxPatterns;
     this._storagePath = config?.storagePath ?? null;
+    this._policy = { ...DEFAULT_VERIFICATION_POLICY, ...(config?.verificationPolicy ?? {}) };
+    const ledgerPath =
+      config?.verificationLedgerPath ??
+      (this._storagePath !== null
+        ? path.join(path.dirname(this._storagePath), "rsi-verification-events.jsonl")
+        : null);
+    this._ledger = new VerificationLedger(ledgerPath);
     if (this._storagePath !== null) {
-      // Cross-process rehydration. Tolerant read; verification is re-derived
-      // from evidence only (originRuns never promote).
+      // Cross-process rehydration. The ledger projection is authoritative;
+      // legacy evidence-only cards keep their legacy status until they gain a
+      // record (no silent demotion on migration).
       for (const card of loadStoredPatterns(this._storagePath)) {
-        const stamped = { ...card, verification: patternVerification(card) };
+        const stamped = this._stampCard({ ...card, verification: patternVerification(card) });
         this._store.set(stamped.id, stamped);
       }
       this._trimToMax();
@@ -150,9 +204,11 @@ export class PatternLibrary {
     // 4. Cross-project validation against ALL accumulated results.
     const validated = this.validator.validateGroup(merged, this._projectResults);
 
-    // 4b. P3 — stamp promotion status (derived from supportingEvidence; a card
-    // with no evidence is marked `unverified`, never fabricated as verified).
-    const stamped = validated.map((p) => ({ ...p, verification: patternVerification(p) }));
+    // 4b. P3/v0.11 — stamp promotion status. Ledger projection wins when a
+    // scenarioKey exists; legacy evidence remains the fallback.
+    const stamped = validated.map((p) =>
+      this._stampCard({ ...p, verification: patternVerification(p) }),
+    );
 
     // 5. Persist validated patterns.
     this._store.clear();
@@ -178,10 +234,9 @@ export class PatternLibrary {
   ingestCards(cards: readonly MinedPattern[]): MinedPattern[] {
     const beforeIds = new Set(this._store.keys());
     const merged = this.merger.merge(Array.from(this._store.values()), [...cards]);
-    const stamped = merged.map((card) => ({
-      ...card,
-      verification: patternVerification(card),
-    }));
+    const stamped = merged.map((card) =>
+      this._stampCard({ ...card, verification: patternVerification(card) }),
+    );
 
     this._store.clear();
     for (const card of stamped) this._store.set(card.id, card);
@@ -233,14 +288,242 @@ export class PatternLibrary {
       return { status: "requires-human-confirmation", card, layer };
     }
 
+    const now = (opts.now ?? Date.now)();
     const evidenceRefs = Array.from(
       new Set([...(card.verificationEvidence ?? card.supportingEvidence ?? []), evidence]),
     );
     card.verificationEvidence = evidenceRefs;
-    card.verification = patternVerification(card);
-    card.lastValidatedAt = (opts.now ?? Date.now)();
+
+    if (card.scenarioKey !== undefined) {
+      // v0.11 manual lane: recorded as a lifecycle event, not a counted
+      // reverification. It is excluded from the auto/manual split accordingly.
+      this._ledger.append({
+        kind: "human-confirmation",
+        scenarioKey: card.scenarioKey,
+        cardId: card.id,
+        cardLayer: card.failureLayer ?? null,
+        runId: null,
+        outcome: "success",
+        adviceApplied: true,
+        adviceSource: "human-attestation",
+        evidenceRef: evidence,
+        observedAt: now,
+        now,
+        policyVersion: this._policy.policyVersion,
+        reason: "manual verification",
+      });
+      const record = this._ledger.project(card.scenarioKey, { policy: this._policy, now });
+      card.verificationRecord = record;
+      card.verification = record.status;
+      card.lastValidatedAt = record.lastPositiveAt ?? record.humanConfirmedAt ?? now;
+    } else {
+      card.verification = patternVerification(card);
+      card.lastValidatedAt = now;
+    }
     this._persist();
     return { status: "verified", card };
+  }
+
+  /**
+   * v0.11 — record one re-verification observation. Appends to the ledger,
+   * re-projects, and applies a promotion/demotion lifecycle event when the
+   * pure gate fires. Idempotent: the same event id is appended once.
+   */
+  recordVerification(input: RecordVerificationInput): RecordVerificationResult {
+    const card = this.getAll().find((candidate) => candidate.scenarioKey === input.scenarioKey);
+    if (card === undefined) {
+      return { status: "not-found", action: "none", duplicate: false, event: null, record: null, card: null };
+    }
+    const now = input.now ?? input.observedAt ?? Date.now();
+    const appended = this._ledger.append({
+      kind: "reverified",
+      scenarioKey: input.scenarioKey,
+      cardId: card.id,
+      cardLayer: card.failureLayer ?? null,
+      runId: input.runId,
+      pipelineId: input.pipelineId ?? null,
+      project: input.project ?? null,
+      actor: input.actor ?? null,
+      outcome: input.outcome,
+      adviceApplied: input.adviceApplied,
+      adviceSource: input.adviceSource ?? null,
+      evidenceRef: input.evidenceRef ?? null,
+      observedAt: input.observedAt ?? now,
+      now,
+      policyVersion: this._policy.policyVersion,
+      reason: input.reason ?? "reverified",
+    });
+
+    let record = this._ledger.project(input.scenarioKey, { policy: this._policy, now });
+    const decision = evaluateVerificationRecord(record, this._policy, {
+      layer: card.failureLayer ?? null,
+      now,
+    });
+    let action: VerificationAction = "none";
+    let event: VerificationEvent = appended.event;
+
+    if (decision.action !== "none") {
+      const kind =
+        decision.action === "promote"
+          ? "promotion"
+          : decision.action === "demote"
+            ? "demotion"
+            : "decay";
+      const lifecycle = this._ledger.append({
+        kind,
+        scenarioKey: input.scenarioKey,
+        cardId: card.id,
+        cardLayer: card.failureLayer ?? null,
+        runId: null,
+        pipelineId: input.pipelineId ?? null,
+        project: input.project ?? null,
+        actor: input.actor ?? null,
+        outcome: decision.action === "promote" ? "success" : decision.action === "demote" ? "failure" : "unknown",
+        adviceApplied: true,
+        adviceSource: null,
+        evidenceRef: input.evidenceRef ?? null,
+        observedAt: now,
+        now,
+        policyVersion: this._policy.policyVersion,
+        reason: decision.reasons.join("; "),
+        gateSnapshot: {
+          distinctRuns: record.countedRuns,
+          successCount: record.successCount,
+          failureCount: record.failureCount,
+          successRate: record.successRate,
+          distinctPipelines: record.distinctPipelines,
+          distinctActors: record.distinctActors,
+          failureStreak: record.failureStreak,
+          reason: decision.reasons.join("; "),
+        },
+      });
+      event = lifecycle.event;
+      action = decision.action;
+      record = this._ledger.project(input.scenarioKey, { policy: this._policy, now });
+    }
+
+    card.verificationRecord = record;
+    card.verification = record.status;
+    if (record.status === "verified") {
+      card.lastValidatedAt = record.lastPositiveAt ?? record.humanConfirmedAt ?? now;
+    }
+    const refs = new Set(card.verificationEvidence ?? []);
+    refs.add(appended.event.evidenceRef ?? appended.event.eventId);
+    card.verificationEvidence = [...refs];
+    this._persist();
+
+    return {
+      status: "recorded",
+      action,
+      duplicate: appended.duplicate,
+      event,
+      record,
+      card,
+    };
+  }
+
+  /** v0.11 — pure eligibility evaluation for one scenario. */
+  evaluateVerification(
+    scenarioKey: string,
+    opts: { now?: number } = {},
+  ): VerificationDecision | null {
+    const card = this.getAll().find((candidate) => candidate.scenarioKey === scenarioKey);
+    if (card === undefined) return null;
+    const now = opts.now ?? Date.now();
+    const record = this._ledger.project(scenarioKey, { policy: this._policy, now });
+    return evaluateVerificationRecord(record, this._policy, {
+      layer: card.failureLayer ?? null,
+      now,
+    });
+  }
+
+  /** v0.11 — idempotent decay sweep for verified cards. */
+  sweepVerificationDecay(now: number = Date.now()): { checked: number; decayed: string[] } {
+    const decayed: string[] = [];
+    for (const card of this.getAll()) {
+      if (card.scenarioKey === undefined) continue;
+      const record = this._ledger.project(card.scenarioKey, { policy: this._policy, now });
+      if (record.status !== "verified") {
+        card.verificationRecord = record;
+        card.verification = record.status;
+        continue;
+      }
+      const decision = evaluateVerificationRecord(record, this._policy, {
+        layer: card.failureLayer ?? null,
+        now,
+      });
+      if (decision.action === "decay") {
+        this._ledger.append({
+          kind: "decay",
+          scenarioKey: card.scenarioKey,
+          cardId: card.id,
+          cardLayer: card.failureLayer ?? null,
+          runId: null,
+          outcome: "unknown",
+          adviceApplied: true,
+          adviceSource: null,
+          observedAt: now,
+          now,
+          policyVersion: this._policy.policyVersion,
+          reason: decision.reasons.join("; "),
+          gateSnapshot: {
+            distinctRuns: record.countedRuns,
+            successCount: record.successCount,
+            failureCount: record.failureCount,
+            successRate: record.successRate,
+            distinctPipelines: record.distinctPipelines,
+            distinctActors: record.distinctActors,
+            failureStreak: record.failureStreak,
+            reason: decision.reasons.join("; "),
+          },
+        });
+        const projected = this._ledger.project(card.scenarioKey, { policy: this._policy, now });
+        card.verificationRecord = projected;
+        card.verification = projected.status;
+        decayed.push(card.id);
+      } else {
+        card.verificationRecord = record;
+        card.verification = record.status;
+      }
+    }
+    if (decayed.length > 0) this._persist();
+    return { checked: this._store.size, decayed };
+  }
+
+  /** v0.11 — L3-2 readout with the mandatory auto/manual split (Q3). */
+  verificationStats(): {
+    total: number;
+    verified: number;
+    unverified: number;
+    verifiedAuto: number;
+    verifiedManual: number;
+    rate: number;
+    byLayer: Record<string, number>;
+    policyVersion: number;
+  } {
+    const byLayer: Record<string, number> = {};
+    let verified = 0;
+    let verifiedAuto = 0;
+    let verifiedManual = 0;
+    for (const card of this._store.values()) {
+      const layer = card.failureLayer ?? card.type;
+      byLayer[layer] = (byLayer[layer] ?? 0) + 1;
+      if (patternVerification(card) !== "verified") continue;
+      verified += 1;
+      if (card.verificationRecord?.lastLifecycleKind === "promotion") verifiedAuto += 1;
+      else verifiedManual += 1;
+    }
+    const total = this._store.size;
+    return {
+      total,
+      verified,
+      unverified: total - verified,
+      verifiedAuto,
+      verifiedManual,
+      rate: total === 0 ? 0 : Math.round((verified / total) * 1e6) / 1e6,
+      byLayer,
+      policyVersion: this._policy.policyVersion,
+    };
   }
 
   /** S2 — persist the current store (no-op without a configured path). */
@@ -297,6 +580,26 @@ export class PatternLibrary {
   // ---------------------------------------------------------------------------
   // Private helpers
   // ---------------------------------------------------------------------------
+
+  /**
+   * v0.11 — stamp a card from the ledger projection. Cards with a scenarioKey
+   * get a record; legacy evidence-verified cards without a record keep their
+   * status (no silent demotion on migration). A record, once present, is
+   * authoritative.
+   */
+  private _stampCard(card: MinedPattern, now = Date.now()): MinedPattern {
+    if (card.scenarioKey === undefined) return card;
+    if (card.verificationRecord === undefined && patternVerification(card) === "verified") {
+      return card;
+    }
+    const record = this._ledger.project(card.scenarioKey, { policy: this._policy, now });
+    card.verificationRecord = record;
+    card.verification = record.status;
+    if (record.status === "verified") {
+      card.lastValidatedAt = record.lastPositiveAt ?? record.humanConfirmedAt ?? card.lastValidatedAt;
+    }
+    return card;
+  }
 
   /**
    * If the library holds more patterns than `_maxPatterns`, discard the

@@ -12,7 +12,9 @@ import * as path from "node:path";
 import { adaptRunLedgerEntry } from "../src/evolution/run_ledger_adapter.js";
 import {
   classifyFailureLayer,
+  classifyFailureSignature,
   mineExperienceCards,
+  parseActor,
   EXPERIENCE_LAYER_ACTIVATION,
 } from "../src/evolution/experience_miner.js";
 import { PatternLibrary } from "../src/evolution/pattern_library.js";
@@ -95,6 +97,46 @@ describe("S2 — four-layer miner", () => {
     expect(classifyFailureLayer("all good")).toBeNull();
   });
 
+  it("classifies devclaw substage failures as trajectory and parses the actor", () => {
+    expect(classifyFailureLayer("substage acceptance failed")).toBe("trajectory");
+    expect(classifyFailureSignature("substage acceptance failed")?.id).toBe(
+      "devclaw-substage-failed",
+    );
+    expect(classifyFailureLayer("substage completed")).toBeNull();
+    expect(classifyFailureLayer("stage RELEASE: completed")).toBeNull();
+    expect(parseActor("stage=TEST actor=TestAgent (Edith) taskRef=inbox/x.md")).toBe(
+      "TestAgent (Edith)",
+    );
+    expect(parseActor("tool=deploy-runner allowed=measure")).toBeNull();
+  });
+
+  it("records actors on a devclaw substage card (real shape, unverified)", () => {
+    const cards = mineExperienceCards(
+      trajectory({
+        errors: [
+          {
+            error: "substage acceptance failed",
+            context: "stage=TEST actor=TestAgent (Edith) taskRef=inbox/a.md",
+          },
+          {
+            error: "substage acceptance failed",
+            context: "stage=TEST actor=TestAgent (Edith) taskRef=inbox/b.md",
+          },
+        ],
+      }),
+      origin("run-devclaw"),
+    );
+
+    expect(cards).toHaveLength(1);
+    const card = cards[0];
+    expect(card.failureLayer).toBe("trajectory");
+    expect(card.frequency).toBe(2);
+    expect(card.actors).toEqual(["TestAgent (Edith)"]);
+    expect(card.source).toBe("experience-miner:trajectory:devclaw-substage-failed");
+    expect(card.verification).toBe("unverified");
+    expect(card.verificationEvidence).toBeUndefined();
+  });
+
   it("emits one card per observed layer with provenance and NO evidence", () => {
     const cards = mineExperienceCards(
       trajectory({
@@ -136,6 +178,38 @@ describe("S2 — four-layer miner", () => {
     expect(cards.find((c) => c.failureLayer === "contract")!.confidence).toBe(0.6);
     expect(cards.find((c) => c.failureLayer === "trajectory")!.confidence).toBe(0.3);
     expect(mineExperienceCards(trajectory({ stdout: ["all good"] }), origin())).toEqual([]);
+  });
+
+  it("end-to-end: a devclaw execution-log fixture adapts and yields one trajectory card", () => {
+    const adapted = adaptRunLedgerEntry({
+      runId: "v10.2.3",
+      ledgerRef: "devclaw:.devclaw/execution-logs/v10.2.3.json",
+      project: "devclaw",
+      session: "v10.2.3",
+      capturedAt: 1_000,
+      stdout: ["stage TEST: completed"],
+      files: { "inbox/inbox-results/a.md": "trajectory-ref" },
+      errors: [
+        {
+          error: "substage acceptance failed",
+          context: "stage=TEST actor=TestAgent (Edith) taskRef=inbox/a.md",
+        },
+        {
+          error: "substage acceptance failed",
+          context: "stage=TEST actor=TestAgent (Edith) taskRef=inbox/b.md",
+        },
+      ],
+      config: { pipelineId: "devclaw-v10.2.3", source: "trajectory" },
+    });
+    expect(adapted).not.toBeNull();
+    const cards = mineExperienceCards(adapted!.trajectory, adapted!.origin);
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toMatchObject({
+      failureLayer: "trajectory",
+      frequency: 2,
+      actors: ["TestAgent (Edith)"],
+      verification: "unverified",
+    });
   });
 
   it("two runs with the same signature merge: frequency and originRuns union", () => {
