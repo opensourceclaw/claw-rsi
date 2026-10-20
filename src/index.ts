@@ -348,6 +348,24 @@ export type {
   MetricComparison,
 } from "./environment/types.js";
 
+// devclaw-pipeline bridge (2026-10-20)
+export {
+  DEVCLAW_FIELD_MAP,
+  runLedgerToPipelineState,
+  devclawTrajectoryGap,
+  devclawStateToTrajectory,
+  buildDevclawImportBatch,
+} from "./interop/devclaw_adapter.js";
+export type {
+  DevclawPipelineState,
+  DevclawGateDoc,
+  DevclawImportEntry,
+  DevclawBatchItem,
+  DevclawFieldGap,
+  DevclawMappingMode,
+  MappedDevclawTrajectory,
+} from "./interop/devclaw_adapter.js";
+
 // S3 — task bank, drift detection, admission gates
 export { JsonTaskBank, TASK_BANK_RELPATH } from "./environment/task-bank.js";
 export type {
