@@ -304,6 +304,55 @@ export type MinedPatternType =
  */
 export type PatternVerification = "verified" | "unverified";
 
+/** v0.11 verification loop — policy parameters (policyVersion = 1). */
+export interface VerificationPolicy {
+  policyVersion: number;
+  minDistinctRuns: number;
+  minSuccesses: number;
+  minSuccessRate: number;
+  minSources: number;
+  demotionWindow: number;
+  demotionConsecutiveFailures: number;
+  decayAfterMs: number;
+  heuristicHumanConfirmation: boolean;
+  repromotionMinNewSuccesses: number;
+}
+
+/** v0.11 — materialized projection of the verification-event ledger. */
+export interface VerificationRecord {
+  status: PatternVerification;
+  countedRuns: number;
+  successCount: number;
+  failureCount: number;
+  successRate: number | null;
+  distinctPipelines: number;
+  distinctActors: number;
+  failureStreak: number;
+  window: {
+    samples: number;
+    successCount: number;
+    failureCount: number;
+    successRate: number | null;
+  };
+  lastEventAt: number | null;
+  lastPositiveAt: number | null;
+  promotedAt: number | null;
+  demotedAt: number | null;
+  decayedAt: number | null;
+  humanConfirmedAt: number | null;
+  lastNegativeLifecycleAt: number | null;
+  newSuccessesSinceLifecycle: number;
+  newRunsSinceLifecycle: number;
+  lastLifecycleKind: VerificationLifecycleKind | null;
+  policyVersion: number;
+}
+
+export type VerificationLifecycleKind =
+  | "promotion"
+  | "demotion"
+  | "decay"
+  | "human-confirmation";
+
 export interface MinedPattern {
   id: string;
   type: MinedPatternType;
@@ -354,6 +403,17 @@ export interface MinedPattern {
   verificationEvidence?: string[];
   /** S2 (additive) — last successful verification time. */
   lastValidatedAt?: number;
+  /**
+   * v0.11 (additive) — stable scenario key. Experience cards use
+   * `<failureLayer>:<signatureId>`; absent ⇒ no automatic verification.
+   */
+  scenarioKey?: string;
+  /**
+   * v0.11 (additive) — materialized projection of the event ledger. When
+   * present it is authoritative for `verification`; when absent, legacy
+   * evidence-only semantics apply.
+   */
+  verificationRecord?: VerificationRecord;
 }
 
 export interface ExecutionTrajectory {
@@ -386,6 +446,13 @@ export interface PatternLibraryConfig {
    * in-memory only (legacy behavior; no file is written).
    */
   storagePath?: string;
+  /**
+   * v0.11 (additive) — verification-event ledger path. Absent ⇒ derived next
+   * to `storagePath`; when both are absent the ledger is in-memory only.
+   */
+  verificationLedgerPath?: string;
+  /** v0.11 (additive) — policy overrides; defaults are policyVersion 1. */
+  verificationPolicy?: Partial<VerificationPolicy>;
 }
 
 // ---------------------------------------------------------------------------
