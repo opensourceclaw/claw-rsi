@@ -412,6 +412,25 @@ export type {
   BehaviorDriftOptions,
 } from "./diagnostics/behavior_drift.js";
 export {
+  monitorBehaviorVectors,
+  buildBehaviorBaseline,
+  loadBehaviorVectors,
+  appendAlerts,
+  BEHAVIOR_VECTOR_SCHEMA_VERSION,
+  BEHAVIOR_VECTOR_DEFAULT_MIN_SAMPLES,
+  BEHAVIOR_ALERTS_RELPATH,
+} from "./diagnostics/behavior_vector_monitor.js";
+export type {
+  BehaviorVector,
+  BehaviorBaseline,
+  BehaviorBaselineOptions,
+  BehaviorAlert,
+  BehaviorAlertKind,
+  MonitorOptions,
+  MonitorReport,
+  GateEvidence,
+} from "./diagnostics/behavior_vector_monitor.js";
+export {
   screenForTaskSpecificContent,
   screenProposalsBeforeScoring,
   TASK_SPECIFIC_PATTERNS,
