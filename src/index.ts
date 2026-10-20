@@ -429,7 +429,30 @@ export {
 export type {
   PatternVerifyStatus,
   PatternVerifyResult,
+  RecordVerificationInput,
+  RecordVerificationResult,
 } from "./evolution/pattern_library.js";
+export {
+  DEFAULT_VERIFICATION_POLICY,
+  VERIFICATION_EVENTS_RELPATH,
+  VERIFICATION_POLICY_VERSION,
+  VERIFICATION_SCHEMA_VERSION,
+  VerificationLedger,
+  evaluateVerificationRecord,
+  loadVerificationEvents,
+  makeVerificationEvent,
+  projectVerification,
+} from "./evolution/verification_ledger.js";
+export type {
+  VerificationAction,
+  VerificationAdviceSource,
+  VerificationDecision,
+  VerificationEvent,
+  VerificationEventInput,
+  VerificationEventKind,
+  VerificationOutcome,
+  VerificationProjectionOptions,
+} from "./evolution/verification_ledger.js";
 export {
   PATTERNS_RELPATH,
   patternStorePath,
@@ -470,4 +493,7 @@ export type {
   FailureLayer,
   ActivationTiming,
   OriginRunRef,
+  VerificationPolicy,
+  VerificationRecord,
+  VerificationLifecycleKind,
 } from "./evolution/types.js";

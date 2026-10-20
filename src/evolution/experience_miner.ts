@@ -203,6 +203,7 @@ export function mineExperienceCards(
       applicableSituation: `project=${trajectory.project} session=${trajectory.session} run=${origin.runId}`,
       failureLayer: layer,
       activationTiming: EXPERIENCE_LAYER_ACTIVATION[layer],
+      scenarioKey: `${layer}:${hit.signature.id}`,
       originRuns: [origin],
       ...(actors.length > 0 ? { actors } : {}),
       verification: "unverified",

@@ -36,6 +36,7 @@ function unionOriginRuns(
 function carryS2Fields(target: MinedPattern, incoming: MinedPattern): void {
   if (target.failureLayer === undefined) target.failureLayer = incoming.failureLayer;
   if (target.activationTiming === undefined) target.activationTiming = incoming.activationTiming;
+  if (target.scenarioKey === undefined) target.scenarioKey = incoming.scenarioKey;
   const origins = unionOriginRuns(target.originRuns, incoming.originRuns);
   if (origins.length > 0) target.originRuns = origins;
   const actors = unionStrings(target.actors, incoming.actors);
@@ -47,7 +48,13 @@ function carryS2Fields(target: MinedPattern, incoming: MinedPattern): void {
   const validated = Math.max(target.lastValidatedAt ?? 0, incoming.lastValidatedAt ?? 0);
   if (validated > 0) target.lastValidatedAt = validated;
   // Evidence-only promotion: provenance (originRuns) never changes verification.
-  if (evidence.length > 0 || legacy.length > 0) target.verification = "verified";
+  // v0.11: once a ledger projection exists, evidence cannot bypass the gate.
+  if (
+    target.verificationRecord === undefined &&
+    (evidence.length > 0 || legacy.length > 0)
+  ) {
+    target.verification = "verified";
+  }
 }
 
 export class PatternMerger {
@@ -123,7 +130,18 @@ export class PatternMerger {
         // different layer is a different card, not a recurrence.
         if (usedIndices.has(i)) continue;
         if (merged[i].type !== inc.type) continue;
-        const sim = this.jaccardSimilarity(inc.content, merged[i].content);
+        // v0.11: different scenarioKeys never merge, even with identical text;
+        // the same scenarioKey is the identity and merges regardless of wording.
+        if (
+          inc.scenarioKey !== undefined &&
+          merged[i].scenarioKey !== undefined &&
+          merged[i].scenarioKey !== inc.scenarioKey
+        ) {
+          continue;
+        }
+        const sameScenario =
+          inc.scenarioKey !== undefined && merged[i].scenarioKey === inc.scenarioKey;
+        const sim = sameScenario ? 1 : this.jaccardSimilarity(inc.content, merged[i].content);
         if (sim > bestSimilarity) {
           bestSimilarity = sim;
           bestIdx = i;
@@ -258,6 +276,7 @@ export class PatternMerger {
     const actors = similar.reduce<string[]>((acc, p) => unionStrings(acc, p.actors), []);
     const sameLayer = similar.every((p) => p.failureLayer === similar[0].failureLayer);
     const sameTiming = similar.every((p) => p.activationTiming === similar[0].activationTiming);
+    const sameScenario = similar.every((p) => p.scenarioKey === similar[0].scenarioKey);
 
     return {
       id: makeId(),
@@ -273,6 +292,9 @@ export class PatternMerger {
         : {}),
       ...(sameTiming && similar[0].activationTiming !== undefined
         ? { activationTiming: similar[0].activationTiming }
+        : {}),
+      ...(sameScenario && similar[0].scenarioKey !== undefined
+        ? { scenarioKey: similar[0].scenarioKey }
         : {}),
       ...(originRuns.length > 0 ? { originRuns } : {}),
       ...(actors.length > 0 ? { actors } : {}),
