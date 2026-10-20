@@ -1,0 +1,47 @@
+name: Environment Probe
+
+# Manual-only probe for the S4 actions-runner environment. It is a separate
+# workflow (not triggered by push/PR), so a probe failure can never block the
+# main CI. continue-on-error keeps the run non-blocking while preserving the
+# artifact and the visible failure state.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: probe-run-${{ matrix.run-index }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        run-index: [1, 2, 3]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run probe suite (best-effort)
+        continue-on-error: true
+        run: |
+          mkdir -p .devclaw/execution-logs
+          node scripts/probe-suite.mjs \
+            --out .devclaw/execution-logs/probe-ci-${{ matrix.run-index }}.json \
+            --mode ci \
+            --replay-card spike/actions-runner-probe/cards/devclaw-substage-v10.2.3.json
+
+      - name: Upload execution log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: execution-log-ci-${{ matrix.run-index }}
+          path: .devclaw/execution-logs/
+          if-no-files-found: warn

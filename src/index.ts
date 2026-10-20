@@ -298,6 +298,27 @@ export type {
 export { WorkspaceEnvironment } from "./environment/workspace-environment.js";
 export { ContainerEnvironment } from "./environment/container-environment.js";
 export {
+  ActionsRunnerEnvironment,
+  collectActionsRunnerFingerprint,
+} from "./environment/actions-runner-environment.js";
+export type {
+  ActionsRunnerFingerprint,
+  ActionsRunnerEnvironmentOptions,
+  ProbeCommandResult,
+  ProbeCommandRunner,
+} from "./environment/actions-runner-environment.js";
+export {
+  ENVIRONMENT_PROFILE_IDS,
+  ENVIRONMENT_PROFILE_VERSION,
+  environmentRegime,
+  environmentTaskRegime,
+  environmentProfileRef,
+  createEnvironmentProfiles,
+  registerEnvironmentProfiles,
+  createEnvironmentRouter,
+} from "./environment/environment-profiles.js";
+export type { EnvironmentProfileKind } from "./environment/environment-profiles.js";
+export {
   ContentAddressedProfileRegistry,
   computeProfileHash,
   harnessProfilesRoot,

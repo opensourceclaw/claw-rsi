@@ -20,7 +20,7 @@ import type { CandidatePayload } from "../sandbox/payload.js";
 // §1 — Identity, regimes, capabilities
 // ---------------------------------------------------------------------------
 
-export type EnvironmentKind = "workspace" | "container" | "benchmark";
+export type EnvironmentKind = "workspace" | "container" | "actions-runner" | "benchmark";
 
 export interface EnvironmentCapabilities {
   readonly taskSupply: boolean;
