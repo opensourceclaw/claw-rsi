@@ -32,3 +32,10 @@
 - 触发复核条件：出现"L5 准入理论"（评估面可变条件下的统计保证）或"meta 级治理边界形式化"新论文时立即报 Peter。
 
 —— Friday 2026-10-19 18:45（摘要级核读； HyperAgents/HSI 原文待精读）
+
+## 2026-10-26 增补（Terminal-RSI 2610.22192 精读衍生）
+
+- [ ] Li et al., *Scaling trajectories for complex tasks through...*（Terminal-RSI 的 RSR 前置，refs [23]）——待补读
+- [ ] T1: Token-In Token-Out terminal PPO（refs [46]，值预热/critic 继承先例）——待补读
+- [ ] LHTB（2610.14146 / 2607.08964，长时程终端基准，过程奖励 vs 严格完成双口径）——待评估作 claw-rsi 评测面
+- 已精读：Terminal-RSI 2610.22192 → 吸收分析 `docs/analysis/2026-10-26-terminal-rsi-2610.22192-absorption.md`
