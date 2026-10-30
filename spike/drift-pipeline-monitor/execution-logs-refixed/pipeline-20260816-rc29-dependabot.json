@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "runId": "pipeline-20260816-rc29-dependabot",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/pipeline-20260816-rc29-dependabot.json",
+  "project": "devclaw",
+  "session": "pipeline-20260816-rc29-dependabot",
+  "capturedAt": 1792479805403,
+  "stdout": [
+    "[2026-08-15T22:52:24.000Z] stage=CODE substage=CODE（依赖安全） status=completed actor=Friday (ArchitectAgent, A) taskRef=inbox/inbox-code/processed/pipeline-20260816-rc29-t1-root-deps-security.md evidence=pipeline-20260816-rc29-t1-root-deps-security.md",
+    "[2026-08-15T22:52:52.000Z] stage=CODE substage=CODE（依赖安全） status=completed actor=Friday (ArchitectAgent, A) taskRef=inbox/inbox-code/processed/pipeline-20260816-rc29-t2-plugin-deps-security.md evidence=pipeline-20260816-rc29-t2-plugin-deps-security.md",
+    "[2026-08-16T00:47:40.000Z] stage=CODE substage=CODE（收尾） status=completed actor=Friday (ArchitectAgent, A) taskRef=inbox/inbox-code/processed/pipeline-20260816-rc29-t3-verify-changelog-bump.md evidence=pipeline-20260816-rc29-t3-verify-changelog-bump.md",
+    "[2026-08-16T01:42:00.000Z] stage=CODE substage=CODE（git-commit 收尾） status=completed actor=Friday (ArchitectAgent, A) taskRef=inbox/inbox-code/processed/pipeline-20260816-rc29-t4-commit.md evidence=pipeline-20260816-rc29-t4-commit.md",
+    "[2026-08-16T02:32:46.000Z] stage=CODE substage=CODE（git-commit 收尾 + 权限缺口修复） status=completed actor=Friday (ArchitectAgent, A) taskRef=inbox/inbox-code/processed/pipeline-20260816-rc29-t5-rule-commit.md evidence=pipeline-20260816-rc29-t5-rule-commit.md",
+    "[2026-08-16T03:06:29.000Z] stage=RELEASE substage=RELEASE (version bump 已完成，仅剩 push + tag + GitHub Release) status=completed actor=Friday (ArchitectAgent) taskRef=inbox/inbox-release/processed/pipeline-20260816-rc29-release-task.md evidence=pipeline-20260816-rc29-release-task.md",
+    "[2026-08-16T03:09:58.000Z] stage=RELEASE substage=RELEASE status=completed actor=ReleaseAgent (Karen) taskRef=inbox/inbox-results/pipeline-20260816-rc29-release-complete.md evidence=pipeline-20260816-rc29-release-complete.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-code/processed/pipeline-20260816-rc29-t1-root-deps-security.md": "trajectory-ref",
+    "pipeline-20260816-rc29-t1-root-deps-security.md": "trajectory-ref",
+    "inbox/inbox-code/processed/pipeline-20260816-rc29-t2-plugin-deps-security.md": "trajectory-ref",
+    "pipeline-20260816-rc29-t2-plugin-deps-security.md": "trajectory-ref",
+    "inbox/inbox-code/processed/pipeline-20260816-rc29-t3-verify-changelog-bump.md": "trajectory-ref",
+    "pipeline-20260816-rc29-t3-verify-changelog-bump.md": "trajectory-ref",
+    "inbox/inbox-code/processed/pipeline-20260816-rc29-t4-commit.md": "trajectory-ref",
+    "pipeline-20260816-rc29-t4-commit.md": "trajectory-ref",
+    "inbox/inbox-code/processed/pipeline-20260816-rc29-t5-rule-commit.md": "trajectory-ref",
+    "pipeline-20260816-rc29-t5-rule-commit.md": "trajectory-ref",
+    "inbox/inbox-release/processed/pipeline-20260816-rc29-release-task.md": "trajectory-ref",
+    "pipeline-20260816-rc29-release-task.md": "trajectory-ref",
+    "inbox/inbox-results/pipeline-20260816-rc29-release-complete.md": "trajectory-ref",
+    "pipeline-20260816-rc29-release-complete.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "pipeline-20260816-rc29-dependabot",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 7,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-08-15T22:52:24.000Z",
+  "endedAt": null
+}

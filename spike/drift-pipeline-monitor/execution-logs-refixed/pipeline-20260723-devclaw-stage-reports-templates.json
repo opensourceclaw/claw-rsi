@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "runId": "pipeline-20260723-devclaw-stage-reports-templates",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/pipeline-20260723-devclaw-stage-reports-templates.json",
+  "project": "devclaw",
+  "session": "pipeline-20260723-devclaw-stage-reports-templates",
+  "capturedAt": 1792479805142,
+  "stdout": [
+    "[2026-07-23T15:56:34.000Z] stage=CODE substage=detailed-design status=completed actor=Jarvis (B) taskRef=inbox/inbox-results/pipeline-20260723-devclaw-stage-reports-templates-complete.md evidence=pipeline-20260723-devclaw-stage-reports-templates-complete.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-results/pipeline-20260723-devclaw-stage-reports-templates-complete.md": "trajectory-ref",
+    "pipeline-20260723-devclaw-stage-reports-templates-complete.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "pipeline-20260723-devclaw-stage-reports-templates",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 1,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-07-23T15:56:34.000Z",
+  "endedAt": null
+}

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "runId": "task-migration-release-wrapup_blocker______",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/task-migration-release-wrapup_blocker______.json",
+  "project": "devclaw",
+  "session": "task-migration-release-wrapup_blocker______",
+  "capturedAt": 1792479805499,
+  "stdout": [
+    "[2026-08-28T16:10:05.000Z] stage=CODE substage=CODE status=completed actor=CodeAgent (Jarvis) taskRef=inbox/inbox-results/task-migration-release-wrapup-blockers-complete.md evidence=task-migration-release-wrapup-blockers-complete.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-results/task-migration-release-wrapup-blockers-complete.md": "trajectory-ref",
+    "task-migration-release-wrapup-blockers-complete.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "task-migration-release-wrapup_blocker______",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 1,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-08-28T16:10:05.000Z",
+  "endedAt": null
+}

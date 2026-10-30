@@ -1,0 +1,38 @@
+{
+  "logs": 16,
+  "adapted": 16,
+  "cards": [
+    {
+      "runId": "v10.2.3",
+      "layer": "trajectory",
+      "actors": [
+        "TestAgent (Edith)"
+      ],
+      "frequency": 2,
+      "source": "experience-miner:trajectory:devclaw-substage-failed",
+      "verification": "unverified"
+    },
+    {
+      "runId": "v10.3.0",
+      "layer": "trajectory",
+      "actors": [
+        "TestAgent (Edith)"
+      ],
+      "frequency": 1,
+      "source": "experience-miner:trajectory:devclaw-substage-failed",
+      "verification": "unverified"
+    }
+  ],
+  "cardCount": 2,
+  "trajectorySignals": 0,
+  "behaviorDriftSamples": 0,
+  "behaviorDriftSignals": 0,
+  "selfTestRunA": {
+    "cards": 3,
+    "layers": [
+      "contract",
+      "action",
+      "trajectory"
+    ]
+  }
+}

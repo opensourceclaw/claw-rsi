@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "runId": "v10.3.0",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/v10.3.0.json",
+  "project": "devclaw",
+  "session": "v10.3.0",
+  "capturedAt": 1792479897284,
+  "stdout": [
+    "[2026-10-08T16:16:26.000Z] stage=TEST substage=acceptance status=completed actor=TestAgent (Edith) taskRef=inbox/inbox-results/回执-edith-v1030-d1-终局重验-20261009.md evidence=回执-edith-v1030-d1-终局重验-20261009.md",
+    "[2026-10-08T15:38:04.000Z] stage=TEST substage=acceptance status=failed actor=TestAgent (Edith) taskRef=inbox/inbox-results/回执-edith-v1030-d1-验收-20261008.md evidence=回执-edith-v1030-d1-验收-20261008.md"
+  ],
+  "errors": [
+    {
+      "error": "substage acceptance failed",
+      "context": "stage=TEST actor=TestAgent (Edith) taskRef=inbox/inbox-results/回执-edith-v1030-d1-验收-20261008.md"
+    }
+  ],
+  "files": {
+    "inbox/inbox-results/回执-edith-v1030-d1-终局重验-20261009.md": "trajectory-ref",
+    "回执-edith-v1030-d1-终局重验-20261009.md": "trajectory-ref",
+    "inbox/inbox-results/回执-edith-v1030-d1-验收-20261008.md": "trajectory-ref",
+    "回执-edith-v1030-d1-验收-20261008.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "devclaw-v10.3.0",
+    "version": "10.3.0",
+    "tag": "v10.3.0",
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": "RELEASE",
+    "acceptanceCost": null,
+    "trajectoryEntries": 2,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-10-07T12:38:46.000Z",
+  "endedAt": "2026-10-09T04:18:06.975Z"
+}

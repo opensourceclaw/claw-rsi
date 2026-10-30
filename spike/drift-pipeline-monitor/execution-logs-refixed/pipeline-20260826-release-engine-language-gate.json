@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "runId": "pipeline-20260826-release-engine-language-gate",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/pipeline-20260826-release-engine-language-gate.json",
+  "project": "devclaw",
+  "session": "pipeline-20260826-release-engine-language-gate",
+  "capturedAt": 1792479805436,
+  "stdout": [
+    "[2026-08-26T10:18:36.000Z] stage=RELEASE substage=git-commit status=completed actor=ArchitectAgent (Friday) taskRef=inbox/inbox-release/processed/pipeline-20260826-release-engine-language-gate.md evidence=pipeline-20260826-release-engine-language-gate.md",
+    "[2026-08-26T10:18:35.000Z] stage=RELEASE substage=git-commit status=completed actor=ReleaseAgent (Karen) taskRef=inbox/inbox-results/pipeline-20260826-release-engine-language-gate-complete.md evidence=pipeline-20260826-release-engine-language-gate-complete.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-release/processed/pipeline-20260826-release-engine-language-gate.md": "trajectory-ref",
+    "pipeline-20260826-release-engine-language-gate.md": "trajectory-ref",
+    "inbox/inbox-results/pipeline-20260826-release-engine-language-gate-complete.md": "trajectory-ref",
+    "pipeline-20260826-release-engine-language-gate-complete.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "pipeline-20260826-release-engine-language-gate",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 2,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-08-26T10:18:36.000Z",
+  "endedAt": null
+}

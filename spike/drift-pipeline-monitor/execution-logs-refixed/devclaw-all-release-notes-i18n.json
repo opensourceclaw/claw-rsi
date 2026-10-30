@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "runId": "devclaw-all-release-notes-i18n",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/devclaw-all-release-notes-i18n.json",
+  "project": "devclaw",
+  "session": "devclaw-all-release-notes-i18n",
+  "capturedAt": 1792479805137,
+  "stdout": [
+    "[2026-08-24T09:23:50.000Z] stage=RELEASE substage=RELEASE（github-release 元数据更新） status=completed actor=ReleaseAgent (Karen) taskRef=inbox/inbox-results/pipeline-20260824-release-notes-i18n-complete.md evidence=pipeline-20260824-release-notes-i18n-complete.md",
+    "[2026-08-24T07:44:06.000Z] stage=RELEASE substage=RELEASE（github-release 元数据更新） status=completed actor=ReleaseAgent (Karen) taskRef=inbox/inbox-results/pipeline-20260824-release-notes-i18n-phase1-complete.md evidence=pipeline-20260824-release-notes-i18n-phase1-complete.md",
+    "[2026-08-24T07:54:55.000Z] stage=RELEASE substage=RELEASE（github-release 元数据更新） status=completed actor=ReleaseAgent (Karen) taskRef=inbox/inbox-results/pipeline-20260824-release-notes-i18n-phase2-complete.md evidence=pipeline-20260824-release-notes-i18n-phase2-complete.md",
+    "[2026-08-24T09:23:45.000Z] stage=RELEASE substage=RELEASE（github-release 元数据更新） status=completed actor=ReleaseAgent (Karen) taskRef=inbox/inbox-results/pipeline-20260824-release-notes-i18n-phase3-complete.md evidence=pipeline-20260824-release-notes-i18n-phase3-complete.md",
+    "[2026-08-24T09:23:45.000Z] stage=RELEASE substage=RELEASE（github-release 元数据更新） status=completed actor=ReleaseAgent (Karen) taskRef=inbox/inbox-results/pipeline-20260824-release-notes-i18n-phase4-complete.md evidence=pipeline-20260824-release-notes-i18n-phase4-complete.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-results/pipeline-20260824-release-notes-i18n-complete.md": "trajectory-ref",
+    "pipeline-20260824-release-notes-i18n-complete.md": "trajectory-ref",
+    "inbox/inbox-results/pipeline-20260824-release-notes-i18n-phase1-complete.md": "trajectory-ref",
+    "pipeline-20260824-release-notes-i18n-phase1-complete.md": "trajectory-ref",
+    "inbox/inbox-results/pipeline-20260824-release-notes-i18n-phase2-complete.md": "trajectory-ref",
+    "pipeline-20260824-release-notes-i18n-phase2-complete.md": "trajectory-ref",
+    "inbox/inbox-results/pipeline-20260824-release-notes-i18n-phase3-complete.md": "trajectory-ref",
+    "pipeline-20260824-release-notes-i18n-phase3-complete.md": "trajectory-ref",
+    "inbox/inbox-results/pipeline-20260824-release-notes-i18n-phase4-complete.md": "trajectory-ref",
+    "pipeline-20260824-release-notes-i18n-phase4-complete.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "devclaw-all-release-notes-i18n",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 5,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-08-24T09:23:50.000Z",
+  "endedAt": null
+}

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "runId": "pipeline-20260724-dc-monorepo",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/pipeline-20260724-dc-monorepo.json",
+  "project": "devclaw",
+  "session": "pipeline-20260724-dc-monorepo",
+  "capturedAt": 1792479805143,
+  "stdout": [
+    "[2026-07-24T11:38:36.000Z] stage=PLAN substage=PLAN status=completed actor=Friday (A) taskRef=inbox/inbox-plan/2026-07-24-dc-monorepo-plan.md evidence=2026-07-24-dc-monorepo-plan.md",
+    "[2026-07-24T11:41:46.000Z] stage=DETAILED-DESIGN substage=CODE → detailed-design status=completed actor=unknown taskRef=inbox/inbox-results/2026-07-24-dc-monorepo-sprint1-3-design.md evidence=2026-07-24-dc-monorepo-sprint1-3-design.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-plan/2026-07-24-dc-monorepo-plan.md": "trajectory-ref",
+    "2026-07-24-dc-monorepo-plan.md": "trajectory-ref",
+    "inbox/inbox-results/2026-07-24-dc-monorepo-sprint1-3-design.md": "trajectory-ref",
+    "2026-07-24-dc-monorepo-sprint1-3-design.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "pipeline-20260724-dc-monorepo",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 2,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-07-24T11:38:36.000Z",
+  "endedAt": null
+}

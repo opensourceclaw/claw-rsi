@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "runId": "pipeline-20260822-pi-adapter-release",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/pipeline-20260822-pi-adapter-release.json",
+  "project": "devclaw",
+  "session": "pipeline-20260822-pi-adapter-release",
+  "capturedAt": 1792479805410,
+  "stdout": [
+    "[2026-08-22T03:09:27.000Z] stage=RELEASE substage=RELEASE status=completed actor=Friday (ArchitectAgent) taskRef=inbox/inbox-release/processed/pipeline-20260822-pi-adapter-8-projects-release.md evidence=pipeline-20260822-pi-adapter-8-projects-release.md",
+    "[2026-08-22T06:31:47.000Z] stage=RELEASE substage=RELEASE status=completed actor=Karen (ReleaseAgent) taskRef=inbox/inbox-results/pipeline-20260822-pi-adapter-release-complete.md evidence=pipeline-20260822-pi-adapter-release-complete.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-release/processed/pipeline-20260822-pi-adapter-8-projects-release.md": "trajectory-ref",
+    "pipeline-20260822-pi-adapter-8-projects-release.md": "trajectory-ref",
+    "inbox/inbox-results/pipeline-20260822-pi-adapter-release-complete.md": "trajectory-ref",
+    "pipeline-20260822-pi-adapter-release-complete.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "pipeline-20260822-pi-adapter-release",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 2,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-08-22T03:09:27.000Z",
+  "endedAt": null
+}

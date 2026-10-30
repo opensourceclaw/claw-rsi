@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "runId": "v9.0.0-rc.1",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/v9.0.0-rc.1.json",
+  "project": "devclaw",
+  "session": "v9.0.0-rc.1",
+  "capturedAt": 1792479897392,
+  "stdout": [
+    "[2026-08-03T15:23:49.000Z] stage=CODE substage=implementation status=completed actor=Jarvis (B) taskRef=inbox/inbox-results/pipeline-20260803-v9.0.0-rc.1-code-implementation-complete.md evidence=pipeline-20260803-v9.0.0-rc.1-code-implementation-complete.md",
+    "[2026-08-03T16:13:26.000Z] stage=TEST substage=test status=completed actor=Edith (C) taskRef=inbox/inbox-results/pipeline-20260803-v9.0.0-rc.1-test-acceptance.md evidence=pipeline-20260803-v9.0.0-rc.1-test-acceptance.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-results/pipeline-20260803-v9.0.0-rc.1-code-implementation-complete.md": "trajectory-ref",
+    "pipeline-20260803-v9.0.0-rc.1-code-implementation-complete.md": "trajectory-ref",
+    "inbox/inbox-results/pipeline-20260803-v9.0.0-rc.1-test-acceptance.md": "trajectory-ref",
+    "pipeline-20260803-v9.0.0-rc.1-test-acceptance.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "pipeline-20260803-v9.0.0-rc.1",
+    "version": "9.0.0-rc.1",
+    "tag": "v9.0.0-rc.1",
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": "PLAN",
+    "acceptanceCost": null,
+    "trajectoryEntries": 2,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-08-03T15:05:00.000Z",
+  "endedAt": null
+}

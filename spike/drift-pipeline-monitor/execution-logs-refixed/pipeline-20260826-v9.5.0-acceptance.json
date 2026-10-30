@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "runId": "pipeline-20260826-v9.5.0-acceptance",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/pipeline-20260826-v9.5.0-acceptance.json",
+  "project": "devclaw",
+  "session": "pipeline-20260826-v9.5.0-acceptance",
+  "capturedAt": 1792479805437,
+  "stdout": [
+    "[2026-08-25T22:49:29.000Z] stage=TEST substage=test-acceptance status=completed actor=TestAgent (Edith) taskRef=inbox/inbox-results/pipeline-20260826-v9.5.0-acceptance-complete.md evidence=pipeline-20260826-v9.5.0-acceptance-complete.md",
+    "[2026-08-25T22:49:31.000Z] stage=TEST substage=test-acceptance status=completed actor=ArchitectAgent (Friday) taskRef=inbox/inbox-test/processed/pipeline-20260826-v9.5.0-acceptance.md evidence=pipeline-20260826-v9.5.0-acceptance.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-results/pipeline-20260826-v9.5.0-acceptance-complete.md": "trajectory-ref",
+    "pipeline-20260826-v9.5.0-acceptance-complete.md": "trajectory-ref",
+    "inbox/inbox-test/processed/pipeline-20260826-v9.5.0-acceptance.md": "trajectory-ref",
+    "pipeline-20260826-v9.5.0-acceptance.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "pipeline-20260826-v9.5.0-acceptance",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 2,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-08-25T22:49:29.000Z",
+  "endedAt": null
+}

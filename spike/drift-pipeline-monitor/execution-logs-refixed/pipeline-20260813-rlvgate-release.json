@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "runId": "pipeline-20260813-rlvgate-release",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/pipeline-20260813-rlvgate-release.json",
+  "project": "devclaw",
+  "session": "pipeline-20260813-rlvgate-release",
+  "capturedAt": 1792479805387,
+  "stdout": [
+    "[2026-08-13T11:40:13.000Z] stage=TEST substage=CODE → BUILD → TEST status=completed actor=Friday (A) taskRef=inbox/inbox-code/processed/task-v900rc24-fix-release-commit.md evidence=task-v900rc24-fix-release-commit.md",
+    "[2026-08-13T12:00:58.000Z] stage=TEST substage=CODE → BUILD → TEST status=completed actor=Friday (A) taskRef=inbox/inbox-code/processed/task-v900rc24-fix-release-exemption.md evidence=task-v900rc24-fix-release-exemption.md",
+    "[2026-08-13T10:24:48.000Z] stage=RELEASE substage=RELEASE（发布前工程准备） status=completed actor=Friday (A) taskRef=inbox/inbox-code/processed/task-v900rc24-release-prep.md evidence=task-v900rc24-release-prep.md",
+    "[2026-08-13T12:45:59.000Z] stage=RELEASE substage=RELEASE (release-approval SubStage) status=completed actor=ArchitectAgent (Friday) taskRef=inbox/inbox-release/pipeline-20260813-rlvgate-release-approval.md evidence=pipeline-20260813-rlvgate-release-approval.md",
+    "[2026-08-13T13:12:42.000Z] stage=RELEASE substage=github-release status=completed actor=Friday (ArchitectAgent) taskRef=inbox/inbox-release/processed/pipeline-20260813-rlvgate-release-github-release.md evidence=pipeline-20260813-rlvgate-release-github-release.md",
+    "[2026-08-13T13:19:10.000Z] stage=RELEASE substage=github-release status=completed actor=ReleaseAgent (Karen) taskRef=inbox/inbox-results/pipeline-20260813-rlvgate-release-github-release.md evidence=pipeline-20260813-rlvgate-release-github-release.md",
+    "[2026-08-13T10:25:29.000Z] stage=TEST substage=TEST（发布前独立验收） status=completed actor=Friday (A) taskRef=inbox/inbox-test/processed/task-v900rc24-release-prep-verify.md evidence=task-v900rc24-release-prep-verify.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-code/processed/task-v900rc24-fix-release-commit.md": "trajectory-ref",
+    "task-v900rc24-fix-release-commit.md": "trajectory-ref",
+    "inbox/inbox-code/processed/task-v900rc24-fix-release-exemption.md": "trajectory-ref",
+    "task-v900rc24-fix-release-exemption.md": "trajectory-ref",
+    "inbox/inbox-code/processed/task-v900rc24-release-prep.md": "trajectory-ref",
+    "task-v900rc24-release-prep.md": "trajectory-ref",
+    "inbox/inbox-release/pipeline-20260813-rlvgate-release-approval.md": "trajectory-ref",
+    "pipeline-20260813-rlvgate-release-approval.md": "trajectory-ref",
+    "inbox/inbox-release/processed/pipeline-20260813-rlvgate-release-github-release.md": "trajectory-ref",
+    "pipeline-20260813-rlvgate-release-github-release.md": "trajectory-ref",
+    "inbox/inbox-results/pipeline-20260813-rlvgate-release-github-release.md": "trajectory-ref",
+    "inbox/inbox-test/processed/task-v900rc24-release-prep-verify.md": "trajectory-ref",
+    "task-v900rc24-release-prep-verify.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "pipeline-20260813-rlvgate-release",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 7,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-08-13T11:40:13.000Z",
+  "endedAt": null
+}

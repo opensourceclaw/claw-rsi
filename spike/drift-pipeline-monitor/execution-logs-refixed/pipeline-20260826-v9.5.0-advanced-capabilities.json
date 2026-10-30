@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "runId": "pipeline-20260826-v9.5.0-advanced-capabilities",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/pipeline-20260826-v9.5.0-advanced-capabilities.json",
+  "project": "devclaw",
+  "session": "pipeline-20260826-v9.5.0-advanced-capabilities",
+  "capturedAt": 1792479805438,
+  "stdout": [
+    "[2026-08-25T22:58:25.000Z] stage=RELEASE substage=RELEASE (release-approval SubStage) status=completed actor=Friday (ArchitectAgent) taskRef=inbox/inbox-release/pipeline-20260826-v9.5.0-release-approval.md evidence=pipeline-20260826-v9.5.0-release-approval.md",
+    "[2026-08-25T23:02:45.000Z] stage=RELEASE substage=RELEASE (release-approval SubStage) status=completed actor=Peter (ProductOwner) taskRef=inbox/inbox-release/pipeline-20260826-v9.5.0-release-approved.md evidence=pipeline-20260826-v9.5.0-release-approved.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-release/pipeline-20260826-v9.5.0-release-approval.md": "trajectory-ref",
+    "pipeline-20260826-v9.5.0-release-approval.md": "trajectory-ref",
+    "inbox/inbox-release/pipeline-20260826-v9.5.0-release-approved.md": "trajectory-ref",
+    "pipeline-20260826-v9.5.0-release-approved.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "pipeline-20260826-v9.5.0-advanced-capabilities",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 2,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-08-25T22:58:25.000Z",
+  "endedAt": null
+}

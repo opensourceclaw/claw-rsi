@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "runId": "pipeline-20260725-claw-ctx-v5.16.0",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/pipeline-20260725-claw-ctx-v5.16.0.json",
+  "project": "devclaw",
+  "session": "pipeline-20260725-claw-ctx-v5.16.0",
+  "capturedAt": 1792479805145,
+  "stdout": [
+    "[2026-07-25T00:44:02.000Z] stage=DESIGN-REVIEW substage=design-review (CODE Stage) status=completed actor=Friday (A) taskRef=inbox/inbox-design-review/2026-07-25-claw-ctx-v5.16.0-design-review.md evidence=2026-07-25-claw-ctx-v5.16.0-design-review.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-design-review/2026-07-25-claw-ctx-v5.16.0-design-review.md": "trajectory-ref",
+    "2026-07-25-claw-ctx-v5.16.0-design-review.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "pipeline-20260725-claw-ctx-v5.16.0",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 1,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-07-25T00:44:02.000Z",
+  "endedAt": null
+}

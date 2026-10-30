@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "runId": "pipeline-20260825-v9.4.0-detailed-design",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/pipeline-20260825-v9.4.0-detailed-design.json",
+  "project": "devclaw",
+  "session": "pipeline-20260825-v9.4.0-detailed-design",
+  "capturedAt": 1792479805426,
+  "stdout": [
+    "[2026-08-25T12:37:09.000Z] stage=CODE substage=detailed-design status=completed actor=ArchitectAgent (Friday) taskRef=inbox/inbox-code/processed/pipeline-20260825-v9.4.0-detailed-design.md evidence=pipeline-20260825-v9.4.0-detailed-design.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-code/processed/pipeline-20260825-v9.4.0-detailed-design.md": "trajectory-ref",
+    "pipeline-20260825-v9.4.0-detailed-design.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "pipeline-20260825-v9.4.0-detailed-design",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 1,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-08-25T12:37:09.000Z",
+  "endedAt": null
+}

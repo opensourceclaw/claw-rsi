@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "runId": "pipeline-20260814-deliverable-std",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/pipeline-20260814-deliverable-std.json",
+  "project": "devclaw",
+  "session": "pipeline-20260814-deliverable-std",
+  "capturedAt": 1792479805395,
+  "stdout": [
+    "[2026-08-14T06:04:57.000Z] stage=CODE substage=CODE（一行权限规则） status=completed actor=Friday (ArchitectAgent, A) taskRef=inbox/inbox-code/processed/pipeline-20260814-deliverable-std-permfix.md evidence=pipeline-20260814-deliverable-std-permfix.md",
+    "[2026-08-14T08:10:49.000Z] stage=CODE substage=CODE（补丁） status=completed actor=Friday (ArchitectAgent, A) taskRef=inbox/inbox-code/processed/pipeline-20260814-perm-converge-releaserfix.md evidence=pipeline-20260814-perm-converge-releaserfix.md",
+    "[2026-08-14T07:32:44.000Z] stage=CODE substage=CODE（implementation） status=completed actor=Friday (ArchitectAgent, A) taskRef=inbox/inbox-code/processed/pipeline-20260814-perm-converge.md evidence=pipeline-20260814-perm-converge.md",
+    "[2026-08-14T09:52:03.000Z] stage=RELEASE substage=RELEASE (release-approval) status=completed actor=ArchitectAgent (Friday) taskRef=inbox/inbox-release/processed/pipeline-20260814-deliverable-std-release-approval.md evidence=pipeline-20260814-deliverable-std-release-approval.md",
+    "[2026-08-14T09:53:31.000Z] stage=RELEASE substage=RELEASE (release) status=completed actor=Friday (ArchitectAgent) taskRef=inbox/inbox-release/processed/pipeline-20260814-deliverable-std-release-task.md evidence=pipeline-20260814-deliverable-std-release-task.md",
+    "[2026-08-14T09:55:25.000Z] stage=RELEASE substage=RELEASE status=completed actor=ReleaseAgent (Karen) taskRef=inbox/inbox-results/pipeline-20260814-deliverable-std-release.md evidence=pipeline-20260814-deliverable-std-release.md",
+    "[2026-08-14T08:30:42.000Z] stage=TEST substage=TEST（补丁复验） status=completed actor=Friday (A) taskRef=inbox/inbox-test/processed/task-v9-perm-converge-reverify.md evidence=task-v9-perm-converge-reverify.md",
+    "[2026-08-14T07:55:37.000Z] stage=TEST substage=TEST（独立验收） status=completed actor=Friday (A) taskRef=inbox/inbox-test/processed/task-v9-perm-converge-verify.md evidence=task-v9-perm-converge-verify.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-code/processed/pipeline-20260814-deliverable-std-permfix.md": "trajectory-ref",
+    "pipeline-20260814-deliverable-std-permfix.md": "trajectory-ref",
+    "inbox/inbox-code/processed/pipeline-20260814-perm-converge-releaserfix.md": "trajectory-ref",
+    "pipeline-20260814-perm-converge-releaserfix.md": "trajectory-ref",
+    "inbox/inbox-code/processed/pipeline-20260814-perm-converge.md": "trajectory-ref",
+    "pipeline-20260814-perm-converge.md": "trajectory-ref",
+    "inbox/inbox-release/processed/pipeline-20260814-deliverable-std-release-approval.md": "trajectory-ref",
+    "pipeline-20260814-deliverable-std-release-approval.md": "trajectory-ref",
+    "inbox/inbox-release/processed/pipeline-20260814-deliverable-std-release-task.md": "trajectory-ref",
+    "pipeline-20260814-deliverable-std-release-task.md": "trajectory-ref",
+    "inbox/inbox-results/pipeline-20260814-deliverable-std-release.md": "trajectory-ref",
+    "pipeline-20260814-deliverable-std-release.md": "trajectory-ref",
+    "inbox/inbox-test/processed/task-v9-perm-converge-reverify.md": "trajectory-ref",
+    "task-v9-perm-converge-reverify.md": "trajectory-ref",
+    "inbox/inbox-test/processed/task-v9-perm-converge-verify.md": "trajectory-ref",
+    "task-v9-perm-converge-verify.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "pipeline-20260814-deliverable-std",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 8,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-08-14T06:04:57.000Z",
+  "endedAt": null
+}

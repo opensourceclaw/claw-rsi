@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "runId": "unknown-84d82c6cc7",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/unknown-84d82c6cc7.json",
+  "project": "devclaw",
+  "session": "unknown-84d82c6cc7",
+  "capturedAt": 1792479805553,
+  "stdout": [
+    "[2026-10-07T15:18:29.000Z] stage=TEST substage=TEST（acceptance 工件落档） status=completed actor=ReleaseAgent（Karen） taskRef=inbox/inbox-test/processed/task-edith-v1023-acceptance-receipt-20261007.md evidence=task-edith-v1023-acceptance-receipt-20261007.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-test/processed/task-edith-v1023-acceptance-receipt-20261007.md": "trajectory-ref",
+    "task-edith-v1023-acceptance-receipt-20261007.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "unknown-84d82c6cc7",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 1,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-10-07T15:18:29.000Z",
+  "endedAt": null
+}

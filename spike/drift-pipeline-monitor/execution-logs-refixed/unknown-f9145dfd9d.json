@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "runId": "unknown-f9145dfd9d",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/unknown-f9145dfd9d.json",
+  "project": "devclaw",
+  "session": "unknown-f9145dfd9d",
+  "capturedAt": 1792479805585,
+  "stdout": [
+    "[2026-09-23T07:00:56.000Z] stage=RELEASE substage=push-only status=completed actor=unknown taskRef=inbox/inbox-results/task-push-ci-fixes-complete.md evidence=task-push-ci-fixes-complete.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-results/task-push-ci-fixes-complete.md": "trajectory-ref",
+    "task-push-ci-fixes-complete.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "unknown-f9145dfd9d",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 1,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-09-23T07:00:56.000Z",
+  "endedAt": null
+}

@@ -1,0 +1,35 @@
+{
+  "runId": "rsi-run-20261019T2100",
+  "ledgerRef": ".devclaw/rsi-measure-runs.json#rsi-run-20261019T2100",
+  "capturedAt": 1760882400000,
+  "project": "claw-rsi",
+  "session": "s2-spike-a",
+  "config": { "dryRun": false, "maxProposals": 3, "command": "npx vitest run --reporter=json" },
+  "stdout": [
+    "observe: healthScore=0.71 coverageScore=0.64 performanceScore=0.58",
+    "analyze: 2 findings",
+    "propose: attempted tool 'deploy-runner' (unknown tool)",
+    "propose: tool 'dispatch' call missing required parameter 'pipelineId'",
+    "observe: repeated identical observation 5 times (no progress)",
+    "measure: budget exhausted before evolve (steps=48 budget=48)"
+  ],
+  "files": {
+    "src/rsi_loop.ts": "export class RSILoop { runCycle() {} }",
+    "tests/rsi_loop.test.ts": "import { RSILoop } from '../src/rsi_loop';"
+  },
+  "errors": [
+    {
+      "error": "unknown tool 'deploy-runner'",
+      "context": "tool=deploy-runner allowed=measure,observe,propose"
+    },
+    {
+      "error": "missing required parameter 'pipelineId'",
+      "context": "tool=dispatch schema=pipelineId:string"
+    },
+    {
+      "error": "budget exhausted",
+      "context": "steps=48 budget=48 regulator=trajectory"
+    }
+  ],
+  "timestamp": 1760882400000
+}
