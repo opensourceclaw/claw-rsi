@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "runId": "v9.0.0-beta.2",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/v9.0.0-beta.2.json",
+  "project": "devclaw",
+  "session": "v9.0.0-beta.2",
+  "capturedAt": 1792468187327,
+  "stdout": [
+    "stage 0",
+    "stage 1",
+    "stage 2",
+    "stage 3",
+    "stage 4"
+  ],
+  "errors": [],
+  "files": {},
+  "config": {
+    "pipelineId": "pipeline-20260803-v9.0.0-beta.2",
+    "version": "9.0.0-beta.2",
+    "tag": "v9.0.0-beta.2",
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": "RELEASE",
+    "acceptanceCost": null,
+    "trajectoryEntries": 0,
+    "source": "state-only"
+  },
+  "startedAt": "2026-08-03T13:50:00.000Z",
+  "endedAt": "2026-10-20T03:49:47.327Z"
+}

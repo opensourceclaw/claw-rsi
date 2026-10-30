@@ -1,0 +1,137 @@
+{
+  "spike": "S2 experience persistence",
+  "generatedAt": "2026-10-19T13:09:54.125Z",
+  "runA": {
+    "runId": "rsi-run-20261019T2100",
+    "mined": [
+      "rsi-run-20261019T2100:contract",
+      "rsi-run-20261019T2100:action",
+      "rsi-run-20261019T2100:trajectory"
+    ],
+    "storedAfterRunA": [
+      {
+        "id": "rsi-run-20261019T2100:contract",
+        "type": "contract",
+        "verification": "unverified",
+        "originRuns": [
+          "rsi-run-20261019T2100"
+        ]
+      },
+      {
+        "id": "rsi-run-20261019T2100:action",
+        "type": "action",
+        "verification": "unverified",
+        "originRuns": [
+          "rsi-run-20261019T2100"
+        ]
+      },
+      {
+        "id": "rsi-run-20261019T2100:trajectory",
+        "type": "trajectory",
+        "verification": "unverified",
+        "originRuns": [
+          "rsi-run-20261019T2100"
+        ]
+      }
+    ]
+  },
+  "restart": {
+    "cardCountAfterReload": 3,
+    "persistedFile": "spike/s2-experience-persistence/out/cards.json"
+  },
+  "runB": {
+    "runId": "rsi-run-20261019T2200",
+    "referenceBeforeIngest": {
+      "cardId": "rsi-run-20261019T2100:contract",
+      "verificationAtReference": "unverified",
+      "notice": "Library fact is a hypothesis — re-verify against current evidence before use."
+    },
+    "mined": [
+      "rsi-run-20261019T2200:contract",
+      "rsi-run-20261019T2200:action",
+      "rsi-run-20261019T2200:skill"
+    ],
+    "storedAfterRunB": [
+      {
+        "id": "rsi-run-20261019T2100:contract",
+        "type": "contract",
+        "frequency": 2,
+        "verification": "unverified",
+        "originRuns": [
+          "rsi-run-20261019T2100",
+          "rsi-run-20261019T2200"
+        ]
+      },
+      {
+        "id": "rsi-run-20261019T2100:action",
+        "type": "action",
+        "frequency": 2,
+        "verification": "unverified",
+        "originRuns": [
+          "rsi-run-20261019T2100",
+          "rsi-run-20261019T2200"
+        ]
+      },
+      {
+        "id": "rsi-run-20261019T2100:trajectory",
+        "type": "trajectory",
+        "frequency": 1,
+        "verification": "unverified",
+        "originRuns": [
+          "rsi-run-20261019T2100"
+        ]
+      },
+      {
+        "id": "rsi-run-20261019T2200:skill",
+        "type": "skill",
+        "frequency": 1,
+        "verification": "unverified",
+        "originRuns": [
+          "rsi-run-20261019T2200"
+        ]
+      }
+    ]
+  },
+  "verification": {
+    "cardId": "rsi-run-20261019T2100:contract",
+    "evidence": "reverify:rsi-run-20261019T2200:contract-tool-schema",
+    "verification": "verified",
+    "promotable": [
+      "rsi-run-20261019T2100:contract"
+    ],
+    "stillUnverified": [
+      "rsi-run-20261019T2100:action",
+      "rsi-run-20261019T2100:trajectory",
+      "rsi-run-20261019T2200:skill"
+    ]
+  },
+  "legacyFacility": {
+    "minedCardCount": 10,
+    "types": [
+      "api_usage",
+      "architecture",
+      "code_style",
+      "config_pattern"
+    ],
+    "referenceNotice": "Library fact is a hypothesis — re-verify against current evidence before use.",
+    "originRunAsSupportingEvidence": "verified"
+  },
+  "realLedgerProbe": {
+    "exists": true,
+    "file": ".devclaw/rsi-history.json",
+    "records": 3,
+    "withTrajectory": 0
+  },
+  "redLine": {
+    "originBackedUnverifiedAfterVerification": 3,
+    "promotionInput": "supportingEvidence only"
+  },
+  "gaps": [
+    "no production ExecutionTrajectory source: rsi-history records carry no trajectory (probe above)",
+    "PatternLibrary is in-memory only (no storage path) — no cross-process/cross-run persistence",
+    "PatternMerger merges frequency/confidence only — incoming originRuns and evidence are dropped",
+    "PatternLibrary has no verify API; verification is stamped only at store time",
+    "origin-run provenance reused as supportingEvidence would auto-promote (see legacyFacility.originRunAsSupportingEvidence)",
+    "skill-layer attribution is heuristic-only and needs human confirmation on ambiguous cases"
+  ]
+}

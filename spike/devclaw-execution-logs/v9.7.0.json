@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "runId": "v9.7.0",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/v9.7.0.json",
+  "project": "devclaw",
+  "session": "v9.7.0",
+  "capturedAt": 1792468187346,
+  "stdout": [
+    "stage PLAN: completed",
+    "stage CODE: completed",
+    "stage BUILD: completed",
+    "stage TEST: completed",
+    "stage RELEASE: completed",
+    "substage RELEASE/git-commit: completed",
+    "substage RELEASE/release-approval: completed",
+    "substage RELEASE/github-release: completed",
+    "substage RELEASE/npm-publish: completed"
+  ],
+  "errors": [],
+  "files": {},
+  "config": {
+    "pipelineId": "devclaw-v10.2.1",
+    "version": "9.7.0",
+    "tag": "v9.7.0",
+    "projectPath": "/tmp/devclaw-exec-export-DC0eFh",
+    "currentStage": "PLAN",
+    "acceptanceCost": null,
+    "trajectoryEntries": 0,
+    "source": "state-only"
+  },
+  "startedAt": "2026-08-27T06:07:00.000Z",
+  "endedAt": "2026-10-20T03:49:47.346Z"
+}

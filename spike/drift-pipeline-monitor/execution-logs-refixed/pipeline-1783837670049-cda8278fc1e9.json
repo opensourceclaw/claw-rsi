@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "runId": "pipeline-1783837670049-cda8278fc1e9",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/pipeline-1783837670049-cda8278fc1e9.json",
+  "project": "devclaw",
+  "session": "pipeline-1783837670049-cda8278fc1e9",
+  "capturedAt": 1792479805141,
+  "stdout": [
+    "[2026-07-12T06:27:50.000Z] stage=PLAN substage=plan status=completed actor=orchestrator taskRef=inbox-plan/2026-07-12-pipeline-1783837670049-cda8278fc1e9-plan.md evidence=2026-07-12-pipeline-1783837670049-cda8278fc1e9-plan.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox-plan/2026-07-12-pipeline-1783837670049-cda8278fc1e9-plan.md": "trajectory-ref",
+    "2026-07-12-pipeline-1783837670049-cda8278fc1e9-plan.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "pipeline-1783837670049-cda8278fc1e9",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 1,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-07-12T06:27:50.000Z",
+  "endedAt": null
+}

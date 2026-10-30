@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "runId": "v10.2.3",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/v10.2.3.json",
+  "project": "devclaw",
+  "session": "v10.2.3",
+  "capturedAt": 1792468187281,
+  "stdout": [
+    "[2026-10-07T12:49:56.000Z] stage=TEST substage=acceptance status=failed actor=TestAgent (Edith) taskRef=inbox/inbox-results/回执-edith-v1023-acceptance-20261007.md evidence=回执-edith-v1023-acceptance-20261007.md",
+    "[2026-10-07T16:01:46.000Z] stage=TEST substage=acceptance status=completed actor=TestAgent (Edith) taskRef=inbox/inbox-results/回执-edith-v1023-acceptance-receipt落档-20261008.md evidence=回执-edith-v1023-acceptance-receipt落档-20261008.md",
+    "[2026-10-08T05:26:00.000Z] stage=TEST substage=acceptance status=completed actor=TestAgent (Edith) taskRef=inbox/inbox-results/回执-edith-v1023-acceptance刷新-20261008.md evidence=回执-edith-v1023-acceptance刷新-20261008.md",
+    "[2026-10-07T15:04:21.000Z] stage=TEST substage=acceptance status=completed actor=TestAgent (Edith) taskRef=inbox/inbox-results/回执-edith-v1023-cx21-增量验收-20261007.md evidence=回执-edith-v1023-cx21-增量验收-20261007.md",
+    "[2026-10-07T16:35:33.000Z] stage=TEST substage=acceptance（增量 #2） status=completed actor=TestAgent (Edith) taskRef=inbox/inbox-results/回执-edith-v1023-cx22-增量验收-20261008.md evidence=回执-edith-v1023-cx22-增量验收-20261008.md",
+    "[2026-10-08T00:28:01.000Z] stage=TEST substage=acceptance status=failed actor=TestAgent (Edith) taskRef=inbox/inbox-results/回执-edith-v1023-cx24-增量验收-20261008.md evidence=回执-edith-v1023-cx24-增量验收-20261008.md",
+    "[2026-10-08T05:13:45.000Z] stage=TEST substage=acceptance status=completed actor=TestAgent (Edith) taskRef=inbox/inbox-results/回执-edith-v1023-cx24-项2终局重验-20261008.md evidence=回执-edith-v1023-cx24-项2终局重验-20261008.md"
+  ],
+  "errors": [
+    {
+      "error": "substage acceptance failed",
+      "context": "stage=TEST actor=TestAgent (Edith) taskRef=inbox/inbox-results/回执-edith-v1023-acceptance-20261007.md"
+    },
+    {
+      "error": "substage acceptance failed",
+      "context": "stage=TEST actor=TestAgent (Edith) taskRef=inbox/inbox-results/回执-edith-v1023-cx24-增量验收-20261008.md"
+    }
+  ],
+  "files": {
+    "inbox/inbox-results/回执-edith-v1023-acceptance-20261007.md": "trajectory-ref",
+    "回执-edith-v1023-acceptance-20261007.md": "trajectory-ref",
+    "inbox/inbox-results/回执-edith-v1023-acceptance-receipt落档-20261008.md": "trajectory-ref",
+    "回执-edith-v1023-acceptance-receipt落档-20261008.md": "trajectory-ref",
+    "inbox/inbox-results/回执-edith-v1023-acceptance刷新-20261008.md": "trajectory-ref",
+    "回执-edith-v1023-acceptance刷新-20261008.md": "trajectory-ref",
+    "inbox/inbox-results/回执-edith-v1023-cx21-增量验收-20261007.md": "trajectory-ref",
+    "回执-edith-v1023-cx21-增量验收-20261007.md": "trajectory-ref",
+    "inbox/inbox-results/回执-edith-v1023-cx22-增量验收-20261008.md": "trajectory-ref",
+    "回执-edith-v1023-cx22-增量验收-20261008.md": "trajectory-ref",
+    "inbox/inbox-results/回执-edith-v1023-cx24-增量验收-20261008.md": "trajectory-ref",
+    "回执-edith-v1023-cx24-增量验收-20261008.md": "trajectory-ref",
+    "inbox/inbox-results/回执-edith-v1023-cx24-项2终局重验-20261008.md": "trajectory-ref",
+    "回执-edith-v1023-cx24-项2终局重验-20261008.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "devclaw-v10.2.3",
+    "version": "10.2.3",
+    "tag": "v10.2.3",
+    "projectPath": "/tmp/devclaw-exec-export-DC0eFh",
+    "currentStage": "PLAN",
+    "acceptanceCost": null,
+    "trajectoryEntries": 7,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-08-27T06:07:00.000Z",
+  "endedAt": "2026-10-20T03:49:47.281Z"
+}

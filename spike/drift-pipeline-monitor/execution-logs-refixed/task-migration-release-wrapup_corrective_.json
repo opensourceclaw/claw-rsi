@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "runId": "task-migration-release-wrapup_corrective_",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/task-migration-release-wrapup_corrective_.json",
+  "project": "devclaw",
+  "session": "task-migration-release-wrapup_corrective_",
+  "capturedAt": 1792479805500,
+  "stdout": [
+    "[2026-08-29T05:03:52.000Z] stage=RELEASE / PETER RELEASE-APPROVAL substage=RELEASE / Peter release-approval status=completed actor=Friday (ArchitectAgent) taskRef=inbox/inbox-release/task-migration-release-wrapup-corrective-approval.md evidence=task-migration-release-wrapup-corrective-approval.md",
+    "[2026-08-29T05:34:40.000Z] stage=RELEASE / PETER RELEASE-APPROVAL substage=RELEASE / Peter release-approval status=completed actor=Peter (ProductOwner) taskRef=inbox/inbox-release/task-migration-release-wrapup-corrective-approved.md evidence=task-migration-release-wrapup-corrective-approved.md",
+    "[2026-08-29T05:44:58.000Z] stage=RELEASE / CORRECTIVE substage=RELEASE / corrective status=completed actor=Karen (ReleaseAgent) taskRef=inbox/inbox-results/task-migration-release-wrapup-corrective-complete.md evidence=task-migration-release-wrapup-corrective-complete.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-release/task-migration-release-wrapup-corrective-approval.md": "trajectory-ref",
+    "task-migration-release-wrapup-corrective-approval.md": "trajectory-ref",
+    "inbox/inbox-release/task-migration-release-wrapup-corrective-approved.md": "trajectory-ref",
+    "task-migration-release-wrapup-corrective-approved.md": "trajectory-ref",
+    "inbox/inbox-results/task-migration-release-wrapup-corrective-complete.md": "trajectory-ref",
+    "task-migration-release-wrapup-corrective-complete.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "task-migration-release-wrapup_corrective_",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 3,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-08-29T05:03:52.000Z",
+  "endedAt": null
+}

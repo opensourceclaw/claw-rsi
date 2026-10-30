@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "runId": "pipeline-20260825-task4-5-release",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/pipeline-20260825-task4-5-release.json",
+  "project": "devclaw",
+  "session": "pipeline-20260825-task4-5-release",
+  "capturedAt": 1792479805416,
+  "stdout": [
+    "[2026-08-25T08:43:38.000Z] stage=RELEASE substage=github-release status=completed actor=ArchitectAgent (Friday) taskRef=inbox/inbox-release/processed/pipeline-20260825-v9.2.0-release.md evidence=pipeline-20260825-v9.2.0-release.md",
+    "[2026-08-25T08:43:38.000Z] stage=RELEASE substage=github-release status=completed actor=ReleaseAgent (Karen) taskRef=inbox/inbox-results/pipeline-20260825-v9.2.0-release-complete.md evidence=pipeline-20260825-v9.2.0-release-complete.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-release/processed/pipeline-20260825-v9.2.0-release.md": "trajectory-ref",
+    "pipeline-20260825-v9.2.0-release.md": "trajectory-ref",
+    "inbox/inbox-results/pipeline-20260825-v9.2.0-release-complete.md": "trajectory-ref",
+    "pipeline-20260825-v9.2.0-release-complete.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "pipeline-20260825-task4-5-release",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 2,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-08-25T08:43:38.000Z",
+  "endedAt": null
+}

@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "runId": "pipeline-20260808-rc14",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/pipeline-20260808-rc14.json",
+  "project": "devclaw",
+  "session": "pipeline-20260808-rc14",
+  "capturedAt": 1792479805160,
+  "stdout": [
+    "[2026-08-08T07:42:44.000Z] stage=CODE substage=implementation status=completed actor=CodeAgent taskRef=inbox/inbox-results/pipeline-20260808-rc14-code-complete.md evidence=pipeline-20260808-rc14-code-complete.md",
+    "[2026-08-08T06:12:12.000Z] stage=DETAILED-DESIGN substage=detailed-design status=completed actor=CodeAgent taskRef=inbox/inbox-results/pipeline-20260808-rc14-detailed-design-complete.md evidence=pipeline-20260808-rc14-detailed-design-complete.md",
+    "[2026-08-08T11:42:27.000Z] stage=TEST substage=test-acceptance status=completed actor=TestAgent taskRef=inbox/inbox-results/pipeline-20260808-rc14-test-acceptance.md evidence=pipeline-20260808-rc14-test-acceptance.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-results/pipeline-20260808-rc14-code-complete.md": "trajectory-ref",
+    "pipeline-20260808-rc14-code-complete.md": "trajectory-ref",
+    "inbox/inbox-results/pipeline-20260808-rc14-detailed-design-complete.md": "trajectory-ref",
+    "pipeline-20260808-rc14-detailed-design-complete.md": "trajectory-ref",
+    "inbox/inbox-results/pipeline-20260808-rc14-test-acceptance.md": "trajectory-ref",
+    "pipeline-20260808-rc14-test-acceptance.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "pipeline-20260808-rc14",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 3,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-08-08T07:42:44.000Z",
+  "endedAt": null
+}

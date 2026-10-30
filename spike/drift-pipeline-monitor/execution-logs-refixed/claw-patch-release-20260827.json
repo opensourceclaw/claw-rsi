@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "runId": "claw-patch-release-20260827",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/claw-patch-release-20260827.json",
+  "project": "devclaw",
+  "session": "claw-patch-release-20260827",
+  "capturedAt": 1792479805135,
+  "stdout": [
+    "[2026-08-27T04:01:45.000Z] stage=RELEASE substage=RELEASE (release-approval SubStage) status=completed actor=Friday (ArchitectAgent) taskRef=inbox/inbox-release/pipeline-20260827-claw-patch-release-approval.md evidence=pipeline-20260827-claw-patch-release-approval.md",
+    "[2026-08-27T04:20:42.000Z] stage=RELEASE substage=github-release status=failed actor=ReleaseAgent (Karen) taskRef=inbox/inbox-results/claw-patch-release-20260827-release-complete.md evidence=claw-patch-release-20260827-release-complete.md"
+  ],
+  "errors": [
+    {
+      "error": "substage github-release failed",
+      "context": "stage=RELEASE actor=ReleaseAgent (Karen) taskRef=inbox/inbox-results/claw-patch-release-20260827-release-complete.md"
+    }
+  ],
+  "files": {
+    "inbox/inbox-release/pipeline-20260827-claw-patch-release-approval.md": "trajectory-ref",
+    "pipeline-20260827-claw-patch-release-approval.md": "trajectory-ref",
+    "inbox/inbox-results/claw-patch-release-20260827-release-complete.md": "trajectory-ref",
+    "claw-patch-release-20260827-release-complete.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "claw-patch-release-20260827",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 2,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-08-27T04:01:45.000Z",
+  "endedAt": null
+}

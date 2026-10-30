@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "runId": "task-migration-release-wrapup",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/task-migration-release-wrapup.json",
+  "project": "devclaw",
+  "session": "task-migration-release-wrapup",
+  "capturedAt": 1792479805496,
+  "stdout": [
+    "[2026-08-29T01:47:49.000Z] stage=TEST / SUBSTAGE: TEST-ACCEPTANCE substage=TEST / SubStage: test-acceptance status=completed actor=Edith (TestAgent) taskRef=inbox/inbox-results/task-migration-release-wrapup-acceptance-complete.md evidence=task-migration-release-wrapup-acceptance-complete.md",
+    "[2026-08-29T01:51:31.000Z] stage=DESIGN-REVIEW / 验收偏差裁决 substage=DESIGN-REVIEW / 验收偏差裁决 status=completed actor=Friday (ArchitectAgent) taskRef=inbox/inbox-results/task-migration-release-wrapup-d3-ruling.md evidence=task-migration-release-wrapup-d3-ruling.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-results/task-migration-release-wrapup-acceptance-complete.md": "trajectory-ref",
+    "task-migration-release-wrapup-acceptance-complete.md": "trajectory-ref",
+    "inbox/inbox-results/task-migration-release-wrapup-d3-ruling.md": "trajectory-ref",
+    "task-migration-release-wrapup-d3-ruling.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "task-migration-release-wrapup",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 2,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-08-29T01:47:49.000Z",
+  "endedAt": null
+}

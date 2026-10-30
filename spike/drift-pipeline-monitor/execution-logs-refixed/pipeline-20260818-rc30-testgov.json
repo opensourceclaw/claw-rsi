@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "runId": "pipeline-20260818-rc30-testgov",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/pipeline-20260818-rc30-testgov.json",
+  "project": "devclaw",
+  "session": "pipeline-20260818-rc30-testgov",
+  "capturedAt": 1792479805405,
+  "stdout": [
+    "[2026-08-18T03:39:11.000Z] stage=RELEASE substage=RELEASE（version bump 已完成，仅剩 push + tag + GitHub Release） status=completed actor=Friday (ArchitectAgent) taskRef=inbox/inbox-release/pipeline-20260818-rc30-release-task.md evidence=pipeline-20260818-rc30-release-task.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-release/pipeline-20260818-rc30-release-task.md": "trajectory-ref",
+    "pipeline-20260818-rc30-release-task.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "pipeline-20260818-rc30-testgov",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 1,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-08-18T03:39:11.000Z",
+  "endedAt": null
+}

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "runId": "pipeline-20260827-v9.7.1",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/pipeline-20260827-v9.7.1.json",
+  "project": "devclaw",
+  "session": "pipeline-20260827-v9.7.1",
+  "capturedAt": 1792479805485,
+  "stdout": [
+    "[2026-08-27T15:23:35.000Z] stage=RELEASE substage=RELEASE (release-approval SubStage) status=completed actor=Friday (ArchitectAgent) taskRef=inbox/inbox-release/pipeline-20260827-v9.7.1-release-approval.md evidence=pipeline-20260827-v9.7.1-release-approval.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-release/pipeline-20260827-v9.7.1-release-approval.md": "trajectory-ref",
+    "pipeline-20260827-v9.7.1-release-approval.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "pipeline-20260827-v9.7.1",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 1,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-08-27T15:23:35.000Z",
+  "endedAt": null
+}

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "runId": "T46-test-acceptance-permission-gap",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/T46-test-acceptance-permission-gap.json",
+  "project": "devclaw",
+  "session": "T46-test-acceptance-permission-gap",
+  "capturedAt": 1792479805134,
+  "stdout": [
+    "[2026-08-21T16:38:41.000Z] stage=RELEASE substage=RELEASE status=completed actor=Karen (ReleaseAgent) taskRef=inbox/inbox-results/T46-release-complete.md evidence=T46-release-complete.md",
+    "[2026-08-21T15:57:00.000Z] stage=TEST substage=test-acceptance status=completed actor=TestAgent (Edith) taskRef=inbox/inbox-results/T46-test-acceptance-complete.md evidence=T46-test-acceptance-complete.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-results/T46-release-complete.md": "trajectory-ref",
+    "T46-release-complete.md": "trajectory-ref",
+    "inbox/inbox-results/T46-test-acceptance-complete.md": "trajectory-ref",
+    "T46-test-acceptance-complete.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "T46-test-acceptance-permission-gap",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 2,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-08-21T16:38:41.000Z",
+  "endedAt": null
+}

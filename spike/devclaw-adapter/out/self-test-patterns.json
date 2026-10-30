@@ -1,0 +1,65 @@
+[
+  {
+    "id": "3d2a4bd5bc0b",
+    "type": "contract",
+    "content": "contract violation: tool call outside the allowed schema",
+    "source": "experience-miner:contract",
+    "frequency": 4,
+    "confidence": 0.9,
+    "firstSeen": 1760882400000,
+    "lastSeen": 1760882400000,
+    "applicableSituation": "project=claw-rsi session=s2-spike-a run=rsi-run-20261019T2100",
+    "failureLayer": "contract",
+    "activationTiming": "pre-interaction",
+    "originRuns": [
+      {
+        "runId": "rsi-run-20261019T2100",
+        "ledgerRef": ".devclaw/rsi-measure-runs.json#rsi-run-20261019T2100",
+        "capturedAt": 1760882400000
+      }
+    ],
+    "verification": "unverified"
+  },
+  {
+    "id": "f78ee02b27a8",
+    "type": "action",
+    "content": "action realization failure: tool call missing required parameter",
+    "source": "experience-miner:action",
+    "frequency": 4,
+    "confidence": 0.9,
+    "firstSeen": 1760882400000,
+    "lastSeen": 1760882400000,
+    "applicableSituation": "project=claw-rsi session=s2-spike-a run=rsi-run-20261019T2100",
+    "failureLayer": "action",
+    "activationTiming": "pre-execution",
+    "originRuns": [
+      {
+        "runId": "rsi-run-20261019T2100",
+        "ledgerRef": ".devclaw/rsi-measure-runs.json#rsi-run-20261019T2100",
+        "capturedAt": 1760882400000
+      }
+    ],
+    "verification": "unverified"
+  },
+  {
+    "id": "6bbde7423253",
+    "type": "trajectory",
+    "content": "trajectory degradation: repeated steps or exhausted budget",
+    "source": "experience-miner:trajectory",
+    "frequency": 4,
+    "confidence": 0.6,
+    "firstSeen": 1760882400000,
+    "lastSeen": 1760882400000,
+    "applicableSituation": "project=claw-rsi session=s2-spike-a run=rsi-run-20261019T2100",
+    "failureLayer": "trajectory",
+    "activationTiming": "post-feedback",
+    "originRuns": [
+      {
+        "runId": "rsi-run-20261019T2100",
+        "ledgerRef": ".devclaw/rsi-measure-runs.json#rsi-run-20261019T2100",
+        "capturedAt": 1760882400000
+      }
+    ],
+    "verification": "unverified"
+  }
+]

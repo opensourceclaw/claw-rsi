@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "runId": "v10.5.0",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/v10.5.0.json",
+  "project": "devclaw",
+  "session": "v10.5.0",
+  "capturedAt": 1792479805676,
+  "stdout": [],
+  "errors": [],
+  "files": {},
+  "config": {
+    "pipelineId": "devclaw-v10.5.0",
+    "version": "10.5.0",
+    "tag": "v10.5.0",
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": "RELEASE",
+    "acceptanceCost": null,
+    "trajectoryEntries": 0,
+    "source": "state-only"
+  },
+  "startedAt": "2026-10-18T09:03:00.000Z",
+  "endedAt": "2025-10-18T13:20:00.000Z"
+}

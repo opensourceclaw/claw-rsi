@@ -1,0 +1,292 @@
+{
+  "generatedAt": "2026-10-20T00:45:52.057Z",
+  "corpus": "../claw-graph/spike/devclaw-pipeline-adapter/out/rsi-corpus.json",
+  "devclaw": {
+    "records": 16,
+    "rawFieldEligibleInCorpus": 0,
+    "strictEligible": 0,
+    "derivedEligible": 16,
+    "cardsMined": 0,
+    "trajectorySignals": 0,
+    "gapSummary": {
+      "total": 16,
+      "eligible": 0,
+      "ineligible": 16,
+      "missingFieldCounts": {
+        "stdout": 16,
+        "files": 16,
+        "errors": 16,
+        "config": 16
+      },
+      "verdict": "no devclaw pipeline-state record carries an execution trajectory; card loop has no source (not fabricated)"
+    },
+    "intake": [
+      {
+        "tag": "v8.8.1",
+        "runId": "pipeline-20260803-v881",
+        "strictAdapted": false,
+        "derivedAdapted": true,
+        "cards": 0,
+        "trajectorySignals": 0,
+        "derivedStdoutLines": 1,
+        "gap": [
+          "stdout",
+          "files",
+          "errors",
+          "config"
+        ]
+      },
+      {
+        "tag": "v9.0.0-beta.1",
+        "runId": "pipeline-20260803-v9.0.0-beta.1",
+        "strictAdapted": false,
+        "derivedAdapted": true,
+        "cards": 0,
+        "trajectorySignals": 0,
+        "derivedStdoutLines": 1,
+        "gap": [
+          "stdout",
+          "files",
+          "errors",
+          "config"
+        ]
+      },
+      {
+        "tag": "v9.0.0-beta.2",
+        "runId": "pipeline-20260803-v9.0.0-beta.2",
+        "strictAdapted": false,
+        "derivedAdapted": true,
+        "cards": 0,
+        "trajectorySignals": 0,
+        "derivedStdoutLines": 1,
+        "gap": [
+          "stdout",
+          "files",
+          "errors",
+          "config"
+        ]
+      },
+      {
+        "tag": "v9.0.0-beta.3",
+        "runId": "pipeline-20260803-v9.0.0-beta.3",
+        "strictAdapted": false,
+        "derivedAdapted": true,
+        "cards": 0,
+        "trajectorySignals": 0,
+        "derivedStdoutLines": 1,
+        "gap": [
+          "stdout",
+          "files",
+          "errors",
+          "config"
+        ]
+      },
+      {
+        "tag": "v9.0.0-rc.1",
+        "runId": "pipeline-20260803-v9.0.0-rc.1",
+        "strictAdapted": false,
+        "derivedAdapted": true,
+        "cards": 0,
+        "trajectorySignals": 0,
+        "derivedStdoutLines": 1,
+        "gap": [
+          "stdout",
+          "files",
+          "errors",
+          "config"
+        ]
+      },
+      {
+        "tag": "v9.0.0-rc.6",
+        "runId": "pipeline-20260804-v900rc6",
+        "strictAdapted": false,
+        "derivedAdapted": true,
+        "cards": 0,
+        "trajectorySignals": 0,
+        "derivedStdoutLines": 1,
+        "gap": [
+          "stdout",
+          "files",
+          "errors",
+          "config"
+        ]
+      },
+      {
+        "tag": "v9.0.0-rc.7",
+        "runId": "pipeline-20260804-v900rc7",
+        "strictAdapted": false,
+        "derivedAdapted": true,
+        "cards": 0,
+        "trajectorySignals": 0,
+        "derivedStdoutLines": 1,
+        "gap": [
+          "stdout",
+          "files",
+          "errors",
+          "config"
+        ]
+      },
+      {
+        "tag": "v9.0.0-rc.8",
+        "runId": "pipeline-20260804-v900rc8",
+        "strictAdapted": false,
+        "derivedAdapted": true,
+        "cards": 0,
+        "trajectorySignals": 0,
+        "derivedStdoutLines": 1,
+        "gap": [
+          "stdout",
+          "files",
+          "errors",
+          "config"
+        ]
+      },
+      {
+        "tag": "v9.0.0-rc.9",
+        "runId": "pipeline-20260805-v900rc9",
+        "strictAdapted": false,
+        "derivedAdapted": true,
+        "cards": 0,
+        "trajectorySignals": 0,
+        "derivedStdoutLines": 1,
+        "gap": [
+          "stdout",
+          "files",
+          "errors",
+          "config"
+        ]
+      },
+      {
+        "tag": "v9.7.0",
+        "runId": "devclaw-v10.2.1",
+        "strictAdapted": false,
+        "derivedAdapted": true,
+        "cards": 0,
+        "trajectorySignals": 0,
+        "derivedStdoutLines": 9,
+        "gap": [
+          "stdout",
+          "files",
+          "errors",
+          "config"
+        ]
+      },
+      {
+        "tag": "v10.2.3",
+        "runId": "devclaw-v10.2.3",
+        "strictAdapted": false,
+        "derivedAdapted": true,
+        "cards": 0,
+        "trajectorySignals": 0,
+        "derivedStdoutLines": 9,
+        "gap": [
+          "stdout",
+          "files",
+          "errors",
+          "config"
+        ]
+      },
+      {
+        "tag": "v10.3.0",
+        "runId": "devclaw-v10.3.0",
+        "strictAdapted": false,
+        "derivedAdapted": true,
+        "cards": 0,
+        "trajectorySignals": 0,
+        "derivedStdoutLines": 11,
+        "gap": [
+          "stdout",
+          "files",
+          "errors",
+          "config"
+        ]
+      },
+      {
+        "tag": "v10.3.1",
+        "runId": "devclaw-v10.3.1",
+        "strictAdapted": false,
+        "derivedAdapted": true,
+        "cards": 0,
+        "trajectorySignals": 0,
+        "derivedStdoutLines": 5,
+        "gap": [
+          "stdout",
+          "files",
+          "errors",
+          "config"
+        ]
+      },
+      {
+        "tag": "v10.3.2",
+        "runId": "devclaw-v10.3.1",
+        "strictAdapted": false,
+        "derivedAdapted": true,
+        "cards": 0,
+        "trajectorySignals": 0,
+        "derivedStdoutLines": 5,
+        "gap": [
+          "stdout",
+          "files",
+          "errors",
+          "config"
+        ]
+      },
+      {
+        "tag": "v10.4.0",
+        "runId": "devclaw-v10.3.1",
+        "strictAdapted": false,
+        "derivedAdapted": true,
+        "cards": 0,
+        "trajectorySignals": 0,
+        "derivedStdoutLines": 5,
+        "gap": [
+          "stdout",
+          "files",
+          "errors",
+          "config"
+        ]
+      },
+      {
+        "tag": "v10.5.0",
+        "runId": "devclaw-v10.5.0",
+        "strictAdapted": false,
+        "derivedAdapted": true,
+        "cards": 0,
+        "trajectorySignals": 0,
+        "derivedStdoutLines": 1,
+        "gap": [
+          "stdout",
+          "files",
+          "errors",
+          "config"
+        ]
+      }
+    ]
+  },
+  "selfTest": {
+    "source": "spike/s2-experience-persistence/ledger/run-a.json",
+    "label": "SYNTHETIC SELF-TEST (not devclaw data)",
+    "cards": 3,
+    "allUnverified": true,
+    "referenceNotice": "Library fact is a hypothesis — re-verify against current evidence before use.",
+    "drift": {
+      "drifting": 1,
+      "stable": 0
+    }
+  },
+  "baseline": {
+    "status": "insufficient-data",
+    "trajectorySamples": 16,
+    "trajectorySignals": 0,
+    "behaviorDriftSamples": 0,
+    "note": "derived stage trajectories are available, but devclaw records expose no task-outcome samples; behavior drift baseline remains insufficient-data (trajectory monitors emit their measured signal count)"
+  },
+  "gapList": [
+    "stdout: absent raw; derived from recorded stage lines only (no history invented)",
+    "files: absent raw; left explicitly empty (no file source)",
+    "errors: absent raw; left explicitly empty (no failure source; no failure cards can be mined)",
+    "config: absent raw; assembled from pipelineId/version/pipelineType/repoIdentity",
+    "gate receipts are markdown documents, not trajectory events (gate-doc artifacts only; typed gate edges need a predicate/registry decision)",
+    "needed for the card loop: a structured devclaw execution-log export (stdout/errors + file list + config) per run"
+  ]
+}

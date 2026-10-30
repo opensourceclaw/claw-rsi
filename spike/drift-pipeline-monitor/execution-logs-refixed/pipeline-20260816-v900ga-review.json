@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "runId": "pipeline-20260816-v900ga-review",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/pipeline-20260816-v900ga-review.json",
+  "project": "devclaw",
+  "session": "pipeline-20260816-v900ga-review",
+  "capturedAt": 1792479805404,
+  "stdout": [
+    "[2026-08-16T16:01:20.000Z] stage=REVIEW substage=review status=completed actor=ArchitectAgent (Friday) taskRef=inbox/inbox-code/processed/pipeline-20260816-v900ga-review.md evidence=pipeline-20260816-v900ga-review.md",
+    "[2026-08-16T16:02:23.000Z] stage=REVIEW substage=review status=completed actor=ArchitectAgent (Friday) taskRef=inbox/inbox-release/processed/pipeline-20260816-v900ga-review.md evidence=pipeline-20260816-v900ga-review.md",
+    "[2026-08-16T16:21:26.000Z] stage=REVIEW substage=review status=completed actor=TestAgent (Edith) taskRef=inbox/inbox-results/pipeline-20260816-v900ga-review-edith.md evidence=pipeline-20260816-v900ga-review-edith.md",
+    "[2026-08-16T16:01:53.000Z] stage=REVIEW substage=review status=completed actor=ArchitectAgent (Friday) taskRef=inbox/inbox-test/processed/pipeline-20260816-v900ga-review.md evidence=pipeline-20260816-v900ga-review.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-code/processed/pipeline-20260816-v900ga-review.md": "trajectory-ref",
+    "pipeline-20260816-v900ga-review.md": "trajectory-ref",
+    "inbox/inbox-release/processed/pipeline-20260816-v900ga-review.md": "trajectory-ref",
+    "inbox/inbox-results/pipeline-20260816-v900ga-review-edith.md": "trajectory-ref",
+    "pipeline-20260816-v900ga-review-edith.md": "trajectory-ref",
+    "inbox/inbox-test/processed/pipeline-20260816-v900ga-review.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "pipeline-20260816-v900ga-review",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 4,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-08-16T16:01:20.000Z",
+  "endedAt": null
+}

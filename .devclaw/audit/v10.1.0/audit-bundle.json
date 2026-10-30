@@ -1,0 +1,189 @@
+{
+  "bundleFormat": "devclaw.audit-bundle",
+  "bundleVersion": "1.0",
+  "entries": [
+    {
+      "evidenceHash": "9bc292d9dbba67968b65c03347c5135a9a65a0e050e0700d343209ca018b573e",
+      "id": "gate:architecture-review-gate",
+      "kind": "gate",
+      "verdict": "passed"
+    },
+    {
+      "evidenceHash": "2ce76707133491ebafc2a2996204c89769c9ff0ea6e490c45d5848c67e4c16a1",
+      "id": "gate:build-compile-gate",
+      "kind": "gate",
+      "verdict": "passed"
+    },
+    {
+      "evidenceHash": "7a4011fba763aedd3f36a80366ef4d8d9c9c2de2a684ec0ab8115780fb6695e9",
+      "id": "gate:build-gate",
+      "kind": "gate",
+      "verdict": "passed"
+    },
+    {
+      "evidenceHash": "6013d3f2706676ca591088e9681b49e9da36c1ca1c82762a3320d8e99e97c391",
+      "id": "gate:code-review-gate",
+      "kind": "gate",
+      "verdict": "passed"
+    },
+    {
+      "evidenceHash": "a97a90182ef4f21120c6db3f475c43b9e238a14cbdb9fddb8faa5eb38a3b6b74",
+      "id": "gate:deploy-execution-gate",
+      "kind": "gate",
+      "verdict": "passed"
+    },
+    {
+      "evidenceHash": "77bd29ed8293d377405345b04b32f8718137044356306ce7da3956e982cf2e14",
+      "id": "gate:deploy-gate",
+      "kind": "gate",
+      "verdict": "passed"
+    },
+    {
+      "evidenceHash": "b752e3a2662559d304e27ecd9d2001f5faaa596964fe1252433a3f8e88aa613c",
+      "id": "gate:design-review-gate",
+      "kind": "gate",
+      "verdict": "passed"
+    },
+    {
+      "evidenceHash": "e7d5c55d799ec9b20ac9ef483e2fdae06b448f08c7e5461672a706c5249530ff",
+      "id": "gate:govern-gate",
+      "kind": "gate",
+      "verdict": "passed"
+    },
+    {
+      "evidenceHash": "f1c9a2e009a7688afacfb93499e4fe8dac3264a3522be23334a2df0231d27a6c",
+      "id": "gate:govern-review-gate",
+      "kind": "gate",
+      "verdict": "passed"
+    },
+    {
+      "evidenceHash": "a0f9d194f26867888edf56e1b8b7dd3f283e0737889d7fd5e9a0e6f0bb8d0d53",
+      "id": "gate:observe-gate",
+      "kind": "gate",
+      "verdict": "passed"
+    },
+    {
+      "evidenceHash": "5a345aa7ee53dd38c79543004891c84156229b56f6e6acb25c8e7e4bd9ff757d",
+      "id": "gate:operate-execution-gate",
+      "kind": "gate",
+      "verdict": "passed"
+    },
+    {
+      "evidenceHash": "5f47a0f67e4bb531c80d4d5aa62b5f66672fbeb64cf8b989c5b7d7528b260b25",
+      "id": "gate:operate-gate",
+      "kind": "gate",
+      "verdict": "passed"
+    },
+    {
+      "evidenceHash": "a568186f1d6780f9245e46fd17066397b1510eb468a8b6fcb0eddb21a11cc3f1",
+      "id": "gate:plan-approval-gate",
+      "kind": "gate",
+      "verdict": "passed"
+    },
+    {
+      "evidenceHash": "13ce142319b31b3c3b1100fdc8d021433b8e13f96d59d9a4ee1ca7fae01a406a",
+      "id": "gate:release-gate",
+      "kind": "gate",
+      "verdict": "passed"
+    },
+    {
+      "evidenceHash": "091778855440df0320e80581562c36f069d599ac3028b9ba13ae93b431d24da1",
+      "id": "gate:requirements-review-gate",
+      "kind": "gate",
+      "verdict": "passed"
+    },
+    {
+      "evidenceHash": "e93363201fe0a55f4c238b7c0d4b80fb7594adce5cf6d490bc55bcebdb136946",
+      "id": "gate:test-gate",
+      "kind": "gate",
+      "verdict": "passed"
+    },
+    {
+      "evidenceHash": "a6cf879e131852d03c84396cd84d938834d2a1de7f3a458087e0d62835638b4d",
+      "id": "gate:unit-test-gate",
+      "kind": "gate",
+      "verdict": "passed"
+    }
+  ],
+  "generatedAt": "1970-01-01T00:00:00.000Z",
+  "generator": {
+    "name": "devclaw",
+    "version": "10.1.0"
+  },
+  "manifest": {
+    "algorithm": "sha256",
+    "contentHash": "e3a89e46ed4c04a5de00f476bf33d3509a9259e3b2b851b658dfb04f91ea5dbd",
+    "entryHashes": [
+      {
+        "hash": "9bc292d9dbba67968b65c03347c5135a9a65a0e050e0700d343209ca018b573e",
+        "id": "gate:architecture-review-gate"
+      },
+      {
+        "hash": "2ce76707133491ebafc2a2996204c89769c9ff0ea6e490c45d5848c67e4c16a1",
+        "id": "gate:build-compile-gate"
+      },
+      {
+        "hash": "7a4011fba763aedd3f36a80366ef4d8d9c9c2de2a684ec0ab8115780fb6695e9",
+        "id": "gate:build-gate"
+      },
+      {
+        "hash": "6013d3f2706676ca591088e9681b49e9da36c1ca1c82762a3320d8e99e97c391",
+        "id": "gate:code-review-gate"
+      },
+      {
+        "hash": "a97a90182ef4f21120c6db3f475c43b9e238a14cbdb9fddb8faa5eb38a3b6b74",
+        "id": "gate:deploy-execution-gate"
+      },
+      {
+        "hash": "77bd29ed8293d377405345b04b32f8718137044356306ce7da3956e982cf2e14",
+        "id": "gate:deploy-gate"
+      },
+      {
+        "hash": "b752e3a2662559d304e27ecd9d2001f5faaa596964fe1252433a3f8e88aa613c",
+        "id": "gate:design-review-gate"
+      },
+      {
+        "hash": "e7d5c55d799ec9b20ac9ef483e2fdae06b448f08c7e5461672a706c5249530ff",
+        "id": "gate:govern-gate"
+      },
+      {
+        "hash": "f1c9a2e009a7688afacfb93499e4fe8dac3264a3522be23334a2df0231d27a6c",
+        "id": "gate:govern-review-gate"
+      },
+      {
+        "hash": "a0f9d194f26867888edf56e1b8b7dd3f283e0737889d7fd5e9a0e6f0bb8d0d53",
+        "id": "gate:observe-gate"
+      },
+      {
+        "hash": "5a345aa7ee53dd38c79543004891c84156229b56f6e6acb25c8e7e4bd9ff757d",
+        "id": "gate:operate-execution-gate"
+      },
+      {
+        "hash": "5f47a0f67e4bb531c80d4d5aa62b5f66672fbeb64cf8b989c5b7d7528b260b25",
+        "id": "gate:operate-gate"
+      },
+      {
+        "hash": "a568186f1d6780f9245e46fd17066397b1510eb468a8b6fcb0eddb21a11cc3f1",
+        "id": "gate:plan-approval-gate"
+      },
+      {
+        "hash": "13ce142319b31b3c3b1100fdc8d021433b8e13f96d59d9a4ee1ca7fae01a406a",
+        "id": "gate:release-gate"
+      },
+      {
+        "hash": "091778855440df0320e80581562c36f069d599ac3028b9ba13ae93b431d24da1",
+        "id": "gate:requirements-review-gate"
+      },
+      {
+        "hash": "e93363201fe0a55f4c238b7c0d4b80fb7594adce5cf6d490bc55bcebdb136946",
+        "id": "gate:test-gate"
+      },
+      {
+        "hash": "a6cf879e131852d03c84396cd84d938834d2a1de7f3a458087e0d62835638b4d",
+        "id": "gate:unit-test-gate"
+      }
+    ]
+  },
+  "projectId": "claw-rsi",
+  "releaseTag": "v10.1.0"
+}

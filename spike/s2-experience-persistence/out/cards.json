@@ -1,0 +1,103 @@
+[
+  {
+    "id": "rsi-run-20261019T2100:contract",
+    "type": "contract",
+    "content": "contract violation: tool call outside the allowed schema",
+    "source": "s2-spike:ledger-classifier@rsi-run-20261019T2100",
+    "frequency": 2,
+    "confidence": 0.9,
+    "firstSeen": 1760882400000,
+    "lastSeen": 1760886000000,
+    "applicableSituation": "project=claw-rsi session=s2-spike-a",
+    "failureLayer": "contract",
+    "activationTiming": "pre-interaction",
+    "originRuns": [
+      {
+        "runId": "rsi-run-20261019T2100",
+        "ledgerRef": ".devclaw/rsi-measure-runs.json#rsi-run-20261019T2100",
+        "capturedAt": 1760882400000
+      },
+      {
+        "runId": "rsi-run-20261019T2200",
+        "ledgerRef": ".devclaw/rsi-measure-runs.json#rsi-run-20261019T2200",
+        "capturedAt": 1760886000000
+      }
+    ],
+    "verification": "verified",
+    "supportingEvidence": [
+      "reverify:rsi-run-20261019T2200:contract-tool-schema"
+    ],
+    "verificationEvidence": [
+      "reverify:rsi-run-20261019T2200:contract-tool-schema"
+    ],
+    "lastValidatedAt": 1792415394124
+  },
+  {
+    "id": "rsi-run-20261019T2100:action",
+    "type": "action",
+    "content": "action realization failure: tool call missing required parameter",
+    "source": "s2-spike:ledger-classifier@rsi-run-20261019T2100",
+    "frequency": 2,
+    "confidence": 0.9,
+    "firstSeen": 1760882400000,
+    "lastSeen": 1760886000000,
+    "applicableSituation": "project=claw-rsi session=s2-spike-a",
+    "failureLayer": "action",
+    "activationTiming": "pre-execution",
+    "originRuns": [
+      {
+        "runId": "rsi-run-20261019T2100",
+        "ledgerRef": ".devclaw/rsi-measure-runs.json#rsi-run-20261019T2100",
+        "capturedAt": 1760882400000
+      },
+      {
+        "runId": "rsi-run-20261019T2200",
+        "ledgerRef": ".devclaw/rsi-measure-runs.json#rsi-run-20261019T2200",
+        "capturedAt": 1760886000000
+      }
+    ],
+    "verification": "unverified"
+  },
+  {
+    "id": "rsi-run-20261019T2100:trajectory",
+    "type": "trajectory",
+    "content": "trajectory degradation: repeated steps or exhausted budget",
+    "source": "s2-spike:ledger-classifier@rsi-run-20261019T2100",
+    "frequency": 1,
+    "confidence": 0.9,
+    "firstSeen": 1760882400000,
+    "lastSeen": 1760882400000,
+    "applicableSituation": "project=claw-rsi session=s2-spike-a",
+    "failureLayer": "trajectory",
+    "activationTiming": "post-feedback",
+    "originRuns": [
+      {
+        "runId": "rsi-run-20261019T2100",
+        "ledgerRef": ".devclaw/rsi-measure-runs.json#rsi-run-20261019T2100",
+        "capturedAt": 1760882400000
+      }
+    ],
+    "verification": "unverified"
+  },
+  {
+    "id": "rsi-run-20261019T2200:skill",
+    "type": "skill",
+    "content": "procedural skill missing: no applicable procedure for the task",
+    "source": "s2-spike:ledger-classifier@rsi-run-20261019T2200",
+    "frequency": 1,
+    "confidence": 0.9,
+    "firstSeen": 1760886000000,
+    "lastSeen": 1760886000000,
+    "applicableSituation": "project=claw-rsi session=s2-spike-b",
+    "failureLayer": "skill",
+    "activationTiming": "task-conditioning",
+    "originRuns": [
+      {
+        "runId": "rsi-run-20261019T2200",
+        "ledgerRef": ".devclaw/rsi-measure-runs.json#rsi-run-20261019T2200",
+        "capturedAt": 1760886000000
+      }
+    ],
+    "verification": "unverified"
+  }
+]

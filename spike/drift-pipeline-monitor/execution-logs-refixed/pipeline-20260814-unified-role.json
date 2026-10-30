@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "runId": "pipeline-20260814-unified-role",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/pipeline-20260814-unified-role.json",
+  "project": "devclaw",
+  "session": "pipeline-20260814-unified-role",
+  "capturedAt": 1792479805400,
+  "stdout": [
+    "[2026-08-14T04:13:22.000Z] stage=CODE substage=CODE（integration patch，TEST 验收通过后） status=completed actor=Friday (ArchitectAgent, A) taskRef=inbox/inbox-code/processed/pipeline-20260814-unified-role-patch.md evidence=pipeline-20260814-unified-role-patch.md",
+    "[2026-08-14T04:47:40.000Z] stage=CODE substage=CODE（一行修复） status=completed actor=Friday (ArchitectAgent, A) taskRef=inbox/inbox-code/processed/pipeline-20260814-unified-role-permfix.md evidence=pipeline-20260814-unified-role-permfix.md",
+    "[2026-08-14T03:37:31.000Z] stage=CODE substage=CODE（补丁，code-review 后） status=completed actor=Friday (ArchitectAgent, A) taskRef=inbox/inbox-code/processed/pipeline-20260814-unified-role-supplement.md evidence=pipeline-20260814-unified-role-supplement.md",
+    "[2026-08-14T02:40:37.000Z] stage=CODE substage=CODE（implementation） status=completed actor=Friday (ArchitectAgent, A) taskRef=inbox/inbox-code/processed/pipeline-20260814-unified-role.md evidence=pipeline-20260814-unified-role.md",
+    "[2026-08-14T05:34:58.000Z] stage=RELEASE substage=RELEASE (release-approval SubStage) status=completed actor=ArchitectAgent (Friday) taskRef=inbox/inbox-release/processed/pipeline-20260814-unified-role-release-approval.md evidence=pipeline-20260814-unified-role-release-approval.md",
+    "[2026-08-14T05:40:18.000Z] stage=RELEASE substage=RELEASE (release) status=completed actor=Friday (ArchitectAgent) taskRef=inbox/inbox-release/processed/pipeline-20260814-unified-role-release-task.md evidence=pipeline-20260814-unified-role-release-task.md",
+    "[2026-08-14T05:43:42.000Z] stage=RELEASE substage=RELEASE status=completed actor=ReleaseAgent (Karen) taskRef=inbox/inbox-results/pipeline-20260814-unified-role-release.md evidence=pipeline-20260814-unified-role-release.md",
+    "[2026-08-14T04:30:14.000Z] stage=TEST substage=TEST（补丁复验） status=completed actor=Friday (A) taskRef=inbox/inbox-test/processed/task-v9-role-unified-reverify.md evidence=task-v9-role-unified-reverify.md",
+    "[2026-08-14T03:55:25.000Z] stage=TEST substage=TEST（独立验收） status=completed actor=Friday (A) taskRef=inbox/inbox-test/processed/task-v9-role-unified-verify.md evidence=task-v9-role-unified-verify.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-code/processed/pipeline-20260814-unified-role-patch.md": "trajectory-ref",
+    "pipeline-20260814-unified-role-patch.md": "trajectory-ref",
+    "inbox/inbox-code/processed/pipeline-20260814-unified-role-permfix.md": "trajectory-ref",
+    "pipeline-20260814-unified-role-permfix.md": "trajectory-ref",
+    "inbox/inbox-code/processed/pipeline-20260814-unified-role-supplement.md": "trajectory-ref",
+    "pipeline-20260814-unified-role-supplement.md": "trajectory-ref",
+    "inbox/inbox-code/processed/pipeline-20260814-unified-role.md": "trajectory-ref",
+    "pipeline-20260814-unified-role.md": "trajectory-ref",
+    "inbox/inbox-release/processed/pipeline-20260814-unified-role-release-approval.md": "trajectory-ref",
+    "pipeline-20260814-unified-role-release-approval.md": "trajectory-ref",
+    "inbox/inbox-release/processed/pipeline-20260814-unified-role-release-task.md": "trajectory-ref",
+    "pipeline-20260814-unified-role-release-task.md": "trajectory-ref",
+    "inbox/inbox-results/pipeline-20260814-unified-role-release.md": "trajectory-ref",
+    "pipeline-20260814-unified-role-release.md": "trajectory-ref",
+    "inbox/inbox-test/processed/task-v9-role-unified-reverify.md": "trajectory-ref",
+    "task-v9-role-unified-reverify.md": "trajectory-ref",
+    "inbox/inbox-test/processed/task-v9-role-unified-verify.md": "trajectory-ref",
+    "task-v9-role-unified-verify.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "pipeline-20260814-unified-role",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 9,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-08-14T04:13:22.000Z",
+  "endedAt": null
+}

@@ -1,0 +1,33 @@
+{
+  "runId": "rsi-run-20261019T2200",
+  "ledgerRef": ".devclaw/rsi-measure-runs.json#rsi-run-20261019T2200",
+  "capturedAt": 1760886000000,
+  "project": "claw-rsi",
+  "session": "s2-spike-b",
+  "config": { "dryRun": false, "maxProposals": 3, "command": "npx vitest run --reporter=json" },
+  "stdout": [
+    "observe: healthScore=0.72 coverageScore=0.65 performanceScore=0.59",
+    "analyze: 3 findings",
+    "propose: attempted tool 'deploy-runner' (unknown tool)",
+    "propose: tool 'dispatch' call missing required parameter 'pipelineId'",
+    "analyze: no known procedure for target 'harness' (skill not found)"
+  ],
+  "files": {
+    "src/rsi_loop.ts": "export class RSILoop { runCycle() {} }"
+  },
+  "errors": [
+    {
+      "error": "unknown tool 'deploy-runner'",
+      "context": "tool=deploy-runner allowed=measure,observe,propose"
+    },
+    {
+      "error": "missing required parameter 'pipelineId'",
+      "context": "tool=dispatch schema=pipelineId:string"
+    },
+    {
+      "error": "no known procedure for target 'harness'",
+      "context": "skillLibrary=empty target=harness"
+    }
+  ],
+  "timestamp": 1760886000000
+}

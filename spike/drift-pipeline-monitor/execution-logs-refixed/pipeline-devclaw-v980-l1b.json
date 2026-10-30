@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "runId": "pipeline-devclaw-v980-l1b",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/pipeline-devclaw-v980-l1b.json",
+  "project": "devclaw",
+  "session": "pipeline-devclaw-v980-l1b",
+  "capturedAt": 1792479805489,
+  "stdout": [
+    "[2026-09-04T17:03:21.000Z] stage=RELEASE substage=RELEASE (release-approval) status=completed actor=Friday (ArchitectAgent) taskRef=inbox/inbox-release/release-approval-v9.8.0-20260905.md evidence=release-approval-v9.8.0-20260905.md",
+    "[2026-09-04T17:03:21.000Z] stage=RELEASE substage=RELEASE(FILE-37 gate) status=completed actor=Friday (ArchitectAgent) — 经 Peter APPROVED (01:02) taskRef=inbox/inbox-release/task-release-v9.8.0-20260905.md evidence=task-release-v9.8.0-20260905.md",
+    "[2026-09-04T16:49:34.000Z] stage=TEST substage=test（第三道独立门） status=completed actor=Edith (TestAgent) taskRef=inbox/inbox-results/pipeline-devclaw-v980-l1b-acceptance.md evidence=pipeline-devclaw-v980-l1b-acceptance.md",
+    "[2026-09-04T17:11:58.000Z] stage=RELEASE substage=RELEASE（FILE-37 gate） status=completed actor=devclaw Releaser (Karen) taskRef=inbox/inbox-results/release-v9.8.0-20260905-complete.md evidence=release-v9.8.0-20260905-complete.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-release/release-approval-v9.8.0-20260905.md": "trajectory-ref",
+    "release-approval-v9.8.0-20260905.md": "trajectory-ref",
+    "inbox/inbox-release/task-release-v9.8.0-20260905.md": "trajectory-ref",
+    "task-release-v9.8.0-20260905.md": "trajectory-ref",
+    "inbox/inbox-results/pipeline-devclaw-v980-l1b-acceptance.md": "trajectory-ref",
+    "pipeline-devclaw-v980-l1b-acceptance.md": "trajectory-ref",
+    "inbox/inbox-results/release-v9.8.0-20260905-complete.md": "trajectory-ref",
+    "release-v9.8.0-20260905-complete.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "pipeline-devclaw-v980-l1b",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 4,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-09-04T17:03:21.000Z",
+  "endedAt": null
+}

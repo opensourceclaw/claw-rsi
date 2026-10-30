@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "runId": "devclaw-v9.0.1-v9.0.2-release-notes",
+  "ledgerRef": "devclaw:.devclaw/execution-logs/devclaw-v9.0.1-v9.0.2-release-notes.json",
+  "project": "devclaw",
+  "session": "devclaw-v9.0.1-v9.0.2-release-notes",
+  "capturedAt": 1792479805139,
+  "stdout": [
+    "[2026-08-24T07:08:16.000Z] stage=RELEASE substage=RELEASE（github-release 元数据更新，未重新创建 tag/release） status=completed actor=ReleaseAgent (Karen) taskRef=inbox/inbox-results/pipeline-20260824-release-notes-v9.0.1-v9.0.2-complete.md evidence=pipeline-20260824-release-notes-v9.0.1-v9.0.2-complete.md"
+  ],
+  "errors": [],
+  "files": {
+    "inbox/inbox-results/pipeline-20260824-release-notes-v9.0.1-v9.0.2-complete.md": "trajectory-ref",
+    "pipeline-20260824-release-notes-v9.0.1-v9.0.2-complete.md": "trajectory-ref"
+  },
+  "config": {
+    "pipelineId": "devclaw-v9.0.1-v9.0.2-release-notes",
+    "version": null,
+    "tag": null,
+    "projectPath": "/Users/liantian/workspace/osprojects/devclaw",
+    "currentStage": null,
+    "acceptanceCost": null,
+    "trajectoryEntries": 1,
+    "source": "trajectory"
+  },
+  "startedAt": "2026-08-24T07:08:16.000Z",
+  "endedAt": null
+}
