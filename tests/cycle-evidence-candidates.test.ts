@@ -27,6 +27,7 @@ import type { ImprovementProposal } from "../src/proposer.js";
 import type { EvoProposal, EvoTarget, EvolveReport } from "../src/evolution/types.js";
 import { COMPONENT_TAGS, isComponentTag, TARGET_TO_COMPONENT } from "../src/evolution/types.js";
 import { HistoryStore, type HistoryRecord } from "../src/history-store.js";
+import { recordPrediction } from "../src/evolution/prediction_ledger.js";
 import type { EffectRecord } from "../src/effect-tracker.js";
 import { appendAcceptanceCost } from "../src/diagnostics/budget.js";
 import { initialPolicy } from "../src/policy/policy-registry.js";
@@ -132,6 +133,25 @@ describe("A — buildCandidates (six-tuple assembly, pure)", () => {
     expect(record.candidates![0]).toEqual({ component: "memory", hypothesis: "tune mem: +5%", accepted: true });
     // rejected candidate retained with accepted:false (negative evidence)
     expect(record.candidates![1]).toEqual({ component: "context-management", hypothesis: "tune cog: +3%", accepted: false });
+  });
+
+  it("A1b (v6.12): attaches a pre-registered prediction from the durable ledger", () => {
+    const ws = tmpWorkspace();
+    recordPrediction(ws, { proposalId: "c1", predictedTaskIds: ["task-1", "task-2"], now: 1 });
+    const record = buildCycleRecord({
+      workspace: ws,
+      cycle: cycleResult({ evolve: evolveReport([evoProp("c1", "mem", "tune mem: +5%")], ["c1"]) }),
+      stamp: "a1b",
+      window: WINDOW,
+      version: "v",
+      includeCandidates: true,
+    });
+    expect(record.candidates).toHaveLength(1);
+    expect(record.candidates![0].prediction).toEqual({
+      predictedTaskIds: ["task-1", "task-2"],
+      backfilled: false,
+      predictedAt: 1,
+    });
   });
 
   it("A2: evolve === null ⇒ no candidates key", () => {

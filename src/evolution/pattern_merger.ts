@@ -47,6 +47,13 @@ function carryS2Fields(target: MinedPattern, incoming: MinedPattern): void {
   if (legacy.length > 0) target.supportingEvidence = legacy;
   const validated = Math.max(target.lastValidatedAt ?? 0, incoming.lastValidatedAt ?? 0);
   if (validated > 0) target.lastValidatedAt = validated;
+  // v6.12 (SIM): never drop a prediction on merge; a completed backfill wins
+  // over an unbackfilled record, otherwise the existing record is kept.
+  if (target.prediction === undefined) {
+    target.prediction = incoming.prediction;
+  } else if (incoming.prediction?.backfilled === true && target.prediction.backfilled !== true) {
+    target.prediction = incoming.prediction;
+  }
   // Evidence-only promotion: provenance (originRuns) never changes verification.
   // v0.11: once a ledger projection exists, evidence cannot bypass the gate.
   if (
@@ -174,6 +181,16 @@ export class PatternMerger {
           ...inc,
           id: makeId(),
           ...(inc.originRuns !== undefined ? { originRuns: [...inc.originRuns] } : {}),
+          ...(inc.prediction !== undefined
+            ? {
+                prediction: {
+                  ...inc.prediction,
+                  predictedTaskIds: [...inc.prediction.predictedTaskIds],
+                  ...(inc.prediction.fixedIds !== undefined ? { fixedIds: [...inc.prediction.fixedIds] } : {}),
+                  ...(inc.prediction.missedIds !== undefined ? { missedIds: [...inc.prediction.missedIds] } : {}),
+                },
+              }
+            : {}),
           ...(inc.verificationEvidence !== undefined
             ? { verificationEvidence: [...inc.verificationEvidence] }
             : {}),

@@ -190,6 +190,7 @@ export type {
   RollbackState,
   AuditEntry,
   CandidateRejection,
+  CandidatePrediction,
   PruningSuggestion,
   PruningWindow,
   PruningGainSummary,
@@ -466,6 +467,24 @@ export {
   isPromotable,
   HUMAN_CONFIRMATION_LAYERS,
 } from "./evolution/pattern_library.js";
+
+// v6.12 — SIM pre-registered prediction ledger
+export {
+  PREDICTIONS_RELPATH,
+  recordPrediction,
+  backfillPrediction,
+  readPredictions,
+  summarizePredictionEvidence,
+  predictionGateActivation,
+  evaluatePredictionPromotionGate,
+} from "./evolution/prediction_ledger.js";
+export type {
+  PredictionRecord,
+  PredictedRecord,
+  BackfilledRecord,
+  PredictionGateActivation,
+  PredictionGateOutcome,
+} from "./evolution/prediction_ledger.js";
 export type {
   PatternVerifyStatus,
   PatternVerifyResult,

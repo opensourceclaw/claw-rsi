@@ -49,6 +49,12 @@ export interface ImprovementProposal {
   regressionDeclaration: RegressionDeclaration;
   /** v5.8.0 T4 — autonomy 标注位（只建字段，不强制填充；校验 = assertAutonomyLevel）。 */
   autonomy?: AutonomyAnnotation;
+  /**
+   * v6.12 (SIM §4-2, additive): evolve-set task ids this proposal predicts it
+   * will fix. Recorded before evaluation; promotion gates on the durable
+   * prediction ledger (see `prediction_ledger.ts`).
+   */
+  predictedTaskIds?: string[];
 }
 
 // ---------------------------------------------------------------------------
@@ -71,6 +77,7 @@ export function createProposal(input: {
   riskLevel: "low" | "medium" | "high";
   sourceFinding: string;
   regressionDeclaration: RegressionDeclaration;
+  predictedTaskIds?: string[];
 }): ImprovementProposal {
   return { id: shortId(), ...input };
 }

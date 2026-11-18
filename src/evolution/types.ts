@@ -67,6 +67,12 @@ export interface EvoProposal {
   /** probe-contrast P4 (additive): script paths actually attached to the proposal. */
   attachedScripts?: string[];
   /**
+   * v6.12 (SIM §4-2, additive): evolve-set task ids this candidate predicts it
+   * will fix. Recorded before evaluation; the prediction ledger is the durable
+   * source, this field is the in-memory proposal stamp.
+   */
+  predictedTaskIds?: string[];
+  /**
    * evaluatorImmutability (additive): files/areas this proposal modifies. Feeds
    * the protected-surface gate; absent ⇒ no evaluator surface is claimed (the
    * gate stays silent, legacy proposals are unaffected).
@@ -414,6 +420,12 @@ export interface MinedPattern {
    * evidence-only semantics apply.
    */
   verificationRecord?: VerificationRecord;
+  /**
+   * v6.12 (SIM §4-2, additive): pre-registered prediction + backfill carried by
+   * an experience card. Absent on legacy cards; promotion gates on
+   * `backfilled === true` when present.
+   */
+  prediction?: CandidatePrediction;
 }
 
 export interface ExecutionTrajectory {
@@ -513,6 +525,27 @@ export interface CandidateCostDelta {
 }
 
 /**
+ * v6.12 (SIM, arXiv 2611.18856 §4-2): pre-registered prediction and post-hoc
+ * backfill for one candidate. Predicted ids are recorded BEFORE evaluation;
+ * fixed/missed are filled after. `backfilled` distinguishes an honest backfill
+ * from a missing one — promotion requires `backfilled === true`.
+ */
+export interface CandidatePrediction {
+  /** Evolve-set task ids the candidate claims it will fix (recorded pre-evaluation). */
+  predictedTaskIds: string[];
+  /** Post-hoc: tasks actually fixed. */
+  fixedIds?: string[];
+  /** Post-hoc: predicted tasks that were missed (never silently dropped). */
+  missedIds?: string[];
+  /** True only after a complete backfill (fixed ∪ missed = predicted). */
+  backfilled: boolean;
+  /** Epoch ms of pre-registration. */
+  predictedAt: number;
+  /** Epoch ms of backfill. */
+  backfilledAt?: number;
+}
+
+/**
  * Evolution-candidate-level evidence six-tuple (design §2.1).
  *
  * No-fabrication field semantics (design §4):
@@ -535,4 +568,9 @@ export interface CandidateEvidence {
    * contrast carries an admission face (never fabricated).
    */
   admission?: AdmissionResult;
+  /**
+   * v6.12 (additive): pre-registered prediction + backfill from the prediction
+   * ledger. Omitted when the candidate has no prediction record (no fabrication).
+   */
+  prediction?: CandidatePrediction;
 }
