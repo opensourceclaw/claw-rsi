@@ -46,6 +46,7 @@ import { loadMeasureRuns } from "../sandbox/run-ledger.js";
 import type { AdmissionResult } from "../sandbox/admission.js";
 import { loadStoredPatterns, patternStorePath } from "../evolution/pattern_store.js";
 import { patternVerification } from "../evolution/pattern_library.js";
+import { readPredictions } from "../evolution/prediction_ledger.js";
 import {
   TARGET_TO_COMPONENT,
   type ActivationTiming,
@@ -280,6 +281,9 @@ function buildCandidates(
     admissions.set(run.proposalId, run.contrast.admission);
   }
   const out: CandidateEvidence[] = [];
+  // v6.12 (SIM §4-2): attach the pre-registered prediction + backfill from the
+  // durable ledger. Absent record ⇒ no field (never fabricated).
+  const predictions = readPredictions(workspace);
   for (const prop of evolve.proposals) {
     const rec = history.get(prop.id);
     const entry: CandidateEvidence = {
@@ -287,6 +291,8 @@ function buildCandidates(
       hypothesis: prop.rationale,
       accepted: validated.has(prop.id),
     };
+    const prediction = predictions.get(prop.id);
+    if (prediction !== undefined) entry.prediction = prediction;
     if (rec?.trajectory !== undefined) entry.diffRef = `rsi-history.json#${prop.id}`;
     // scoreDelta (design §4, rulings #2/#4): no effect record => no source =>
     // omit (absent). Effect record present but no primary-key value => recorded

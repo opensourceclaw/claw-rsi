@@ -17,6 +17,7 @@
 import { Observer, HealthSnapshot } from "./observer.js";
 import { Analyzer, AnalysisReport, extractErrorPatterns } from "./analyzer.js";
 import { Proposer, ImprovementProposal } from "./proposer.js";
+import { registerProposalPredictions } from "./evolution/prediction_ledger.js";
 import { Verifier, Verdict } from "./verifier.js";
 import { MemoryManagerSink, ErrorPatternSink } from "./error-pattern-sink.js";
 import { ReflectStage } from "./reflect-stage.js";
@@ -101,6 +102,14 @@ export interface RSIConfig {
    * @default false
    */
   experienceCards?: boolean;
+
+  /**
+   * v6.12 (SIM §4-2, additive): evolve-set task ids to pre-register for every
+   * candidate generated in this cycle. Recorded to the durable prediction
+   * ledger BEFORE validation/evaluation (verifiable pre-registration). Absent ⇒
+   * candidates carry no prediction (observe gate allows, escape-logs).
+   */
+  predictedTaskIds?: string[];
 
   /**
    * v6.2.0 E2 (design §2.1/§2.2, ruling R1/R2): annealed edit budget b_t +
@@ -433,6 +442,24 @@ export class RSILoop {
 
     for (const p of evoProposals) {
       this._auditLineage.recordGeneration(p);
+    }
+
+    // v6.12 (SIM §4-2): pre-register the cycle's evolve-set prediction BEFORE
+    // validation/evaluation. Non-fatal: an invalid/duplicate record must not
+    // break the cycle; the gate stays observe by default.
+    if (this.config.predictedTaskIds !== undefined && this.config.predictedTaskIds.length > 0) {
+      for (const p of evoProposals) p.predictedTaskIds = [...this.config.predictedTaskIds];
+      try {
+        registerProposalPredictions(
+          this._divergenceLedgerWorkspace,
+          evoProposals,
+          this.config.predictedTaskIds,
+        );
+      } catch (err) {
+        console.warn(
+          `[rsi] prediction pre-registration failed (non-fatal): ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
     }
 
     if (evoProposals.length === 0) {

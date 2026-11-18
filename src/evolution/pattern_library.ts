@@ -5,6 +5,10 @@ import { PatternMerger } from "./pattern_merger.js";
 import { CrossProjectValidator } from "./pattern_cross_validator.js";
 import { loadStoredPatterns, savePatternsAtomic } from "./pattern_store.js";
 import {
+  evaluatePredictionPromotionGate,
+  type PredictionGateActivation,
+} from "./prediction_ledger.js";
+import {
   DEFAULT_VERIFICATION_POLICY,
   VerificationLedger,
   evaluateVerificationRecord,
@@ -250,9 +254,23 @@ export class PatternLibrary {
    * P3 — promotion surface: cards eligible to become a proposal basis. Only
    * evidence-backed (`verified`) cards qualify; `unverified` cards stay
    * queryable but are never promoted.
+   *
+   * v6.12 (SIM §4-2): a card carrying a pre-registered prediction promotes
+   * only when the prediction is backfilled. Observe (default) warns +
+   * escape-logs but allows; enforce blocks. Cards without a prediction field
+   * are legacy and keep the pre-v6.12 surface in this release.
    */
-  promotable(): MinedPattern[] {
-    return this.getAll().filter(isPromotable);
+  promotable(opts: { predictionActivation?: PredictionGateActivation; gateHome?: string } = {}): MinedPattern[] {
+    return this.getAll().filter((pattern) => {
+      if (!isPromotable(pattern)) return false;
+      if (pattern.prediction === undefined) return true;
+      return evaluatePredictionPromotionGate({
+        subjectId: pattern.id,
+        prediction: pattern.prediction,
+        activation: opts.predictionActivation,
+        gateHome: opts.gateHome,
+      }).allowed;
+    });
   }
 
   /**
