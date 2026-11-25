@@ -107,7 +107,9 @@ and exposes it as replayable evidence.
 
 ---
 
-## Autonomy Ladder: Governed L2
+## Governance Positioning: Governed L2 (v5.8.0)
+
+**"A governed L2 self-improvement engine — deliberate, not a race missed."**
 
 The RSI autonomy ladder (L1–L5) locates claw-rsi at the **L1 → L2 transition**:
 goals and success criteria are externally fixed (L1 complete); the engine
