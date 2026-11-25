@@ -29,6 +29,22 @@ export interface RegressionDeclaration {
   accompaniedTests: string[];
 }
 
+/**
+ * v6.12 M1 (additive) — one mutually exclusive approach within a proposal.
+ * `spec` is a mechanical diff-or-spec string for this version: no real patch
+ * is produced (spec text only, never an LLM call).
+ */
+export interface ProposalVariant {
+  /** Unique id within the proposal (shortId-derived). */
+  id: string;
+  /** Mutually exclusive approach key; uniqueness inside a proposal = M1's mechanical disjointness. */
+  approach: string;
+  /** Why this approach fits the triggering finding. */
+  rationale: string;
+  /** Mechanical diff-or-spec string derived from the finding. */
+  spec: string;
+}
+
 /** A single improvement proposal with full audit lineage. */
 export interface ImprovementProposal {
   /** Unique identifier (short hex hash). */
@@ -55,6 +71,18 @@ export interface ImprovementProposal {
    * prediction ledger (see `prediction_ledger.ts`).
    */
   predictedTaskIds?: string[];
+  /**
+   * v6.12 M1 (additive) — mutually exclusive variant set. Empty or absent for
+   * single-approach findings (see `singleApproach`); when present must hold
+   * >= 2 variants with distinct `approach` values.
+   */
+  variants?: ProposalVariant[];
+  /**
+   * v6.12 M1 (additive) — explicit declaration for findings that genuinely
+   * have only one viable path (never fabricate a second variant). Mutually
+   * exclusive with a non-empty `variants` set.
+   */
+  singleApproach?: { rationale: string };
 }
 
 // ---------------------------------------------------------------------------
@@ -66,8 +94,59 @@ function shortId(): string {
 }
 
 /**
+ * v6.12 M1 — mechanical disjointness check: `approach` values must be unique
+ * within one proposal. Fabricated duplicates violate the mutually-exclusive
+ * contract and are rejected, never de-duplicated silently.
+ */
+export function assertVariantDisjointness(proposal: ImprovementProposal): void {
+  const seen = new Set<string>();
+  for (const variant of proposal.variants ?? []) {
+    if (seen.has(variant.approach)) {
+      throw new Error(
+        `proposal ${proposal.id}: duplicate variant approach "${variant.approach}" (variants must be mutually exclusive)`,
+      );
+    }
+    seen.add(variant.approach);
+  }
+}
+
+/**
+ * v6.12 M1 — exactly one of: `variants` with >= 2 disjoint approaches, or a
+ * `singleApproach` declaration with a non-empty rationale. Both at once is
+ * illegal; neither is illegal for M1-declared proposals (legacy construction
+ * points predating M1 remain valid — see `createProposal` guard).
+ */
+export function assertVariantOrSingleApproach(proposal: ImprovementProposal): void {
+  const variants = proposal.variants ?? [];
+  const hasVariants = variants.length > 0;
+  const hasSingle = proposal.singleApproach !== undefined;
+  if (hasVariants && hasSingle) {
+    throw new Error(
+      `proposal ${proposal.id}: must declare either variants or singleApproach, not both`,
+    );
+  }
+  if (!hasVariants && !hasSingle) {
+    throw new Error(
+      `proposal ${proposal.id}: must declare variants (>= 2) or singleApproach`,
+    );
+  }
+  if (hasVariants && variants.length < 2) {
+    throw new Error(
+      `proposal ${proposal.id}: variants must contain at least 2 mutually exclusive approaches (got ${variants.length})`,
+    );
+  }
+  if (hasSingle && (proposal.singleApproach?.rationale ?? "").trim().length === 0) {
+    throw new Error(`proposal ${proposal.id}: singleApproach requires a non-empty rationale`);
+  }
+}
+
+/**
  * v5.6.0 — ImprovementProposal 构造唯一出口（T2）。回归声明必填，无默认：
  * 类型上无法绕过——缺声明 = 不产出（计划 T2 原文语义）。
+ *
+ * v6.12 M1: when variants/singleApproach are supplied they are validated at
+ * construction (the single exit cannot be bypassed). Omission keeps legacy
+ * construction points compiling and running — M1 does not retro-break them.
  */
 export function createProposal(input: {
   title: string;
@@ -78,9 +157,84 @@ export function createProposal(input: {
   sourceFinding: string;
   regressionDeclaration: RegressionDeclaration;
   predictedTaskIds?: string[];
+  variants?: ProposalVariant[];
+  singleApproach?: { rationale: string };
 }): ImprovementProposal {
-  return { id: shortId(), ...input };
+  const proposal: ImprovementProposal = { id: shortId(), ...input };
+  if (input.variants !== undefined || input.singleApproach !== undefined) {
+    assertVariantDisjointness(proposal);
+    assertVariantOrSingleApproach(proposal);
+  }
+  return proposal;
 }
+
+/** v6.12 M1 — mechanical diff-or-spec text: metric/threshold/gap + approach. */
+function variantSpec(finding: Finding, approach: string): string {
+  const gap =
+    finding.threshold > 0 ? (finding.threshold - finding.value) / finding.threshold : 0;
+  return (
+    `${finding.metric}: value=${finding.value.toFixed(3)} ` +
+    `target=${finding.threshold.toFixed(2)} gap=${(gap * 100).toFixed(0)}% ` +
+    `approach=${approach}`
+  );
+}
+
+/** v6.12 M1 — build the variant set with proposal-unique ids. */
+function buildVariants(
+  finding: Finding,
+  approaches: ReadonlyArray<{ approach: string; rationale: string }>,
+): ProposalVariant[] {
+  const ids = new Set<string>();
+  while (ids.size < approaches.length) ids.add(shortId());
+  const queue = [...ids];
+  return approaches.map((entry, i) => ({
+    id: queue[i],
+    approach: entry.approach,
+    rationale: entry.rationale,
+    spec: variantSpec(finding, entry.approach),
+  }));
+}
+
+/**
+ * v6.12 M1 — mutually exclusive approaches per known metric. Each pair is a
+ * genuinely different remedy for the same finding, not a rephrasing. Unknown
+ * metrics have no defensible pair → singleApproach (see the default branch).
+ */
+const VARIANT_APPROACHES: Record<
+  string,
+  ReadonlyArray<{ approach: string; rationale: string }>
+> = {
+  healthScore: [
+    {
+      approach: "stabilize-core",
+      rationale: "Health regressions concentrate in core modules; stabilizing them recovers the largest share of the score.",
+    },
+    {
+      approach: "reduce-exception-rate",
+      rationale: "Exception volume dominates the health input; cutting it lifts the score without structural rewrites.",
+    },
+  ],
+  coverageScore: [
+    {
+      approach: "integration-tests",
+      rationale: "The uncovered critical paths are dominated by integration seams between modules.",
+    },
+    {
+      approach: "edge-case-tests",
+      rationale: "Threshold gaps often hide in untested edge branches around existing happy paths.",
+    },
+  ],
+  performanceScore: [
+    {
+      approach: "hot-path-opt",
+      rationale: "CPU-bound hot paths respond to targeted algorithmic and allocation optimization.",
+    },
+    {
+      approach: "io-batching",
+      rationale: "I/O stalls amortize through batching, caching, and concurrency-limit tuning.",
+    },
+  ],
+};
 
 /**
  * 由 finding 规则式推断回归声明（v5.6.0 规则初版，无 LLM/行为级证据）：
@@ -146,6 +300,7 @@ export class Proposer {
           riskLevel,
           sourceFinding: metric,
           regressionDeclaration: declarationForFinding(metric, "code"),
+          variants: buildVariants(finding, VARIANT_APPROACHES[metric]),
         });
       }
 
@@ -162,6 +317,7 @@ export class Proposer {
           riskLevel,
           sourceFinding: metric,
           regressionDeclaration: declarationForFinding(metric, "test"),
+          variants: buildVariants(finding, VARIANT_APPROACHES[metric]),
         });
       }
 
@@ -178,6 +334,7 @@ export class Proposer {
           riskLevel,
           sourceFinding: metric,
           regressionDeclaration: declarationForFinding(metric, "config"),
+          variants: buildVariants(finding, VARIANT_APPROACHES[metric]),
         });
       }
 
@@ -194,6 +351,13 @@ export class Proposer {
           riskLevel,
           sourceFinding: metric,
           regressionDeclaration: declarationForFinding(metric, "process"),
+          // M1 判据：未知 metric 只有「根因调查」一条可辩护路径 —— 造第二个
+          // 变体就是伪变体，故显式 singleApproach 留痕（Edith 抽查点）。
+          singleApproach: {
+            rationale:
+              "Unknown metric: only a root-cause investigation is defensible for this finding; " +
+              "any second remedy would be a fabricated variant.",
+          },
         });
       }
     }
