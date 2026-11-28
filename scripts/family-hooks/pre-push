@@ -1,0 +1,48 @@
+#!/bin/sh
+# family pre-push (A-tier lite): ff/force/deletion guard + merge-guard lite.
+#
+# Denies: non-fast-forward updates, force pushes, branch deletions (all refs);
+# and a refs/heads/main push whose head has no ACCEPTED receipt.
+# KNOWN BOUNDARY: `git push --no-verify` skips this hook silently; server-side
+# branch protection is the final backstop (ADR-FAM-002 Phase C).
+#
+# Checked by scripts/family-hooks/check.sh (D2). POSIX sh (macOS bash3).
+set -u
+
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+DIR=$(cd "$(dirname "$0")" 2>/dev/null && pwd)
+
+is_zero_sha() {
+  case "$1" in
+    *[!0]*) return 1 ;;
+    *) return 0 ;;
+  esac
+}
+
+rc=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -n "${local_ref:-}" ] || continue
+
+  if is_zero_sha "$local_sha"; then
+    if ! is_zero_sha "$remote_sha"; then
+      echo "[ff-guard] PUSH REJECTED: deletion of $remote_ref is not allowed." >&2
+      rc=1
+    fi
+    continue
+  fi
+  if ! is_zero_sha "$remote_sha" && ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+    echo "[ff-guard] PUSH REJECTED: non-fast-forward update of $remote_ref (force pushes are not allowed)." >&2
+    rc=1
+    continue
+  fi
+
+  case "$remote_ref" in
+    refs/heads/main)
+      if ! node "$DIR/merge-guard-lite.mjs" "$local_sha" --dir "$ROOT/inbox/inbox-results"; then
+        echo "[merge-guard-lite] PUSH REJECTED: push head $local_sha has no ACCEPTED receipt." >&2
+        rc=1
+      fi
+      ;;
+  esac
+done
+exit $rc
