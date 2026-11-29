@@ -21,6 +21,19 @@ import {
 } from "../../dist";
 import type { RSIConfig } from "../../dist/rsi_loop";
 
+/**
+ * OpenClaw 2026.11.5 validates every plugin tool result as MCP content blocks:
+ * `result.content` MUST be an array. A bare execute() return is dropped by the
+ * marshaller (content: undefined). Same contract as claw-mem's toToolResult().
+ */
+export function toToolResult(payload: unknown): {
+  content: Array<{ type: "text"; text: string }>;
+} {
+  return {
+    content: [{ type: "text", text: JSON.stringify(payload ?? {}) }],
+  };
+}
+
 // ── Plugin Definition ─────────────────────────────────────────────────────────
 
 /**
@@ -123,7 +136,7 @@ export default definePluginEntry({
             }
           }
 
-          return {
+          return toToolResult({
             success: result.success,
             message: result.message,
             stageFailed: result.stageFailed,
@@ -172,7 +185,7 @@ export default definePluginEntry({
                   })),
                 }
               : null,
-          };
+          });
         },
       });
 
@@ -203,7 +216,7 @@ export default definePluginEntry({
           );
           const report = moduleMetrics.length > 0 ? scorer.score(moduleMetrics) : null;
 
-          return {
+          return toToolResult({
             snapshot: {
               healthScore: snapshot.healthScore,
               coverageScore: snapshot.coverageScore,
@@ -222,7 +235,7 @@ export default definePluginEntry({
                   recommendations: report.recommendations,
                 }
               : null,
-          };
+          });
         },
       });
   },

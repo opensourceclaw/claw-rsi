@@ -47,4 +47,13 @@ describe("RSI plugin registration contract", () => {
     const manifest = JSON.parse(fs.readFileSync(MANIFEST, "utf-8"));
     expect(manifest.entry).toBe("./claw_rsi_plugin/index.ts");
   });
+
+  it("every tool execute wraps its payload in the MCP content envelope", () => {
+    // 2026.11.5 drops bare execute() returns (content: undefined). The plugin
+    // build cannot be imported in this ESM sandbox (see file header), so pin
+    // the wrapping at source level: one toToolResult() call per contract tool.
+    expect(src).toContain("function toToolResult");
+    const wrapped = src.match(/return toToolResult\(\{/g) ?? [];
+    expect(wrapped.length).toBe(TOOLS.length);
+  });
 });
