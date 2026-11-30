@@ -32,6 +32,8 @@ jobs:
       - run: rm -rf node_modules/neoclaw
       - run: npm run build
       - run: npm test -- --no-coverage
+      - name: Declare repository for package linking
+        run: npm pkg set repository.type=git repository.url=git+https://github.com/opensourceclaw/claw-rsi.git
       - run: npm publish
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
