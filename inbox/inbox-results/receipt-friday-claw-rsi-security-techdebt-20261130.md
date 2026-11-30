@@ -10,7 +10,7 @@
 **Timestamp**: 2026-11-30T08:50:00+08:00
 **Project**: claw-rsi（opensourceclaw/claw-rsi）
 **Branch**: `fix/dependabot-cleanup-actions-v7-20261130`
-**Freeze SHA**: `ac10ea504df7f934faa603aa17d97d3a784ca301`
+**Freeze SHA**: `abf51c26d5783d165b7ea61b2bed54994bb79230`（初始 `ac10ea5` + follow-up `cee4450` + docs `abf51c2`）
 **PR**: https://github.com/opensourceclaw/claw-rsi/pull/6
 **Task**: `devclaw/inbox/inbox-code/task-friday-claw-family-techdebt-20261130.md`
 **protocol_version**: "4.5.3"
@@ -83,8 +83,10 @@ Closes #2。
 
 - 剩余 4 high / 34 moderate 为 bundled npm CLI 或 no-fix 传递依赖，见豁免记录；合并后
   Dependabot 会按新 lock 重新评估。
-- CI：[run 46331256345](https://github.com/opensourceclaw/claw-rsi/actions/runs/46331256345)
-  — `build` ✅ 1m20s，`test (24)` ✅ 1m41s，全绿。
+- CI（初始 `ac10ea5`）：[run 46331256345](https://github.com/opensourceclaw/claw-rsi/actions/runs/46331256345)
+  — `build` ✅ 1m20s，`test (24)` ✅ 1m41s
+- CI（最终 `abf51c2`）：[run 46332015862](https://github.com/opensourceclaw/claw-rsi/actions/runs/46332015862)
+  — `build` ✅ 1m8s，`test (24)` ✅ 1m42s，全绿
 - 未合并；等 TEST 验收 + Peter 批准。
 
 ## 五、续接（reset 续接运行，同 PR）
