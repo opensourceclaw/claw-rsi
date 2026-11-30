@@ -18,8 +18,8 @@ import {
   ProposalValidator,
   AutoRollback,
   AuditLineage,
-} from "../../dist";
-import type { RSIConfig } from "../../dist/rsi_loop";
+} from "../../dist/index.js";
+import type { RSIConfig } from "../../dist/rsi_loop.js";
 
 /**
  * OpenClaw 2026.11.5 validates every plugin tool result as MCP content blocks:
@@ -28,9 +28,11 @@ import type { RSIConfig } from "../../dist/rsi_loop";
  */
 export function toToolResult(payload: unknown): {
   content: Array<{ type: "text"; text: string }>;
+  details: Record<string, unknown>;
 } {
   return {
     content: [{ type: "text", text: JSON.stringify(payload ?? {}) }],
+    details: {},
   };
 }
 
@@ -76,6 +78,7 @@ export default definePluginEntry({
 
     api.registerTool({
       name: "rsi_run_cycle",
+      label: "RSI Run Cycle",
       description:
         "Run one complete RSI cycle: observe cross-module health metrics (mem/cog/rl), analyze for issues, generate improvement proposals, verify against safety gates, and run the v2.0 auto-fix engine to evolve and validate proposals",
       parameters: Type.Object({
@@ -193,6 +196,7 @@ export default definePluginEntry({
 
     api.registerTool({
       name: "rsi_status",
+      label: "RSI Status",
       description:
         "Print cross-module health report (mem/cog/rl) with improvement scores — analogous to 'rsi status' CLI",
       parameters: Type.Object({}),
