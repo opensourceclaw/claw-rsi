@@ -7,7 +7,7 @@
 *Observe · Analyze · Propose · Verify — improvement you can replay, and prove.*
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![Version](https://img.shields.io/badge/Version-6.11.0-blue.svg)](https://github.com/opensourceclaw/claw-rsi/releases/tag/v6.11.0)
+[![Version](https://img.shields.io/badge/Version-6.12.0-blue.svg)](https://github.com/opensourceclaw/claw-rsi/releases/tag/v6.12.0)
 [![CI](https://github.com/opensourceclaw/claw-rsi/actions/workflows/ci.yml/badge.svg)](https://github.com/opensourceclaw/claw-rsi/actions/workflows/ci.yml)
 
 </div>
