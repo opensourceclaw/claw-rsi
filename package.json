@@ -32,7 +32,7 @@
   "dependencies": {
     "@sinclair/typebox": "^0.34.52",
     "better-sqlite3": "^12.11.1",
-    "claw-cog": "npm:@opensourceclaw/claw-cog@^6.6.1",
+    "claw-cog": "npm:@opensourceclaw/claw-cog@^7.0.0",
     "claw-ctx": "npm:@opensourceclaw/claw-ctx@^6.10.0",
     "claw-mem": "npm:@opensourceclaw/claw-mem@^7.8.0",
     "express": "^5.2.1"
