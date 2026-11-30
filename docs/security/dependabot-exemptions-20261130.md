@@ -14,18 +14,18 @@ or has no patched version available to this package.
 | `claw_rsi_plugin` overrides | `minimatch@^11.0.1`, `glob@^14.0.7`, `ip-address@^10.7.7`, `@tufjs/models@^5.0.3`, `undici@^8.14.0` pinned globally (see package.json). Nested `npm.undici` / unreachable `npm-packlist` / `ignore-walk` pins were dropped in the follow-up commit — npm refuses to force conflicting ranges inside the bundled CLI tree (verified empirically). |
 | Root overrides | Same five global pins added to the root `package.json` in the follow-up commit. |
 | Root lock | Re-resolved `claw-cog` / `claw-ctx` / `claw-mem` from the registry (no `link: true` entries); removed the local-path symlink that failed the dependency boundary scan. |
+| Follow-up (2026-11-30) | `claw-cog` alias bumped `^6.6.1` → **`^7.0.0`** (published zod-4 build); root zod deduped to **4.6.7**, clearing the claw-cog/zod high alert. |
 | CI | `actions/checkout`, `actions/setup-node`, `actions/upload-artifact` moved to the current v7 majors. |
 
 ## Audit snapshot after this change
 
 | Lockfile | Critical | High | Moderate | Low | Total |
 |---|---:|---:|---:|---:|---:|
-| root `package-lock.json` | 0 | 3 | 17 | 0 | 20 |
+| root `package-lock.json` | 0 | 1 | 17 | 0 | 18 |
 | `claw_rsi_plugin/package-lock.json` | 0 | 1 | 17 | 0 | 18 |
 
-`npm audit fix` cannot reduce the remaining entries: npm treats the bundled CLI tree as
-immutable, and the two no-fix packages have no release that satisfies both the advisory and
-their dependents' ranges.
+`npm audit fix` cannot reduce the remaining entries: the only high is undici 6.29.0 inside
+the npm CLI bundled by openclaw, which npm treats as immutable.
 
 ## Residual exemptions
 
@@ -33,7 +33,6 @@ their dependents' ranges.
 |---|---|---|---|
 | `undici` 6.29.0 | high | `node_modules/npm/node_modules/undici` (bundled in openclaw's npm CLI) | Not loaded by the plugin or gateway runtime; it is the package manager's own HTTP client. The npm CLI ships its bundled tree as-is, so neither `overrides` nor `npm audit fix` can replace it. Re-check when openclaw bumps its bundled npm. |
 | `undici` 6.29.0 | high | root `node_modules/npm/node_modules/undici` | Same bundled-CLI tree as above. |
-| `@opensourceclaw/claw-cog` / `zod` 3.25.76 | high | root `node_modules/claw-cog`, `node_modules/zod` | `claw-cog` declares zod 3.x; the advisory covers constrained-collection validation and has no patched 3.x release. `fixAvailable: false`. claw-rsi's own runtime path uses openclaw's zod 4.6.7; claw-cog is an optional family dependency. Re-check when claw-cog publishes a zod-4 build. |
 | Bundled npm moderates (`@npmcli/*`, `cacache`, `glob`, `minimatch`, `npm`, `npm-packlist`, `ignore-walk`, `tuf-js`, `@tufjs/models`, `ip-address`, `openclaw`) | moderate | root and plugin `node_modules/npm/**` | Same bundled npm CLI tree; not reachable from the plugin's request path. `overrides` cover the non-bundled copies where possible. |
 
 ## Verification
@@ -43,4 +42,4 @@ their dependents' ranges.
 - ESM smoke: `import("./claw_rsi_plugin/dist/index.js")` returns the plugin definition.
 - Fresh-install check: remove `node_modules` + lockfile link entries are absent; `npm ci` + `npm run build` produces `claw_rsi_plugin/dist/index.js`.
 
-Review date: 2026-12-31 (or when openclaw ships a newer bundled npm / claw-cog ships zod 4).
+Review date: 2026-12-31 (or when openclaw ships a newer bundled npm).
