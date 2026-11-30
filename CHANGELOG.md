@@ -1,3 +1,19 @@
+## [6.12.0] - 2026-11-30
+
+### Added
+
+- **reload.turnHandover (#7)** — manifest opts into OpenClaw 2026.11.5 turn handover on reload.
+
+### Fixed
+
+- **Security (#6)** — critical Dependabot alerts (tar / proxy-addr) cleared via openclaw 2026.11.12 and overrides; residual bundled-npm/undici items documented in `docs/security/dependabot-exemptions-20261130.md`.
+- **Source install (#6)** — registry-resolved lock (no local link), nested plugin build, ESM/NodeNext plugin entry at `claw_rsi_plugin/dist/index.js`.
+- **claw-cog 7.0.0 / zod 4.6.7 (#8)** — dependency alias bumped and the zod exemption removed.
+
+### Changed
+
+- GitHub Actions checkout/setup-node/upload-artifact upgraded to v7; CI Node 24.
+
 ## [6.11.0] - 2026-10-20
 
 ### Added
