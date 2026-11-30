@@ -11,7 +11,8 @@ or has no patched version available to this package.
 | Area | Change |
 |---|---|
 | `claw_rsi_plugin` | Added `openclaw@^2026.11.5` devDependency; regenerated the lock. Resolution moved openclaw 2026.5.28 → **2026.11.12**, tar 7.5.15 → **7.5.22**, proxy-addr 2.0.7 → **2.0.8**, undici 8.3.0 → **8.12.3**, express 5.2.1 → **5.3.0**, zod → **4.6.7**. |
-| `claw_rsi_plugin` overrides | `minimatch`, `glob`, `ip-address`, `@tufjs/models`, `npm-packlist`, `ignore-walk`, and `npm.undici` are pinned to patched ranges (see package.json). |
+| `claw_rsi_plugin` overrides | `minimatch@^11.0.1`, `glob@^14.0.7`, `ip-address@^10.7.7`, `@tufjs/models@^5.0.3`, `undici@^8.14.0` pinned globally (see package.json). Nested `npm.undici` / unreachable `npm-packlist` / `ignore-walk` pins were dropped in the follow-up commit — npm refuses to force conflicting ranges inside the bundled CLI tree (verified empirically). |
+| Root overrides | Same five global pins added to the root `package.json` in the follow-up commit. |
 | Root lock | Re-resolved `claw-cog` / `claw-ctx` / `claw-mem` from the registry (no `link: true` entries); removed the local-path symlink that failed the dependency boundary scan. |
 | CI | `actions/checkout`, `actions/setup-node`, `actions/upload-artifact` moved to the current v7 majors. |
 
