@@ -43,9 +43,12 @@ describe("RSI plugin registration contract", () => {
     expect(manifest.contracts.tools).toEqual(TOOLS);
   });
 
-  it("manifest entry points at real entry claw_rsi_plugin/index.ts", () => {
+  it("manifest entry points at the built plugin entry", () => {
     const manifest = JSON.parse(fs.readFileSync(MANIFEST, "utf-8"));
-    expect(manifest.entry).toBe("./claw_rsi_plugin/index.ts");
+    // Source-install fix (2026-11-30): the nested plugin is built by the root
+    // build, and runtime activation loads the built ESM entry.
+    expect(manifest.entry).toBe("./claw_rsi_plugin/dist/index.js");
+    expect(fs.existsSync(path.resolve(__dirname, "../claw_rsi_plugin/dist/index.js"))).toBe(true);
   });
 
   it("every tool execute wraps its payload in the MCP content envelope", () => {
