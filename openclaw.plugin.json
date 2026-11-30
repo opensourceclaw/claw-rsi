@@ -43,5 +43,8 @@
       "rsi_run_cycle",
       "rsi_status"
     ]
+  },
+  "reload": {
+    "turnHandover": true
   }
 }
