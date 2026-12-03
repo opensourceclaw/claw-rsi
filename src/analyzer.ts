@@ -88,6 +88,18 @@ export const METRIC_CARD_MAP: Record<string, RootCauseCategoryLiteral> = {
 const DEFAULT_CARD_CATEGORY: RootCauseCategoryLiteral = "transition-judgment";
 
 /**
+ * v6.13.0 (Mem-RSI 2.4) — 源链接的出卡条目：draft 之外携带来路，供 propose 阶段
+ * 把 SIM attempt 记到"对应提案的那张卡"上（finding 卡 ↔ metric；diagnosis 卡无
+ * 对应提案，不参与 attempt 预注册）。
+ */
+export interface ErrorPatternEntry {
+  draft: ErrorPatternCardDraft;
+  source:
+    | { kind: "finding"; metric: string }
+    | { kind: "diagnosis" };
+}
+
+/**
  * 规则式提取错误模式卡（纯函数无副作用——查重/存储归 ErrorPatternSink）：
  * 候选 = critical findings ∪ extraSignals（reflect 失败诊断，T4 接入）；
  * 每候选至多 1 张，周期上限 MAX_CARDS_PER_CYCLE，超出按候选序截断。
@@ -96,20 +108,34 @@ export function extractErrorPatterns(
   report: AnalysisReport,
   extraSignals: FailureDiagnosis[] = [],
 ): ErrorPatternCardDraft[] {
-  const criticalFindings = report.findings.filter(f => f.severity === "critical");
-  const candidates: Array<Finding | FailureDiagnosis> = [...criticalFindings, ...extraSignals];
-
-  const cards: ErrorPatternCardDraft[] = [];
-  for (const c of candidates) {
-    if (cards.length >= MAX_CARDS_PER_CYCLE) break;
-    const draft = isFinding(c) ? draftFromFinding(c) : draftFromDiagnosis(c);
-    if (draft) cards.push(draft);
-  }
-  return cards;
+  return extractErrorPatternEntries(report, extraSignals).map(entry => entry.draft);
 }
 
-function isFinding(c: Finding | FailureDiagnosis): c is Finding {
-  return (c as Finding).severity !== undefined;
+/** v6.13.0 — 同 extractErrorPatterns 的候选序/上限，额外保留源链接（additive）。 */
+export function extractErrorPatternEntries(
+  report: AnalysisReport,
+  extraSignals: FailureDiagnosis[] = [],
+): ErrorPatternEntry[] {
+  const criticalFindings = report.findings.filter(f => f.severity === "critical");
+  const candidates: Array<
+    { kind: "finding"; finding: Finding } | { kind: "diagnosis"; diagnosis: FailureDiagnosis }
+  > = [
+    ...criticalFindings.map(finding => ({ kind: "finding" as const, finding })),
+    ...extraSignals.map(diagnosis => ({ kind: "diagnosis" as const, diagnosis })),
+  ];
+
+  const entries: ErrorPatternEntry[] = [];
+  for (const c of candidates) {
+    if (entries.length >= MAX_CARDS_PER_CYCLE) break;
+    if (c.kind === "finding") {
+      const draft = draftFromFinding(c.finding);
+      if (draft) entries.push({ draft, source: { kind: "finding", metric: c.finding.metric } });
+    } else {
+      const draft = draftFromDiagnosis(c.diagnosis);
+      if (draft) entries.push({ draft, source: { kind: "diagnosis" } });
+    }
+  }
+  return entries;
 }
 
 function draftFromFinding(f: Finding): ErrorPatternCardDraft | null {

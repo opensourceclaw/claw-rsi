@@ -1,3 +1,18 @@
+## [6.13.0] - 2026-12-04
+
+### Added
+
+- **Mem-RSI SIM attempt triplet (V8 2.4)** — claw-rsi now writes the prediction/backfill triplet onto claw-mem's pre-existing card attempts (`recordCardAttempt` / `backfillCardAttempt`, mem v7.11+), through the established `ErrorPatternSink` direct-connect face. claw-mem is unchanged (zero modifications, ticket boundary).
+  - `AttemptSink` write/read face on `MemoryManagerSink` (`recordAttempt` / `backfillAttempt` / `getAttemptStats`; defensive: pre-v7.11 mem ⇒ `{ ok:false, reason:"unsupported" }`; no card-storage logic duplicated).
+  - `src/attempt-ledger.ts` — claw-rsi-side ledger (`.devclaw/rsi-card-attempts.jsonl`) carrying what claw-mem's schema cannot: `evaluationRounds`, `baselineFlipRate`, `regressedIds`; append-only, immutable completions, no after-the-fact predictions.
+  - `RSILoop` wiring (`config.simAttempts` / `predictedIssueIds` / `attemptEvaluation`, default off): pre-registers attempts in the propose stage (before verify/adoption) for the finding-cards backing this cycle's proposals; backfills at verify's end only when evaluation evidence is supplied.
+- **Honest-backfill gate (arXiv 2611.39847 countermeasures)** — `backfilled:true` is written to claw-mem only when ≥2 evaluation rounds agree on fixed/missed (eval feedback instability) AND `baselineFlipRate` was measured (fixes do not accumulate); otherwise the mem-side attempt stays non-backfilled and is excluded from `getCardAttemptStats` (no noise archived as gain). Untargeted regressions are recorded in the local ledger: claw-mem's backfill partition requires `fixed ∪ missed ⊆ predictedIssueIds`, so regressions cannot ride in mem's `missedIds` — a `regressedIds` slot proposal is listed for the V8.1 mem schema (mem side untouched).
+
+### Notes
+
+- Ticket premise corrections: the installed claw-mem API is `recordCardAttempt(cardId, opts)` / `backfillCardAttempt(cardId, runId, opts)` (v7.12.0), not the `recordCardAttempt({runId, predictedIssueIds})` shorthand; ImprovementProposals carry no per-proposal issue ids, so `predictedIssueIds` is host-supplied — the loop never fabricates issue identity.
+- 20 new tests, including a real-claw-mem contract lock (duplicate `runId` rejected, partition rejection, backfilled-only stats). Full suite: 939 passed / 1 skipped.
+
 ## [6.12.0] - 2026-11-30
 
 ### Added

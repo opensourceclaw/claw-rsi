@@ -9,7 +9,7 @@ export { Analyzer, AnalysisReport, Finding, Severity } from "./analyzer.js";
 export { Proposer, ImprovementProposal, ProposalDomain, createProposal } from "./proposer.js";
 export type { RegressionDeclaration } from "./proposer.js";
 export { Verifier, Verdict } from "./verifier.js";
-export { RSILoop, RSIConfig, RSICycleResult, CycleStage } from "./rsi_loop.js";
+export { RSILoop, RSIConfig, RSICycleResult, CycleStage, EmittedCard } from "./rsi_loop.js";
 export {
   createMemCollectors,
   memHitRateCollector,
@@ -485,6 +485,30 @@ export type {
   PredictionGateActivation,
   PredictionGateOutcome,
 } from "./evolution/prediction_ledger.js";
+
+// v6.13.0 — Mem-RSI SIM attempt ledger (claw-mem v7.11 triplet host face)
+export {
+  CARD_ATTEMPTS_RELPATH,
+  recordCardAttempt,
+  completeCardAttempt,
+  readCardAttemptLedger,
+  honestBackfillGate,
+} from "./attempt-ledger.js";
+export type {
+  AttemptEvaluation,
+  EvaluationRound,
+  RecordedAttemptRecord,
+  CompletedAttemptRecord,
+  CardAttemptLedgerRecord,
+  CompleteAttemptResult,
+  HonestBackfillDecision,
+} from "./attempt-ledger.js";
+export type {
+  AttemptSink,
+  AttemptRecordOutcome,
+  AttemptBackfillOutcome,
+  AttemptStatsOutcome,
+} from "./error-pattern-sink.js";
 export type {
   PatternVerifyStatus,
   PatternVerifyResult,
