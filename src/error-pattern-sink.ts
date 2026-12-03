@@ -25,6 +25,58 @@ export interface ErrorPatternSink {
   store(draft: ErrorPatternCardDraft): { cardId: string } | null;
 }
 
+// ── v6.13.0 (Mem-RSI 2.4) — SIM 预测/回填三元组写回面 ──
+// 与 ErrorPatternSink 分开演进：旧 fake sink 不必实现；MemoryManagerSink 两面全实现。
+// 委托 claw-mem v7.11+ 的 recordCardAttempt / backfillCardAttempt / getCardAttemptStats，
+// claw-rsi 不复制任何卡账本存储逻辑（v8-plan §4 边界）。
+
+export interface AttemptRecordOutcome {
+  ok: boolean;
+  cardId?: string;
+  runId?: string;
+  /** 该卡累计 attempts（mem 回传）。 */
+  attempts?: number;
+  reason?: string;
+}
+
+export interface AttemptBackfillOutcome {
+  ok: boolean;
+  cardId?: string;
+  runId?: string;
+  fixed?: number;
+  missed?: number;
+  reason?: string;
+}
+
+export interface AttemptStatsOutcome {
+  ok: boolean;
+  cardId?: string;
+  attempts?: number;
+  backfilled?: number;
+  predicted?: number;
+  fixed?: number;
+  missed?: number;
+  /** 零分母 → null（mem 契约：不造假）。 */
+  fixedRate?: number | null;
+  reason?: string;
+}
+
+export interface AttemptSink {
+  /** 采纳前登记预测（duplicate runId 由 mem 拒绝）。 */
+  recordAttempt(
+    cardId: string,
+    opts: { runId: string; predictedIssueIds: string[]; at?: string },
+  ): AttemptRecordOutcome;
+  /** 事后回填 fixed/missed（partition 由 mem 校验）。 */
+  backfillAttempt(
+    cardId: string,
+    runId: string,
+    opts: { fixedIds: string[]; missedIds: string[]; at?: string },
+  ): AttemptBackfillOutcome;
+  /** 仅统计 backfilled=true 的尝试。 */
+  getAttemptStats(cardId: string): AttemptStatsOutcome;
+}
+
 /** 与 claw-mem MemoryManager 同构的最小面（构造注入用，避免依赖其未导出的方法类型） */
 export interface CardStoreLike {
   matchErrorPattern(symptomQuery: string, topK?: number): Array<{
@@ -47,10 +99,25 @@ export interface CardStoreLike {
     limit?: number;
     cardType?: string;
   }): unknown;
+  // ── v6.13.0 (Mem-RSI 2.4) — SIM 预测/回填三元组（mem v7.11.0+，additive）。
+  // 旧 mem 缺方法 → 调用面返回 { ok:false, reason:"unsupported" }，不炸。
+  recordCardAttempt?(
+    cardId: string,
+    opts: { runId: string; predictedIssueIds: string[]; at?: string },
+  ): unknown;
+  backfillCardAttempt?(
+    cardId: string,
+    runId: string,
+    opts: { fixedIds: string[]; missedIds: string[]; at?: string },
+  ): unknown;
+  getCardAttemptStats?(cardId: string): unknown;
 }
 
+const DISABLED_REASON = "sink disabled (default-connect under NODE_ENV=test)";
+const UNSUPPORTED_REASON = "claw-mem does not expose card attempts (pre-v7.11)";
+
 /** 默认实现：同进程直连 MemoryManager（getMemoryManager()——claw-mem 全局单例） */
-export class MemoryManagerSink implements ErrorPatternSink {
+export class MemoryManagerSink implements ErrorPatternSink, AttemptSink {
   private mm: CardStoreLike;
   /** 默认直连 + NODE_ENV=test → 禁用真实写入（vitest 全 suite 大量真实 runCycle 集成测试，
    *  默认 observer 0 值即触发 critical findings；未守卫曾把 6 张垃圾卡写入共享 workspace） */
@@ -91,6 +158,89 @@ export class MemoryManagerSink implements ErrorPatternSink {
       return { cardId: r.cardId };
     }
     return null;
+  }
+
+  // ── v6.13.0 (Mem-RSI 2.4) — SIM 三元组委托（claw-mem v7.11+ 是唯一存储方）──
+
+  recordAttempt(
+    cardId: string,
+    opts: { runId: string; predictedIssueIds: string[]; at?: string },
+  ): AttemptRecordOutcome {
+    if (this.disabled) return { ok: false, reason: DISABLED_REASON };
+    const fn = this.mm.recordCardAttempt;
+    if (typeof fn !== "function") return { ok: false, reason: UNSUPPORTED_REASON };
+    let raw: unknown;
+    try {
+      raw = fn.call(this.mm, cardId, opts);
+    } catch (err) {
+      return { ok: false, reason: err instanceof Error ? err.message : String(err) };
+    }
+    const r = raw as { ok?: unknown; cardId?: unknown; runId?: unknown; attempts?: unknown; reason?: unknown } | null | undefined;
+    if (r && r.ok === true) {
+      return {
+        ok: true,
+        ...(typeof r.cardId === "string" ? { cardId: r.cardId } : {}),
+        ...(typeof r.runId === "string" ? { runId: r.runId } : {}),
+        ...(typeof r.attempts === "number" ? { attempts: r.attempts } : {}),
+      };
+    }
+    return { ok: false, reason: typeof r?.reason === "string" ? r.reason : "claw-mem rejected attempt" };
+  }
+
+  backfillAttempt(
+    cardId: string,
+    runId: string,
+    opts: { fixedIds: string[]; missedIds: string[]; at?: string },
+  ): AttemptBackfillOutcome {
+    if (this.disabled) return { ok: false, reason: DISABLED_REASON };
+    const fn = this.mm.backfillCardAttempt;
+    if (typeof fn !== "function") return { ok: false, reason: UNSUPPORTED_REASON };
+    let raw: unknown;
+    try {
+      raw = fn.call(this.mm, cardId, runId, opts);
+    } catch (err) {
+      return { ok: false, reason: err instanceof Error ? err.message : String(err) };
+    }
+    const r = raw as { ok?: unknown; cardId?: unknown; runId?: unknown; fixed?: unknown; missed?: unknown; reason?: unknown } | null | undefined;
+    if (r && r.ok === true) {
+      return {
+        ok: true,
+        ...(typeof r.cardId === "string" ? { cardId: r.cardId } : {}),
+        ...(typeof r.runId === "string" ? { runId: r.runId } : {}),
+        ...(typeof r.fixed === "number" ? { fixed: r.fixed } : {}),
+        ...(typeof r.missed === "number" ? { missed: r.missed } : {}),
+      };
+    }
+    return { ok: false, reason: typeof r?.reason === "string" ? r.reason : "claw-mem rejected backfill" };
+  }
+
+  getAttemptStats(cardId: string): AttemptStatsOutcome {
+    if (this.disabled) return { ok: false, reason: DISABLED_REASON };
+    const fn = this.mm.getCardAttemptStats;
+    if (typeof fn !== "function") return { ok: false, reason: UNSUPPORTED_REASON };
+    let raw: unknown;
+    try {
+      raw = fn.call(this.mm, cardId);
+    } catch (err) {
+      return { ok: false, reason: err instanceof Error ? err.message : String(err) };
+    }
+    const r = raw as {
+      ok?: unknown; attempts?: unknown; backfilled?: unknown; predicted?: unknown;
+      fixed?: unknown; missed?: unknown; fixedRate?: unknown; reason?: unknown;
+    } | null | undefined;
+    if (r && r.ok === true) {
+      return {
+        ok: true,
+        cardId,
+        ...(typeof r.attempts === "number" ? { attempts: r.attempts } : {}),
+        ...(typeof r.backfilled === "number" ? { backfilled: r.backfilled } : {}),
+        ...(typeof r.predicted === "number" ? { predicted: r.predicted } : {}),
+        ...(typeof r.fixed === "number" ? { fixed: r.fixed } : {}),
+        ...(typeof r.missed === "number" ? { missed: r.missed } : {}),
+        ...(r.fixedRate === null || typeof r.fixedRate === "number" ? { fixedRate: r.fixedRate } : {}),
+      };
+    }
+    return { ok: false, reason: typeof r?.reason === "string" ? r.reason : "claw-mem rejected attempt stats" };
   }
 }
 

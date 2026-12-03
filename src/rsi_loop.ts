@@ -14,12 +14,16 @@
  * downstream modules themselves.
  */
 
+import { randomUUID } from "node:crypto";
 import { Observer, HealthSnapshot } from "./observer.js";
-import { Analyzer, AnalysisReport, extractErrorPatterns } from "./analyzer.js";
+import { Analyzer, AnalysisReport, extractErrorPatternEntries } from "./analyzer.js";
 import { Proposer, ImprovementProposal } from "./proposer.js";
 import { registerProposalPredictions } from "./evolution/prediction_ledger.js";
 import { Verifier, Verdict } from "./verifier.js";
 import { MemoryManagerSink, ErrorPatternSink } from "./error-pattern-sink.js";
+import type { AttemptSink } from "./error-pattern-sink.js";
+import { recordCardAttempt, completeCardAttempt } from "./attempt-ledger.js";
+import type { AttemptEvaluation } from "./attempt-ledger.js";
 import { ReflectStage } from "./reflect-stage.js";
 import type { ReflectDraft } from "./reflect-stage.js";
 import { recordCardProduction } from "./diagnostics/first_divergence_kpi.js";
@@ -150,6 +154,29 @@ export interface RSIConfig {
    * @default false
    */
   structuralPruning?: boolean;
+
+  /**
+   * v6.13.0 (Mem-RSI 2.4, additive): SIM attempt pre-registration — record a
+   * claw-mem card attempt (predictedIssueIds) before adopting this cycle's
+   * proposals, and backfill fixed/missed after verify when evaluation evidence
+   * is supplied. Default false keeps cycles byte-identical.
+   *
+   * Honest-backfill discipline (arXiv 2611.39847): a backfill is written to
+   * claw-mem ONLY when `attemptEvaluation` carries >= 2 consistent rounds AND a
+   * measured `baselineFlipRate`; otherwise the attempt stays non-backfilled and
+   * claw-mem excludes it from effectiveness stats (no noise archived as gain).
+   * @default false
+   */
+  simAttempts?: boolean;
+
+  /** v6.13.0 (Mem-RSI 2.4) — issue ids the cycle's cards claim they will fix
+   *  (host-supplied; the loop never invents issue identity). Required for
+   *  pre-registration; absent/empty ⇒ skip with a warning, never fabricate. */
+  predictedIssueIds?: string[];
+
+  /** v6.13.0 (Mem-RSI 2.4) — host-supplied evaluation evidence for this cycle's
+   *  attempts. Absent ⇒ attempts stay non-backfilled (honest default). */
+  attemptEvaluation?: AttemptEvaluation;
 }
 
 /** Result of one runCycle() call. */
@@ -172,6 +199,15 @@ export interface RSICycleResult {
   evolve: EvolveReport | null;
   /** Human-readable summary message. */
   message: string;
+  /** v6.13.0 (Mem-RSI 2.4) — run id used for this cycle's SIM card attempts.
+   *  Present only when at least one attempt was pre-registered. */
+  runId?: string;
+}
+
+/** v6.13.0 (Mem-RSI 2.4) — a card emitted this cycle, linked to its source. */
+export interface EmittedCard {
+  cardId: string;
+  source: { kind: "finding"; metric: string } | { kind: "diagnosis" };
 }
 
 /**
@@ -220,6 +256,9 @@ export class RSILoop {
   // v5.6.0 — 错误模式卡存储面
   _errorPatternSink: ErrorPatternSink;
 
+  // v6.13.0 — SIM attempt 写回面（缺省复用实现 AttemptSink 的 errorPatternSink）
+  _attemptSink: AttemptSink | null;
+
   // v5.6.0 T4 — substage reflect（只读蒸馏；无 history 上下文 → 缺省 null 安全退化）
   _reflectStage: ReflectStage | null;
   _reflectBuffer: ReflectDraft[] = [];
@@ -244,6 +283,8 @@ export class RSILoop {
     auditLineage?: AuditLineage;
     // v5.6.0 — 错误模式卡存储面（缺省直连 MemoryManager）
     errorPatternSink?: ErrorPatternSink;
+    // v6.13.0 — SIM attempt 写回面（缺省：errorPatternSink 为 MemoryManagerSink 时复用）
+    attemptSink?: AttemptSink;
     // v5.6.0 T4 — reflect 蒸馏器（缺省 null：distill 空 → 出卡无 extraSignals，行为安全退化）
     reflectStage?: ReflectStage;
     // v5.8.0 T1 — 分歧 ledger workspace（测试注入临时目录；缺省 cwd）
@@ -263,6 +304,7 @@ export class RSILoop {
       selectionGates: false,
       domainGuard: false,
       structuralPruning: false,
+      simAttempts: false,
       ...(options?.config ?? {}),
     };
     this._historyStore = options?.historyStore ?? null;
@@ -271,6 +313,9 @@ export class RSILoop {
     this._proposer = options?.proposer ?? new Proposer();
     this._verifier = options?.verifier ?? new Verifier();
     this._errorPatternSink = options?.errorPatternSink ?? new MemoryManagerSink();
+    this._attemptSink =
+      options?.attemptSink ??
+      (this._errorPatternSink instanceof MemoryManagerSink ? this._errorPatternSink : null);
     this._reflectStage = options?.reflectStage ?? null;
     this._divergenceLedgerWorkspace = options?.divergenceLedgerWorkspace ?? process.cwd();
 
@@ -317,7 +362,8 @@ export class RSILoop {
     }
 
     // ---- v5.6.0 ERROR-PATTERN CARDS（analyze 成功后、propose 前；每张独立降级不断环）----
-    this._emitErrorPatternCards(analysis);
+    // v6.13.0: 返回源链接条目，供 propose 后的 SIM attempt 预注册定位"提案对应的卡"。
+    const emittedCards = this._emitErrorPatternCards(analysis);
 
     // ---- PROPOSE ---------------------------------------------------------
     let proposals: ImprovementProposal[];
@@ -349,6 +395,9 @@ export class RSILoop {
       };
     }
 
+    // ---- v6.13.0 (Mem-RSI 2.4) — SIM attempt 预注册（采纳前；提案已产出、未 verify）----
+    const simAttempts = this._recordSimAttempts(emittedCards, proposals);
+
     // ---- VERIFY ----------------------------------------------------------
     const applied: ImprovementProposal[] = [];
     const rejected: ImprovementProposal[] = [];
@@ -376,6 +425,9 @@ export class RSILoop {
       }
     }
 
+    // ---- v6.13.0 (Mem-RSI 2.4) — verify 收尾回填（仅有评测证据时）----
+    this._completeSimAttempts(simAttempts);
+
     // ---- EVOLVE (v2.0) ---------------------------------------------------
     let evolveReport: EvolveReport | null = null;
     try {
@@ -394,6 +446,7 @@ export class RSILoop {
       rejected,
       evolve: evolveReport,
       message: `Cycle complete. ${applied.length}/${proposals.length} proposals ready.`,
+      ...(simAttempts !== null ? { runId: simAttempts.runId } : {}),
     };
   }
 
@@ -664,19 +717,22 @@ export class RSILoop {
    * T4：reflect 蒸馏的 failure-diagnosis 草稿作为 extraSignals 汇入（单一出口 analyze，
    * 设计 §5.2 D2——reflect 不直接出卡）。
    */
-  _emitErrorPatternCards(analysis: AnalysisReport): void {
+  _emitErrorPatternCards(analysis: AnalysisReport): EmittedCard[] {
     const diagnoses = this._reflectBuffer
       .filter(d => d.kind === "failure-diagnosis")
       .map(d => ({ content: d.content, relatedProposalIds: d.relatedProposalIds }));
-    const drafts = extractErrorPatterns(analysis, diagnoses);
-    for (const draft of drafts) {
+    const entries = extractErrorPatternEntries(analysis, diagnoses);
+    const emitted: EmittedCard[] = [];
+    for (const entry of entries) {
       try {
-        const hits = this._errorPatternSink.match(draft.errorSignature.symptom, 3);
+        const hits = this._errorPatternSink.match(entry.draft.errorSignature.symptom, 3);
         if (hits.length > 0) {
           this._errorPatternSink.recordHit(hits[0].cardId);
+          emitted.push({ cardId: hits[0].cardId, source: entry.source });
         } else {
-          const stored = this._errorPatternSink.store(draft);
+          const stored = this._errorPatternSink.store(entry.draft);
           if (stored) {
+            emitted.push({ cardId: stored.cardId, source: entry.source });
             // v5.8.0 T1 接线（设计 §3.4）：ledger 只记录、产卡 trigger/选择零改动
             try {
               recordCardProduction(this._divergenceLedgerWorkspace, stored.cardId);
@@ -689,6 +745,81 @@ export class RSILoop {
       } catch (err) {
         const reason = err instanceof Error ? err.message : String(err);
         console.warn(`[rsi] error-pattern sink failed: ${reason}`);
+      }
+    }
+    return emitted;
+  }
+
+  // ------------------------------------------------------------------------
+  // v6.13.0 (Mem-RSI 2.4) — SIM attempt wiring
+  // ------------------------------------------------------------------------
+
+  /**
+   * 采纳前登记 SIM attempt：只对"本次提案对应的 finding 卡"登记（diagnosis 卡
+   * 无对应提案，不参与预注册）。宿主必须提供 predictedIssueIds —— claw-rsi 不
+   * 发明问题实例身份。单卡失败 warn 后继续（与卡产出同款非致命哲学）。
+   */
+  _recordSimAttempts(
+    emitted: readonly EmittedCard[],
+    proposals: readonly ImprovementProposal[],
+  ): { runId: string; cardIds: string[] } | null {
+    if (this.config.simAttempts !== true) return null;
+    const sink = this._attemptSink;
+    if (sink === null) {
+      console.warn("[rsi] sim attempts enabled but no attempt sink is available; skipping");
+      return null;
+    }
+    const predictedIssueIds = this.config.predictedIssueIds ?? [];
+    if (predictedIssueIds.length === 0) {
+      console.warn("[rsi] sim attempts enabled but predictedIssueIds is empty; skipping pre-registration");
+      return null;
+    }
+    const proposalMetrics = new Set(proposals.map(p => p.sourceFinding));
+    const targets = emitted.filter(
+      (card): card is EmittedCard & { source: { kind: "finding"; metric: string } } =>
+        card.source.kind === "finding" && proposalMetrics.has(card.source.metric),
+    );
+    if (targets.length === 0) return null;
+
+    const runId = `rsi-${randomUUID()}`;
+    const cardIds: string[] = [];
+    for (const card of targets) {
+      try {
+        recordCardAttempt(this._divergenceLedgerWorkspace, sink, {
+          cardId: card.cardId,
+          runId,
+          predictedIssueIds,
+        });
+        cardIds.push(card.cardId);
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : String(err);
+        console.warn(`[rsi] sim attempt pre-registration failed for ${card.cardId} (non-fatal): ${reason}`);
+      }
+    }
+    return cardIds.length > 0 ? { runId, cardIds } : null;
+  }
+
+  /**
+   * verify 收尾回填：仅当宿主提供评测证据才尝试完成（>=2 轮一致 + 噪声基线由
+   * attempt-ledger 的诚实门机械校验）；缺证据 → attempt 保持 non-backfilled，
+   * claw-mem 统计自动排除（不把噪声当收益存档）。
+   */
+  _completeSimAttempts(cycle: { runId: string; cardIds: string[] } | null): void {
+    if (cycle === null) return;
+    const sink = this._attemptSink;
+    if (sink === null) return;
+    const evaluation = this.config.attemptEvaluation;
+    if (evaluation === undefined) return;
+    for (const cardId of cycle.cardIds) {
+      try {
+        completeCardAttempt(this._divergenceLedgerWorkspace, sink, {
+          cardId,
+          runId: cycle.runId,
+          evaluation,
+        });
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : String(err);
+        console.warn(`[rsi] sim attempt completion failed for ${cardId} (non-fatal): ${reason}`);
       }
     }
   }
