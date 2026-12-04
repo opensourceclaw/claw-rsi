@@ -1,3 +1,21 @@
+## [6.13.1] - 2026-12-04
+
+### Fixed
+
+- **Lockfile pinned claw-mem below the required floor** (`ec31b2b`): `package-lock.json`
+  pinned `node_modules/claw-mem` to 7.10.1 while the v6.13.0 SIM attempt triplet needs
+  claw-mem >=7.11 (`recordCardAttempt` / `backfillCardAttempt` / `getCardAttemptStats`).
+  `npm ci` installs strictly from the lock, so every CI run failed on the three
+  claw-mem contract-lock tests even though local acceptance passed (that tree had
+  7.12.0 installed and the lock was never re-synced). Lock now pins 7.12.1.
+
+### Tests
+
+- `tests/version-consistency.test.ts` asserts the locked claw-mem version is >=7.11.0
+  and that `resolved` carries the locked version, so this divergence fails at test
+  time instead of after a release. Negative-verified: reverting the lock entry makes
+  the assertion fail.
+
 ## [6.13.0] - 2026-12-04
 
 ### Added
