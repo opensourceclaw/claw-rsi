@@ -57,3 +57,42 @@ describe("version consistency (four manifests + two locks)", () => {
     }
   });
 });
+
+describe("dependency floor: claw-mem >= 7.11.0 (card-attempt SIM triplet)", () => {
+  // v6.13.0 shipped a tree whose package-lock pinned claw-mem 7.10.1 while the
+  // feature needs recordCardAttempt/backfillCardAttempt/getCardAttemptStats
+  // (claw-mem v7.11+). CI runs `npm ci`, which installs strictly from the lock,
+  // so the three contract-lock tests failed there while local acceptance
+  // (claw-mem 7.12.0 in that tree, never synced to the lock) passed.
+  // This assertion makes that divergence fail at test time, not after a release.
+  const MIN_MAJOR = 7;
+  const MIN_MINOR = 11;
+
+  function parseSemver(v: string): [number, number, number] {
+    const m = /^(\d+)\.(\d+)\.(\d+)/.exec(v);
+    if (!m) throw new Error(`unparsable version: ${v}`);
+    return [Number(m[1]), Number(m[2]), Number(m[3])];
+  }
+
+  function atLeast(v: string, major: number, minor: number): boolean {
+    const [a, b] = parseSemver(v);
+    return a > major || (a === major && b >= minor);
+  }
+
+  it("package-lock pins claw-mem at >= 7.11.0", () => {
+    const lock = readJson("../package-lock.json");
+    const entry = lock.packages?.["node_modules/claw-mem"];
+    expect(entry, "claw-mem missing from package-lock").toBeTruthy();
+    expect(
+      atLeast(entry.version, MIN_MAJOR, MIN_MINOR),
+      `package-lock pins claw-mem ${entry.version}; v6.13+ requires >= ${MIN_MAJOR}.${MIN_MINOR}.0 ` +
+        `(card-attempt APIs). Run \`npm install @opensourceclaw/claw-mem@^${MIN_MAJOR}.${MIN_MINOR}.0\` and commit the lock.`,
+    ).toBe(true);
+  });
+
+  it("claw-mem resolved URL matches the locked version", () => {
+    const lock = readJson("../package-lock.json");
+    const entry = lock.packages?.["node_modules/claw-mem"];
+    expect(String(entry.resolved)).toContain(`/claw-mem/${entry.version}/`);
+  });
+});
