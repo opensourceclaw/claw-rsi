@@ -11,7 +11,7 @@
 ### Notes
 
 - Ticket premise corrections: the installed claw-mem API is `recordCardAttempt(cardId, opts)` / `backfillCardAttempt(cardId, runId, opts)` (v7.12.0), not the `recordCardAttempt({runId, predictedIssueIds})` shorthand; ImprovementProposals carry no per-proposal issue ids, so `predictedIssueIds` is host-supplied — the loop never fabricates issue identity.
-- 20 new tests, including a real-claw-mem contract lock (duplicate `runId` rejected, partition rejection, backfilled-only stats). Full suite: 939 passed / 1 skipped.
+- 20 new tests, including a real-claw-mem contract lock (duplicate `runId` rejected, partition rejection, backfilled-only stats). Full suite: 939 passed / 1 skipped in the acceptance environment; `tests/actions-runner-probe.test.ts` is environment-dependent (pre-existing failure, reproduces on the v6.12.0 baseline) and unrelated to this change.
 
 ## [6.12.0] - 2026-11-30
 
