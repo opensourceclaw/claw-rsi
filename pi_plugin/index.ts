@@ -46,9 +46,16 @@ function createCrossModuleObserver(): Observer {
 async function run<T>(fn: () => T): Promise<AgentToolResult<T>> {
   try {
     const result = fn();
-    return { content: [{ type: "text", text: JSON.stringify(result ?? {}) }], details: {} as T };
+    return {
+      content: [{ type: "text", text: JSON.stringify(result ?? {}) }],
+      details: (result ?? {}) as T,
+    };
   } catch (e) {
-    return { content: [{ type: "text", text: JSON.stringify({ error: String(e) }) }], details: {} as T };
+    const error = { error: String(e) };
+    return {
+      content: [{ type: "text", text: JSON.stringify(error) }],
+      details: error as unknown as T,
+    };
   }
 }
 
