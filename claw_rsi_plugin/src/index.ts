@@ -28,11 +28,11 @@ import type { RSIConfig } from "../../dist/rsi_loop.js";
  */
 export function toToolResult(payload: unknown): {
   content: Array<{ type: "text"; text: string }>;
-  details: Record<string, unknown>;
+  details: unknown;
 } {
   return {
     content: [{ type: "text", text: JSON.stringify(payload ?? {}) }],
-    details: {},
+    details: payload ?? {},
   };
 }
 
