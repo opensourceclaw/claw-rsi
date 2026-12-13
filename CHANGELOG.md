@@ -1,3 +1,23 @@
+## [6.13.2] - 2026-12-13
+
+### Fixed
+
+- **Tool payload now survives the `details` envelope** (`7c22f13`, #12): both plugin faces
+  returned `details: {}` while the MCP `content` text carried the full JSON payload.
+  Dataplane sweeps read the structured face first, so a truthy empty object surfaced as
+  "answered, no payload" even though the answer was complete. `details` is widened to
+  `unknown` and carries the payload (`details: payload ?? {}` in the OpenClaw plugin; the
+  computed result, including the error path, in the pi adapter).
+
+### Changed
+
+- Dependabot: `openclaw` aligned to 2026.12.1 to clear a critical advisory (`7baf7f1`, #13).
+
+### Documentation
+
+- `docs/`: mem-RSI design and v6.13.1 release notes (`56742d6`); CRSI/SIM absorption and the
+  2026-11-17 behavioural-signals input (`ef8eeac`).
+
 ## [6.13.1] - 2026-12-04
 
 ### Fixed
