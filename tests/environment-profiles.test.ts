@@ -1,5 +1,5 @@
 /**
- * S4 — three-tier environment profiles + routing (local / container / actions-runner).
+ * S4 — environment profiles + routing (local / container / actions-runner / macmini-m6).
  */
 
 import { describe, it, expect } from "vitest";
@@ -30,8 +30,8 @@ const task = (regimeId: string | null, source: "declared" | "derived" = "declare
   origin: { source: "test", ref: "r1" },
 });
 
-describe("S4 — three-tier environment profiles", () => {
-  it("creates and registers local/container/actions-runner profiles", () => {
+describe("S4 — environment profiles (four tiers)", () => {
+  it("creates and registers local/container/actions-runner/macmini-m6 profiles", () => {
     const root = tmp();
     const registry = new ContentAddressedProfileRegistry({ root });
     const profiles = createEnvironmentProfiles(1_000);
@@ -39,20 +39,40 @@ describe("S4 — three-tier environment profiles", () => {
       "local",
       "container",
       "actions-runner",
+      "macmini-m6",
     ]);
     expect(profiles.map((profile) => profile.regimeTags?.[0])).toEqual([
       "environment/local",
       "environment/container",
       "environment/actions-runner",
+      "environment/macmini-m6",
     ]);
     registerEnvironmentProfiles(registry, profiles);
     expect(registry.list().map((summary) => summary.profileRef)).toEqual([
       "actions-runner@1.0.0",
       "container@1.0.0",
       "local@1.0.0",
+      "macmini-m6@1.0.0",
     ]);
     expect(registry.get("actions-runner", ENVIRONMENT_PROFILE_VERSION)).not.toBeNull();
+    expect(registry.get("macmini-m6", ENVIRONMENT_PROFILE_VERSION)).not.toBeNull();
     fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  it("macmini-m6 carries declared arch facts and its own contentHash (C1 fingerprint)", () => {
+    const profiles = createEnvironmentProfiles(1_000);
+    const mac = profiles.find((p) => p.profileId === "macmini-m6")!;
+    const local = profiles.find((p) => p.profileId === "local")!;
+    // declared deterministic environment facts (not live os reads)
+    expect(mac.surfaces.contract.directives).toEqual([
+      { id: "arch", text: "arm64", origin: "c1:declared-environment-fact" },
+      { id: "platform", text: "darwin", origin: "c1:declared-environment-fact" },
+      { id: "device-class", text: "mac-mini", origin: "c1:declared-environment-fact" },
+    ]);
+    // local untouched: empty surfaces, no regression; fingerprint not copied
+    expect(local.surfaces.contract.directives).toEqual([]);
+    expect(mac.contentHash).not.toBe(local.contentHash);
+    expect(environmentProfileRef("macmini-m6")).toBe("macmini-m6@1.0.0");
   });
 
   it("routes each declared tier and defaults to local", async () => {
@@ -69,6 +89,9 @@ describe("S4 — three-tier environment profiles", () => {
     );
     expect(await router.route(task(environmentRegime("actions-runner")), registry.list())).toBe(
       environmentProfileRef("actions-runner"),
+    );
+    expect(await router.route(task(environmentRegime("macmini-m6")), registry.list())).toBe(
+      environmentProfileRef("macmini-m6"),
     );
     expect(await router.route(task(null), registry.list())).toBe(environmentProfileRef("local"));
     expect(await router.route(task("environment/unknown"), registry.list())).toBe(
