@@ -39,7 +39,6 @@ logs/
 # OpenClaw runtime artifacts
 .claw-mem-index/
 transcripts/
-openclaw_plugin/
 # root openclaw.plugin.json must ship in the npm tarball (matrix-claw
 # checkComponentAvailability reads it from the package root); only the
 # src/ copy is stale generated output
