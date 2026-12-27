@@ -1,78 +1,78 @@
-# Plan Draft: devclaw–claw-rsi 机制整合路线图（2026-10）
+# Plan Draft: devclaw–claw-rsi Mechanism Integration Roadmap (2026-10)
 
-- **作者**: Friday (ArchitectAgent) 2026-10-20
-- **状态**: 待 Peter 审批
-- **触发条件已满足**: 首批真实经验卡片 >0（2026-10-20，2 张 unverified，见 `fa0c2e9` 收口记录）
-- **战略定位**: 「1人+DevClaw」可复用资产的机制层整合；数据层（run ledger 导入 + execution-log 导出）已于今日闭环
+- **Author**: Friday (ArchitectAgent) 2026-10-20
+- **Status**: Awaiting Peter's approval
+- **Trigger condition met**: First batch of real experience cards >0 (2026-10-20, 2 unverified, see the `fa0c2e9` close-out record)
+- **Strategic positioning**: Mechanism-layer integration of reusable assets for "1 person + DevClaw"; the data layer (run ledger import + execution-log export) closed the loop today
 
-## 实测起点（本草案的数据地基，全部为当日实测）
+## Measured Starting Point (the data foundation of this draft, all measured today)
 
-| 项 | 数值 | 来源 |
+| Item | Value | Source |
 |---|---|---|
-| devclaw pipeline-state 导入 | 16/16（53 nodes / 15 edges / 62 gate-docs） | claw-rsi `c730705` 回执 |
-| execution-log strict round-trip | 16/16 | devclaw `8391d426` 回执 |
-| 首批真实经验卡片 | 2 张 unverified（trajectory 层, actor=Edith） | claw-rsi `fa0c2e9` 回执 |
-| 漂移基线 | insufficient-data（如实标注，未造结论） | 同上 |
+| devclaw pipeline-state import | 16/16 (53 nodes / 15 edges / 62 gate-docs) | claw-rsi `c730705` receipt |
+| execution-log strict round-trip | 16/16 | devclaw `8391d426` receipt |
+| First batch of real experience cards | 2 unverified (trajectory layer, actor=Edith) | claw-rsi `fa0c2e9` receipt |
+| Drift baseline | insufficient-data (labeled honestly, no fabricated conclusions) | Same as above |
 
-## 阶段一：漂移三闸 → devclaw 流水线行为监控
+## Phase One: Three Drift Gates → devclaw Pipeline Behavior Monitoring
 
-**内容**: 将 claw-rsi S3 漂移检测（行为漂移 + 正则化三闸）接入 devclaw 流水线运行时，监控 agent 行为流（提交模式、验收判断分布、stage 耗时）。
+**Content**: Wire claw-rsi S3 drift detection (behavioral drift + regularized three gates) into the devclaw pipeline runtime to monitor agent behavior streams (commit patterns, acceptance-decision distribution, stage durations).
 
-- 信号定义是主要工程量：从 execution-log（现有 schema v1 双源）派生行为向量
-- 三闸语义不变：正则化防 OOD 过拟合，闸只拦不改治理层
-- **验收**: 真实流水线运行 ≥2 周无误报记录（防误报断言复用 S3 既有测试风格）
-- 依赖: execution-log 持续积累（已自动化，finalize 钩子每 run 落盘）
+- Signal definition is the main engineering effort: derive behavior vectors from execution-log (existing schema v1, dual sources)
+- Gate semantics unchanged: regularization guards against OOD overfitting; gates only block, they never modify the governance layer
+- **Acceptance**: ≥2 weeks of real pipeline runs with zero false-positive records (false-positive assertions reuse the existing S3 test style)
+- Dependency: continued accumulation of execution-log (already automated; the finalize hook writes to disk on every run)
 
-## 阶段二：任务库 → inbox 派发建议
+## Phase Two: Task Library → inbox Dispatch Suggestions
 
-**内容**: S3 时间戳任务库为 devclaw inbox 派发提供建议：同类任务历史成功率、返工率、actor 表现（`MinedPattern.actors` 已埋维度）。
+**Content**: The S3 timestamped task library provides suggestions for devclaw inbox dispatch: historical success rate for similar tasks, rework rate, actor performance (`MinedPattern.actors` already carries this dimension).
 
-- **决定权留人**: 系统出建议（附证据链），Friday 审批派发——建议权给系统、决定权留人是硬边界
-- 依赖: 阶段一的行为向量 + 卡片验证闭环（unverified 卡不进入建议依据）
-- **验收**: 试点期建议采纳率、建议 vs 实际结果对比报表（实测数字）
+- **Decision authority stays with humans**: the system issues suggestions (with an evidence chain), Friday approves dispatch — suggestion rights to the system, decision rights to humans is a hard boundary
+- Dependency: Phase One's behavior vectors + the card verification loop (unverified cards do not enter the basis for suggestions)
+- **Acceptance**: pilot-period suggestion adoption rate, plus a suggestion-vs-actual-outcome comparison report (measured numbers)
 
-## 阶段三：Environment 抽象 → 客户环境迁移
+## Phase Three: Environment Abstraction → Customer Environment Migration
 
-**内容**: claw-rsi S4 profiles/路由 + 经验迁移机制成为 devclaw 对外交付件的内核：客户环境 A 的适配经验向客户环境 B 迁移。
+**Content**: claw-rsi S4 profiles/routing + the experience migration mechanism become the core of devclaw's external deliverables: adaptation experience from customer environment A migrates to customer environment B.
 
-- 当前进展: 双环境实测进行中（A=GH Actions runner 单在途；C=Mac mini M6 待周末接入）
-- 经验迁移 spike 首个三态结果（适用/不适用/需改写）随 A 单回执产出
-- 这是「不硬扛规模、靠可复用资产」路线（2026-09-03 决策）的技术前提
-- **验收**: 跨环境经验迁移成功案例 ≥1，含改写记录
+- Current progress: dual-environment measurement in progress (A = GH Actions runner, one order in flight; C = Mac mini M6, to be connected over the weekend)
+- The first tri-state result of the experience migration spike (applicable / not applicable / needs rewriting) will come with the receipt for order A
+- This is the technical prerequisite for the "don't brute-force scale, rely on reusable assets" route (2026-09-03 decision)
+- **Acceptance**: ≥1 successful cross-environment experience migration case, including rewrite records
 
-## 阶段四：eligibility 仪表 → 对外可信叙事
+## Phase Four: eligibility Dashboard → Externally Credible Narrative
 
-**内容**: S5 L3/L4 资格仪表做成 devclaw 可展示面：经验数量、验证率、漂移基线、迁移记录——数字自证。
+**Content**: Turn the S5 L3/L4 eligibility dashboard into a presentable surface for devclaw: experience count, verification rate, drift baseline, migration records — numbers that speak for themselves.
 
-- 对齐「可信AI工程」核心叙事（2026-09-05 定调）：对北京合规敏感客户交付"过程可信可审计"的活证据
-- L4 资格判定标准由本草案审批时一并冻结，杜绝事后移动门柱
-- 依赖: 阶段一至三的数据与案例
+- Aligned with the core "trustworthy AI engineering" narrative (set on 2026-09-05): deliver living evidence of a "trustworthy, auditable process" to compliance-sensitive customers in Beijing
+- The L4 eligibility criteria are frozen together with the approval of this draft, ruling out after-the-fact goalpost moving
+- Dependency: data and cases from Phases One through Three
 
-## 警戒线（全程有效，Peter 划定）
+## Guardrails (in force throughout, drawn by Peter)
 
-1. 两治理域不合并——claw-rsi 出能力、devclaw 出场景，adapter 是桥不是融合
-2. devclaw 角色分工与 Peter 终审权不在可修订面
-3. 机制反哺只进运行时，不进治理层
-4. 所有对外数字实测，无数据源直说（USER.md 汇报纪律）
+1. The two governance domains do not merge — claw-rsi supplies capability, devclaw supplies scenarios; the adapter is a bridge, not a fusion
+2. devclaw's role division and Peter's final-review authority are not on the revisable surface
+3. Mechanism feedback flows only into the runtime, never into the governance layer
+4. All externally reported numbers are measured; if there is no data source, say so plainly (USER.md reporting discipline)
 
-## 时序与依赖
+## Sequencing and Dependencies
 
 ```
-今日已闭环: 数据层（导入 16/16 + 导出 16/16 + 首批 2 卡）
+Closed today: data layer (import 16/16 + export 16/16 + first 2 cards)
    ↓
-在途: A 单（GH Actions 第二环境）＋ 周末 Mac mini M6 接入
+In flight: order A (GH Actions second environment) + weekend Mac mini M6 connection
    ↓
-阶段一（漂移监控）── 依赖 execution-log 积累
+Phase One (drift monitoring) ── depends on execution-log accumulation
    ↓
-阶段二（派发建议）── 依赖阶段一 + 卡片验证闭环
+Phase Two (dispatch suggestions) ── depends on Phase One + card verification loop
    ↓
-阶段三（环境迁移）── 依赖双环境实测 + 迁移 spike
+Phase Three (environment migration) ── depends on dual-environment measurement + migration spike
    ↓
-阶段四（资格仪表）── 依赖前三阶段 + L4 标准冻结
+Phase Four (eligibility dashboard) ── depends on the first three phases + frozen L4 criteria
 ```
 
-## 三态声明
+## Tri-State Declaration
 
-- 事实: 本草案所有起点数字来自今日回执；阶段一至四内容为已批准路线图（10-19 L4 roadmap + 10-20 11:45 四项批准）的展开
-- 推断: 阶段时序与依赖关系基于架构同构性，未经工期估算
-- 无数据: 各阶段人力/工期不做估算，逐阶段以试点实测校准
+- Fact: all starting-point numbers in this draft come from today's receipts; the content of Phases One through Four is an expansion of the already-approved roadmap (10-19 L4 roadmap + the four approvals at 11:45 on 10-20)
+- Inference: phase sequencing and dependencies are based on architectural isomorphism, without schedule estimation
+- No data: no staffing/schedule estimates for any phase; each phase will be calibrated by pilot measurements

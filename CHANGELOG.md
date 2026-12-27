@@ -85,289 +85,289 @@ First release with real devclaw corpus flowing through the RSI loop: 16 executio
 
 ### Added
 
-- **S4-M3 `ProfileRegistry`（内容寻址、不可变）**：唯一真源为 `.devclaw/harness-profiles/<profileId>/<version>/<contentHash>/profile.json`；`profileId@version` 至多注册一次，同一 id 可并存不同版本；`list()` **只读 `summary.json`**，从不加载 profile 体；**无双写**（未来 git 镜像只能是可选只读镜像）。
-- **确定性路由（ruling 4）**：`SingleProfileRouter` / `RegimeTagRouter`；路由**非 agentic**、确定且成本有界；derived regime 标签仅在保守置信度阈值（默认 **0.8**）以上被接受，低于阈值视为无 regime 并回退默认。
-- **TaskEnvelope 透传 + evidence 标注**：regime / reveal stamp 随任务信封透传；cycle-evidence 增**环境标注面**（additive）。
-- **S3 任务库 v1（`JsonTaskBank`）**：**第一个真实 `TaskSupplyFace` 实现**；任务带 `admittedAt`、可选初始测量难度基线、regime 标签与 reveal stamp；缺失来源保持 cold start——**不造难度分、不造 stamp**。Temporal-reveal gate：查询设 `notBefore` 时，仅返回 reveal stamp 存在且 `<= notBefore` 的任务；无 stamp 即排除。
-- **行为漂移检测（只读）**：按 regime 分组任务运行结果，比较两个等长连续窗口；成功率偏移达阈值**或**主导成功模式变化即发信号。纯函数、确定性、**只读**——不写账本、不改判定。
-- **trajectory monitor**：汇总任务运行结果，供漂移检测消费。
-- **泄漏筛查（pre-scorer）**：在 `ProposalScorer` 之**前**运行；编码任务/会话/运行特定内容的候选被标记并**暂缓评分**；规则 + 启发式，不确定命中一律 **FLAG**，绝不静默丢弃。
-- **稳定性下限**：以重复测量的 δ_observed（默认 95% 分位、中位数聚合）给出准入不等式 `ΔS >= −δ_observed`；少于两次重复显式 **cold-start**，不造 δ。
-- **CostGate 校准（默认 DISABLED）**：`ΔCost <= β0 + β1 · max(ΔS, 0)`；评估为纯函数，β 由测量对做保守包络校准；默认准入路径仍使用 `DISABLED_COST_GATE`。
+- **S4-M3 `ProfileRegistry` (content-addressed, immutable)**: the single source of truth is `.devclaw/harness-profiles/<profileId>/<version>/<contentHash>/profile.json`; a `profileId@version` may be registered at most once, while different versions of the same id can coexist; `list()` **reads only `summary.json`** and never loads profile bodies; **no dual writes** (a future git mirror can only be an optional read-only mirror).
+- **Deterministic routing (ruling 4)**: `SingleProfileRouter` / `RegimeTagRouter`; routing is **non-agentic**, deterministic and cost-bounded; derived regime tags are accepted only above a conservative confidence threshold (default **0.8**), below which they are treated as no regime and fall back to the default.
+- **TaskEnvelope pass-through + evidence annotation**: regime / reveal stamp pass through with the task envelope; cycle-evidence gains an **environment annotation facet** (additive).
+- **S3 task bank v1 (`JsonTaskBank`)**: **the first real `TaskSupplyFace` implementation**; tasks carry `admittedAt`, an optional initial measured difficulty baseline, regime tags and a reveal stamp; missing provenance stays cold start—**no fabricated difficulty scores, no fabricated stamps**. Temporal-reveal gate: when a query sets `notBefore`, only tasks whose reveal stamp exists and is `<= notBefore` are returned; no stamp means exclusion.
+- **Behavioral drift detection (read-only)**: groups task run results by regime and compares two equal-length consecutive windows; signals when the success-rate shift reaches the threshold **or** the dominant success pattern changes. Pure function, deterministic, **read-only**—writes no ledger, changes no verdicts.
+- **trajectory monitor**: aggregates task run results for drift detection to consume.
+- **Leakage screening (pre-scorer)**: runs **before** `ProposalScorer`; candidates encoding task/session/run-specific content are flagged and **scoring is deferred**; rules + heuristics, uncertain hits always **FLAG**, never silently dropped.
+- **Stability floor**: repeated measurements yield δ_observed (default 95th percentile, median aggregation) for the admission inequality `ΔS >= −δ_observed`; fewer than two repetitions is explicitly **cold-start**, no fabricated δ.
+- **CostGate calibration (DISABLED by default)**: `ΔCost <= β0 + β1 · max(ΔS, 0)`; evaluation is a pure function, β calibrated as a conservative envelope over measurement pairs; the default admission path still uses `DISABLED_COST_GATE`.
 
 ### Changed
 
-- `WorkspaceEnvironment` / `ContainerEnvironment` 适配任务库与 TaskSupplyFace 扩展；`cycle-evidence` 增环境标注（additive）；`src/index.ts` 导出新模块。
+- `WorkspaceEnvironment` / `ContainerEnvironment` adapted to the task bank and TaskSupplyFace extensions; `cycle-evidence` gains environment annotations (additive); `src/index.ts` exports the new modules.
 
 ### Verification
 
-- 合并树亲验：**839 passed + 1 skipped**（skip = M2 真实容器套件，无 runtime），`tsc` **0 error**。
-- S3：819/820（1 skip）→ Friday review APPROVED → Edith 验收 **PASS 6/6**（含 P1 合并预检）。
-- S4-M3：**20/20 side-checked**，合并树覆盖。
+- Hands-on verification on the merged tree: **839 passed + 1 skipped** (skip = M2 real-container suite, no runtime), `tsc` **0 error**.
+- S3: 819/820 (1 skip) → Friday review APPROVED → Edith acceptance **PASS 6/6** (including P1 merge pre-check).
+- S4-M3: **20/20 side-checked**, covered on the merged tree.
 
-### Known limitations（诚实条目，随版声明）
+### Known limitations (honest entries, declared per release)
 
-- **三闸是能力面，尚未接线**：泄漏筛查 / 稳定性下限 / 成本闸已实现并有 API 与测试，但 **`rsi_loop.ts` 尚未调用**（接线待 R7 收口）——**不得读作已在线执行**。
-- **CostGate 默认 DISABLED**：恒通过；β 校准数据积累后需**单独审批**才可启用。
-- **真实容器 conformance 待在 CI 补跑**：需设 `RSI_CONTAINER_TEST_IMAGE`（digest-pinned）。
-- **漂移检测只读**：它是信号面，不改变测量判定；**任务库 v1 是第一个真实 TaskSupplyFace**。
+- **The three gates are capability facets, not yet wired in**: leakage screening / stability floor / cost gate are implemented with APIs and tests, but **`rsi_loop.ts` does not call them yet** (wiring awaits R7 closure)—**must not be read as already executing online**.
+- **CostGate DISABLED by default**: always passes; enabling requires **separate approval** after β calibration data accumulates.
+- **Real-container conformance still to be run in CI**: requires setting `RSI_CONTAINER_TEST_IMAGE` (digest-pinned).
+- **Drift detection is read-only**: it is a signal facet and does not change measurement verdicts; **task bank v1 is the first real TaskSupplyFace**.
 
 ## [6.9.0] - 2026-10-19
 
 ### Added
 
-- **S2 经验持久化（半自动回路）**：新增四层失败分类器与经验卡挖掘（`contract` / `skill` / `action` / `trajectory`；`src/evolution/experience_miner.ts`）。每张卡只携带来源运行 provenance、初始状态为 `unverified`——**不臆造验证证据**。
-- **跨进程 pattern store**：`.devclaw/rsi-patterns.json`（`src/evolution/pattern_store.ts`）为经验卡库的唯一家；写入走同目录临时文件 + rename（原子），中断不会留下半截文件；缺失/畸形 store 读为空库，不抛、不造。
-- **人工确认晋级**：`PatternLibrary.verify()` 对 `skill` / `trajectory` 层要求 `humanConfirmed: true`，否则返回 `requires-human-confirmation`——这两层是启发式归因，晋级必须由人确认。
-- **来源与晋级分离（红线修复）**：`originRuns` 仅作来源记录，**永不参与晋级**；晋级只看验证证据（sandbox 证据校验）。
-- **run-ledger 适配器**：仅当条目真实包含完整 trajectory 字段（stdout/files/errors/config）才适配，metadata-only 条目返回 `null` 并因此不进入卡片回路（`src/evolution/run_ledger_adapter.ts`）。
-- **S4 Environment 抽象**：`Environment` 接口三面——task supply / measure / recovery（`src/environment/types.ts`）；`WorkspaceEnvironment` 为零拷贝委托，conformance golden 与 `SandboxMeasureLoop` 的 metrics/effect/contrast 一致。
-- **`ContainerEnvironment`（S4-M2）**：镜像 digest 强制固定（禁可变 tag）；Podman rootless 优先、Docker 可注入回退；测量在容器内运行、经 bind-mount 的 workdir 回读同一 `runMeasurement` 解析器；隔离守卫固定：仅挂 workdir、默认 `--network none`、无 privileged、无 docker socket、CPU/mem/PID 限额、`no-new-privileges`；recovery 只覆盖 workdir 数据原语（snapshot/restore），不碰进程。
+- **S2 experience persistence (semi-automatic loop)**: adds a four-layer failure classifier and experience-card mining (`contract` / `skill` / `action` / `trajectory`; `src/evolution/experience_miner.ts`). Each card carries only source-run provenance and starts in the `unverified` state—**no fabricated verification evidence**.
+- **Cross-process pattern store**: `.devclaw/rsi-patterns.json` (`src/evolution/pattern_store.ts`) is the sole home of the experience-card library; writes go through a temp file in the same directory + rename (atomic), so interruption leaves no half-written file; a missing/malformed store reads as an empty library—no throwing, no fabrication.
+- **Human-confirmed promotion**: `PatternLibrary.verify()` requires `humanConfirmed: true` for the `skill` / `trajectory` layers, otherwise returning `requires-human-confirmation`—these two layers are heuristic attributions, so promotion must be confirmed by a human.
+- **Provenance separated from promotion (red-line fix)**: `originRuns` serves only as a provenance record and **never participates in promotion**; promotion looks solely at verification evidence (sandbox evidence validation).
+- **run-ledger adapter**: adapts only entries that genuinely contain complete trajectory fields (stdout/files/errors/config); metadata-only entries return `null` and therefore do not enter the card loop (`src/evolution/run_ledger_adapter.ts`).
+- **S4 Environment abstraction**: the `Environment` interface has three facets—task supply / measure / recovery (`src/environment/types.ts`); `WorkspaceEnvironment` is a zero-copy delegation, and its conformance golden matches `SandboxMeasureLoop`'s metrics/effect/contrast.
+- **`ContainerEnvironment` (S4-M2)**: image digest pinning enforced (mutable tags forbidden); Podman rootless preferred, Docker injectable as fallback; measurement runs inside the container and is read back via the bind-mounted workdir through the same `runMeasurement` parser; isolation guards fixed: only the workdir is mounted, `--network none` by default, no privileged, no docker socket, CPU/mem/PID limits, `no-new-privileges`; recovery covers only workdir data primitives (snapshot/restore) and does not touch processes.
 
 ### Changed
 
-- `experienceCards` 证据导出开关（默认 `false`）：关闭时 `evidenceExport` **逐字节不变**。
-- `SandboxMeasureLoop` **零改动**：Environment 为 additive 抽象，既有沙箱路径保持原样。
-- 设计文档随库发布：`inbox/inbox-design-review/detailed-design-environment-abstraction-20261019.md`。
+- `experienceCards` evidence export switch (default `false`): when off, `evidenceExport` is **byte-for-byte unchanged**.
+- `SandboxMeasureLoop` **zero changes**: Environment is an additive abstraction; existing sandbox paths stay as they were.
+- Design doc shipped with the library: `inbox/inbox-design-review/detailed-design-environment-abstraction-20261019.md`.
 
 ### Verification
 
-- S2：全量 **779/779**；Edith 验收 **PASS 6/6**（含跨进程探针）。
-- S4：M1/M2 合并后亲验 **796 passed + 1 skipped**；M1 conformance golden 与 `SandboxMeasureLoop` 指标/effect/contrast 一致；M2 参数级 9 passed + 1 skipped（本机无容器 runtime）。
-- admission followup：`763/763`（测试 + 文档，无源码改动）。
+- S2: full suite **779/779**; Edith acceptance **PASS 6/6** (including cross-process probes).
+- S4: after merging M1/M2, personally verified **796 passed + 1 skipped**; M1 conformance golden matches `SandboxMeasureLoop` metrics/effect/contrast; M2 parameter-level 9 passed + 1 skipped (no container runtime on this machine).
+- admission followup: `763/763` (tests + docs, no source changes).
 
-### Known limitations（诚实条目，随版声明）
+### Known limitations (honest entries, declared per release)
 
-- **S2 是半自动**：自动挖掘/落库/引用提示；`skill`/`trajectory` 层晋级**必须人工确认**（`requires-human-confirmation`）；`originRuns` 永不参与晋级。
-- **`experienceCards` 缺省关闭**：关闭时导出逐字节不变，开启是独立决策。
-- **Environment 为 additive**：`SandboxMeasureLoop` 零改动；容器环境需 Podman/Docker，无 runtime 时测试**显式 skip**（绝不静默变绿）。
-- **真实容器 conformance 待在 CI 补跑**：需设 `RSI_CONTAINER_TEST_IMAGE`（digest-pinned）；本机仅完成参数级验证。
+- **S2 is semi-automatic**: automatic mining/persistence/citation hints; promotion at the `skill`/`trajectory` layer **requires human confirmation** (`requires-human-confirmation`); `originRuns` never participates in promotion.
+- **`experienceCards` is off by default**: when off, exports are byte-for-byte unchanged; turning it on is a separate decision.
+- **Environment is additive**: `SandboxMeasureLoop` has zero changes; container environments require Podman/Docker, and without a runtime tests **explicitly skip** (never silently turn green).
+- **Real-container conformance still needs to be run in CI**: requires setting `RSI_CONTAINER_TEST_IMAGE` (digest-pinned); only parameter-level verification was completed locally.
 
 ## [6.8.0] - 2026-10-19
 
 ### Added
 
-- **准入门槛：配对 Hoeffding 负上界（A，`src/sandbox/admission.ts`）**：在 P1 的行为对比记录之上增一层**准入判定**——`bound = Δ̂ + √(2·ln(K·T/δ)/m)`，**仅当 bound < 0 才 `admissible`**。`Δ̂` 取主指标的**损失方向**（`candidate − reference`，越低越好）；损失上升的候选永不准入。非负或 `+∞` ⇒ `admissible:false`，**记录保留、只做标注**。默认 `δ=0.05`、`K=3`、`T=1`、`m=1`，单轮需 **Δ̂ ≲ −2.9** 才可能过闸（保守姿态）；**过闸路径：提高 `validationSamples`（更多新鲜样本）或显著降低 loss**。`validationSource` 同时标出构造源与独立的测量源，供独立性审计。
-- **准入证据面**：`.devclaw/rsi-measure-runs.json` 的 `contrast.admission` 记 `{rule, deltaHat, bound, admissible, validationSource, delta, m}`；cycle evidence 导出（启用 `candidateEvidence` 时）为每个提案附 `candidates[].admission`——**无测量来源即不导出，绝不臆造**；无主指标配对则整条准入面不出现。
-- **`evaluatorImmutability` gate（C，`ProposalValidator`）**：触碰保护面的提案**硬拒**，reason `evaluatorImmunity:protected-surface`。默认保护面：`src/sandbox/measure-runner.ts`、`src/effect-tracker.ts`、`src/replay/acceptance-score.ts`（精确或路径前缀匹配，可配置）。
-- **人工裁决例外通道**：保护面提案若标 `requiresHumanRuling: true`，仍**不自动采纳**——gate 以 `evaluatorImmunity:requires-human-ruling` 拒绝，并由 `RSILoop._evolve` 路由到 `EvolveReport.humanRuling` 桶，而不是 `validated`/`rejected`。它停在人工裁决面，拦的是自动采纳，不是制度变更流程。
+- **Admission threshold: paired Hoeffding negative upper bound (A, `src/sandbox/admission.ts`)**: adds an **admission decision** layer on top of P1's behavioral contrast records — `bound = Δ̂ + √(2·ln(K·T/δ)/m)`, **`admissible` only when bound < 0**. `Δ̂` takes the **loss direction** of the primary metric (`candidate − reference`, lower is better); candidates whose loss increases are never admitted. Non-negative or `+∞` ⇒ `admissible:false`, **records are kept, only annotated**. Defaults `δ=0.05`, `K=3`, `T=1`, `m=1`; a single round needs **Δ̂ ≲ −2.9** to possibly pass the gate (conservative stance); **paths through the gate: raise `validationSamples` (more fresh samples) or significantly reduce loss**. `validationSource` marks both the construction source and the independent measurement source for independence auditing.
+- **Admission evidence surface**: `contrast.admission` in `.devclaw/rsi-measure-runs.json` records `{rule, deltaHat, bound, admissible, validationSource, delta, m}`; cycle evidence export (when `candidateEvidence` is enabled) attaches `candidates[].admission` to each proposal — **no measurement source means no export, never fabricated**; if there is no primary-metric pairing, the entire admission surface is absent.
+- **`evaluatorImmutability` gate (C, `ProposalValidator`)**: proposals touching protected surfaces are **hard-rejected**, reason `evaluatorImmunity:protected-surface`. Default protected surfaces: `src/sandbox/measure-runner.ts`, `src/effect-tracker.ts`, `src/replay/acceptance-score.ts` (exact or path-prefix matching, configurable).
+- **Human-ruling exception channel**: a protected-surface proposal marked `requiresHumanRuling: true` is still **not auto-adopted** — the gate rejects it with `evaluatorImmunity:requires-human-ruling`, and `RSILoop._evolve` routes it to the `EvolveReport.humanRuling` bucket instead of `validated`/`rejected`. It stops at the human-ruling surface; what is blocked is automatic adoption, not the institutional change process.
 
 ### Changed
 
-- `src/interop/cycle-evidence.ts`：导出最新测量对比上的准入判定（additive）。
-- `src/rsi_loop.ts`：新增 `humanRuling` 桶路由（additive）。
-- 设计文档随库发布：`docs/design/admission-bound-evaluator-gate-design.md`。
+- `src/interop/cycle-evidence.ts`: exports the admission decision on the latest measurement contrast (additive).
+- `src/rsi_loop.ts`: added `humanRuling` bucket routing (additive).
+- Design doc shipped with the library: `docs/design/admission-bound-evaluator-gate-design.md`.
 
 ### Verification
 
-- 全量 `npx vitest run` **762/762**（实现期与合入 main 亲验同值）。
-- 独立验收 **PASS 5/5**（含 baseline 探针实证）。
-- 两项改动均为 additive：未改变既有 effect 判定、policy gate、role gate 与 `[not-wired]` 标记。
+- Full `npx vitest run` **762/762** (same value personally verified during implementation and after merging into main).
+- Independent acceptance **PASS 5/5** (including empirical baseline probes).
+- Both changes are additive: existing effect decisions, policy gates, role gates and `[not-wired]` markers are unchanged.
 
-### Known limitations（诚实条目，随版声明）
+### Known limitations (honest entries, declared per release)
 
-- **admission 是标注面（marking face），不改变 effect 判定**：它只回答"该候选能否过负上界"，不给新的效果结论。
-- **`evaluatorImmutability` gate 仅在被触达时出现（additive-absent）**：未触达保护面的提案，`gates[]` 与 C 之前**逐字节一致**。
-- **`requiresHumanRuling` 永不自动采纳**：它只把提案送进人工裁决桶。
+- **admission is a marking face; it does not change effect determination**: it only answers "can this candidate pass the negative upper bound", and yields no new effect conclusion.
+- **The `evaluatorImmutability` gate appears only when touched (additive-absent)**: for proposals that do not touch the protected face, `gates[]` is **byte-for-byte identical** to before C.
+- **`requiresHumanRuling` is never auto-adopted**: it only routes the proposal into the human-ruling bucket.
 
 ## [6.7.0] - 2026-10-19
 
 ### Added
 
-- **配对行为对比（P1，`src/sandbox/contrast.ts`）**：沙箱的前后测量落成**具名工件** `BehaviorContrast`——匹配配置的 reference 面 + 已应用候选面 + 各维行为差异 + 具体步骤。它是**记录不是评分**（沿 AB_PREREGISTRATION 口径），并作为 replay evaluator 的输入面；`MeasureRunEntry` 增可选 `contrast`，`cycle-evidence` 为每个已测量候选派生 `*-contrast` ref。
-- **双轴提名（P2，`ProposalGenerator`）**：提案增可选 `dimension`（`invariant` | `domain`）。配置 `dimensions` 时，每个被选模块**按轴各出一张独立卡**——同一弱点提名两次且**不合并**，domain 特例不会污染 invariant 轨；未配置时保持原单轨路径（不打轴标、每模块一张）。
-- **证据背书的 pattern 卡 + 复用重验（P3，`PatternLibrary`）**：`MinedPattern` 增可选 `applicableSituation` / `supportingEvidence`；存储时按证据盖 `verification`，**无证据即 `unverified`、永不晋升**（`promotable()` 只返回有证据卡，未验证卡仍可查询）。任何复用都必须携带 `PATTERN_REVERIFY_NOTICE`（「库内事实是假设，须按当前证据重验」），`reference(id)` 与 `getPatterns()` 均返回该提示。
-- **交付形态成本 + form contract gate（P4，默认关）**：`ProposalScorer` 增 `formCost` 维（常驻 prose 最贵 → skill > script > subagent > plugin-hook）；期望收益相同时**按需形态排在常驻指令之前**，未声明形态则保持中性成本与 legacy 分数。`ProposalValidator` 增 **flag-gated** `formContract` 门，三段硬拒：按需形态缺触发行 / 常驻指令含模板占位（`{{ }}` / `${ }`）/ 引用了未附带的脚本；开关关闭时 `gates[]` 与 P4 前**逐字一致**。
-- **配对执行阈值 `minScore`（`SandboxMeasureLoop`）**：默认 `0` = **关门**（不做任何过滤）；仅当候选 payload **带 `score` 且低于阈值**时才丢弃配对执行——**payload 无 `score` 一律不门**（无声明口径不拦）。`CandidatePayload.score` 为可选字段，缺省即 legacy 行为。
+- **Paired behavior contrast (P1, `src/sandbox/contrast.ts`)**: the sandbox's before/after measurements land as a **named artifact**, `BehaviorContrast` — matched-config reference face + applied candidate face + per-dimension behavioral differences + concrete steps. It is a **record, not a score** (following the AB_PREREGISTRATION convention), and serves as an input face for the replay evaluator; `MeasureRunEntry` gains an optional `contrast`, and `cycle-evidence` derives a `*-contrast` ref for every measured candidate.
+- **Dual-axis nomination (P2, `ProposalGenerator`)**: proposals gain an optional `dimension` (`invariant` | `domain`). When `dimensions` is configured, each selected module **emits one independent card per axis** — the same weakness is nominated twice and **not merged**, so domain special cases cannot contaminate the invariant track; when unconfigured, the original single-track path is preserved (no axis label, one card per module).
+- **Evidence-backed pattern cards + re-verification on reuse (P3, `PatternLibrary`)**: `MinedPattern` gains optional `applicableSituation` / `supportingEvidence`; on storage, `verification` is stamped according to evidence — **no evidence means `unverified`, never promoted** (`promotable()` returns only evidence-backed cards; unverified cards remain queryable). Any reuse must carry `PATTERN_REVERIFY_NOTICE` ("facts in the library are hypotheses and must be re-verified against current evidence"); both `reference(id)` and `getPatterns()` return that notice.
+- **Delivery-form cost + form contract gate (P4, off by default)**: `ProposalScorer` gains a `formCost` dimension (resident prose is most expensive → skill > script > subagent > plugin-hook); at equal expected benefit, **on-demand forms rank ahead of resident instructions**, while an undeclared form keeps neutral cost and legacy scores. `ProposalValidator` gains a **flag-gated** `formContract` gate with three hard rejections: on-demand form missing a trigger line / resident instruction containing template placeholders (`{{ }}` / `${ }`) / referencing a script that is not bundled; with the flag off, `gates[]` is **verbatim identical** to before P4.
+- **Paired-execution threshold `minScore` (`SandboxMeasureLoop`)**: default `0` = **gate closed** (no filtering at all); paired execution is dropped only when the candidate payload **carries a `score` below the threshold** — **a payload without `score` is never gated** (no declared metric, no blocking). `CandidatePayload.score` is an optional field; absent means legacy behavior.
 
 ### Changed
 
-- `src/interop/cycle-evidence.ts`：按 P1 的对比工件派生每个已测量候选的证据引用。
-- `tests/interop/derive-evidence-refs-contrast.test.ts`：锁定 `*-contrast` ref 与磁盘 `contrastId` **逐字一致**、只有本周期 PROPOSALS 桶的候选贡献 ref、失败条目（无 contrast）不产出 ref。
+- `src/interop/cycle-evidence.ts`: derives an evidence ref for every measured candidate from P1's contrast artifacts.
+- `tests/interop/derive-evidence-refs-contrast.test.ts`: locks the `*-contrast` ref to be **verbatim identical** to the on-disk `contrastId`, ensures only candidates in this cycle's PROPOSALS bucket contribute refs, and that failed entries (no contrast) produce no ref.
 
 ### Verification
 
-- 全量 `npx vitest run` **736/736**（实现期）→ **739/739**（Edith 轻量复核；`src` 零改动确认）。
-- 独立验收 **PASS 5/5**（含端到端探针：沙箱测量的配对对比经 `deriveEvidenceRefs` 真实浮现）。
-- 质量链：Peter 计划批准（08:56）→ Jarvis 实现 → Friday review APPROVED → Edith 验收 PASS 5/5 → 收尾 review APPROVED → Edith 复核。
+- Full `npx vitest run` **736/736** (implementation phase) → **739/739** (Edith lightweight re-check; confirmed zero changes in `src`).
+- Independent acceptance **PASS 5/5** (including an end-to-end probe: the sandbox measurement's paired contrast genuinely surfaces through `deriveEvidenceRefs`).
+- Quality chain: Peter plan approval (08:56) → Jarvis implementation → Friday review APPROVED → Edith acceptance PASS 5/5 → wrap-up review APPROVED → Edith re-check.
 
-### Known limitations（诚实条目，随版声明）
+### Known limitations (honest entries, declared per release)
 
-- **P4 `formContract` 默认关闭**：`flag-gated, default off`；未开启时提案校验行为与 v6.6.0 逐字一致，开启是独立决策。
+- **P4 `formContract` is off by default**: `flag-gated, default off`; when disabled, proposal validation behavior is verbatim identical to v6.6.0, and enabling it is a separate decision.
 
 ## [6.6.0] - 2026-10-13
 
 ### Added
 
-- **沙箱 apply→measure 测量环（`src/sandbox/`，默认休眠）**：`apply-runner.ts` 在**一次性 worktree** 内 create→apply→teardown（try/finally 必清理，异常不残留、**主线零写入**）；`measure-runner.ts` 跑测量命令并以 **JSON reporter 为唯一主指标**（coverage 为次、尽力——缺失即缺键，**不填 0**）；`run-ledger.ts` 落 `.devclaw/rsi-measure-runs.json`（**append-only**，失败条目留痕五要素 `who/when/which/command/provenance`）；`measure-loop.ts` 编排「标签优先级 + 预算帽 + 熔断 + δ_observed 喂入」。
-- **候选工件加载器（`payload.ts`）**：`CandidatePayload` 自外部工件加载，**路径越界**（绝对路径 / `..` 分段 / normalize 后逃逸）与**畸形**（非对象 / 缺字段 / 空 files）一律 **fail-closed**。
-- **显式测量命令模板（DEV-1 裁定）**：默认 runner 要求命令含 `{jsonOutputFile}` **token**，执行前替换为本次测量的实际输出路径（before/after 各异）；**命令不含 token ⇒ `outcome:"failed"`**，error **直接给出含 token 的正确写法样例**（fail-closed 且可行动——不静默追加、不做工具绑定的魔法改写）。
-- **标签优先级（调用侧裁决）**：回归守卫（`after.failed > before.failed` ⇒ `regressed`）**恒前置** → `improved`（仅 test 类 + `declaredMetric` 存在且可测 + 相对 >5%）→ 否则 `neutral`；`declaredMetric` 缺失/非可测 ⇒ **neutral**（无声明口径不得主张改善）。`EffectTracker.classify` 未改。
+- **Sandbox apply→measure loop (`src/sandbox/`, dormant by default)**: `apply-runner.ts` performs create→apply→teardown inside a **disposable worktree** (try/finally guarantees cleanup, no residue on exceptions, **zero writes to the mainline**); `measure-runner.ts` runs the measurement command with the **JSON reporter as the sole primary metric** (coverage is secondary and best-effort — missing means the key is absent, **never filled with 0**); `run-ledger.ts` writes `.devclaw/rsi-measure-runs.json` (**append-only**, failed entries leave a five-element trace: `who/when/which/command/provenance`); `measure-loop.ts` orchestrates "label priority + budget cap + circuit breaker + δ_observed feed-in".
+- **Candidate artifact loader (`payload.ts`)**: `CandidatePayload` is loaded from an external artifact; **path escapes** (absolute paths / `..` segments / escape after normalize) and **malformed payloads** (non-object / missing fields / empty files) are uniformly **fail-closed**.
+- **Explicit measurement command template (DEV-1 ruling)**: the default runner requires the command to contain the `{jsonOutputFile}` **token**, replaced before execution with the actual output path for this measurement (different for before/after); **command without the token ⇒ `outcome:"failed"`**, and the error **directly provides a correct example containing the token** (fail-closed and actionable — no silent appending, no tool-bound magic rewriting).
+- **Label priority (caller-side ruling)**: the regression guard (`after.failed > before.failed` ⇒ `regressed`) **always comes first** → `improved` (test-type only + `declaredMetric` present and measurable + relative >5%) → otherwise `neutral`; `declaredMetric` missing/non-measurable ⇒ **neutral** (no declared metric, no claim of improvement). `EffectTracker.classify` unchanged.
 
 ### Changed
 
-- `src/scheduler.ts`：新增 `shared.sandboxLoop?` + `triggerNow` 后置环——测量环整体 try/catch 隔离，**测量面故障不可能打断 RSI propose 主循环**（R7；熔断后恢复仅 `reset()`，须人工）。
-- `src/replay/calibration-ledger.ts`：`CalibrationRecord` **additive** 增可选 `scoreCaliber?`，`resolveCalibrationDelta` 增可选第三参 `expectedScoreCaliber`（**缺省 = 现状行为逐字不变**，存量 resample/无 caliber 记录零影响）；携带 scoreCaliber 的记录**仅在调用方显式索要该口径时可解析**（口径匹配闸，R2）。
-- `src/effect-tracker.ts`：`EffectRecord` **additive** 增可选 `provenance?`（既有读取路径零影响）。
-- `src/index.ts`：导出 sandbox 模块（additive）。
-- `.gitignore`：+`.tmp/`（R6，隔离 worktree 噪声）。
+- `src/scheduler.ts`: added `shared.sandboxLoop?` + a post-`triggerNow` loop — the measurement loop is isolated by an overall try/catch, so **a measurement-side failure can never interrupt the RSI propose main loop** (R7; recovery after tripping the breaker is via `reset()` only, and must be manual).
+- `src/replay/calibration-ledger.ts`: `CalibrationRecord` gains an optional `scoreCaliber?` (**additive**), and `resolveCalibrationDelta` gains an optional third parameter `expectedScoreCaliber` (**default = existing behavior unchanged verbatim**, zero impact on existing resample / caliber-less records); records carrying scoreCaliber **can only be resolved when the caller explicitly asks for that caliber** (caliber-matching gate, R2).
+- `src/effect-tracker.ts`: `EffectRecord` gains an optional `provenance?` (**additive**; zero impact on existing read paths).
+- `src/index.ts`: export the sandbox module (additive).
+- `.gitignore`: +`.tmp/` (R6, isolates worktree noise).
 
 ### Verification
 
-- 全量 `npx vitest run` **712 passed / 70 files / 0 failed**（= v6.5.0 基线 666/65 **+46 用例 / +5 文件**：+42 沙箱环单测 + 4 DEV-1 token 用例；**既有用例零改动**）；`npm run typecheck` rc=0；`npx tsc --noEmit` rc=0；`npm run build` rc=0；**零新依赖**（仅 Node 内置 `child_process`/`fs`/`path`）。
-- 独立验收 **M1-M10 PASS** + **DEV-1 定向复验 R1-R4 PASS**（**零偏差 / 零红线违反**）：真 worktree + 真 vitest 命令经 `SandboxMeasureLoop` 一周期，before 666 → after 679 **逐位可复算**、worktree 用后即焚（`git worktree list` 仅主线）、主线零写入、R2 口径闸负向对照、R7 熔断隔离、确定性（n≥2 逐位一致）。
-- 证据链：设计 APPROVED（`5e05efc`，design-review 7 rulings）→ code-review APPROVED ×2（impl + DEV-1 微修）→ 验收 PASS ×2 → 收口 commit `51a5160`（15 文件 +1810/-1）。
+- Full `npx vitest run`: **712 passed / 70 files / 0 failed** (= v6.5.0 baseline 666/65 **+46 cases / +5 files**: +42 sandbox-loop unit tests + 4 DEV-1 token cases; **zero changes to existing cases**); `npm run typecheck` rc=0; `npx tsc --noEmit` rc=0; `npm run build` rc=0; **zero new dependencies** (only Node built-ins `child_process`/`fs`/`path`).
+- Independent acceptance **M1-M10 PASS** + **DEV-1 targeted re-verification R1-R4 PASS** (**zero deviations / zero red-line violations**): real worktree + real vitest command through one `SandboxMeasureLoop` cycle, before 666 → after 679 **recomputable digit-for-digit**, worktree burned after use (`git worktree list` shows only the main line), zero writes to the main line, R2 caliber-gate negative control, R7 breaker isolation, determinism (digit-for-digit identical for n≥2).
+- Evidence chain: design APPROVED (`5e05efc`, design-review 7 rulings) → code-review APPROVED ×2 (impl + DEV-1 micro-fix) → acceptance PASS ×2 → closing commit `51a5160` (15 files +1810/-1).
 
-### Known limitations（诚实条目，随版声明）
+### Known limitations (honest entries, declared with the release)
 
-- **①休眠发布**：`enabled=false` 默认；测量环**不随包自动运行**——启用（**翻开关 + 节奏/预算定档**）是**独立决策门**（Peter 定档）。
-- **②payload 作者门**：候选实例化 = **人 / 经 code-review 的离线草稿**（外部工件）；循环**只 apply 不 generate**，本期**无自动生成路径**。跑 payload 测试 = 执行 payload 代码（具备本机 node 权限），**「测量环不触网」红线不管辖 payload 内代码触网**——v6.6.0 缓解 = 作者门 + 全量账本 + 主线零写入。
-- **③`provenance=sandbox-measured`（非生产运行态）**：形如 `sandbox-measured:<runId> worktree <sha>, not merged`；δ_observed **仅在同 `scoreCaliber`**（`tests-passed`/`coverage-lines`）**且样本 ≥30** 才落账解除 degraded——**宁缺毋滥**。按 6h×3 候选节奏，**最早 ~10 周期（≈2.5 天）**才可能解锁首条 `observed`。
-- **④测量命令契约**：默认 runner 要求命令含 `{jsonOutputFile}` token，**缺失 fail-closed**（报错自带正确写法）；run-ledger `command` 字段记**替换后的有效命令**（实际执行面逐字可复算，非作者手稿）。
+- **①Dormant shipping**: `enabled=false` by default; the measurement loop **does not run automatically with the package** — enabling it (**flipping the switch + fixing the cadence/budget**) is a **separate decision gate** (Peter decides).
+- **②Payload author gate**: candidate instantiation = **a human / an offline draft that has passed code-review** (external artifact); the loop **only applies, never generates**, and there is **no auto-generation path this cycle**. Running a payload test = executing payload code (with local node privileges); **the "measurement loop does not touch the network" red line does not govern network access by code inside the payload** — v6.6.0 mitigation = author gate + full ledger + zero writes to the main line.
+- **③`provenance=sandbox-measured` (not a production runtime state)**: of the form `sandbox-measured:<runId> worktree <sha>, not merged`; δ_observed is booked and clears degraded **only under the same `scoreCaliber`** (`tests-passed`/`coverage-lines`) **and with ≥30 samples** — **better none than dubious**. At a cadence of 6h×3 candidates, the first `observed` entry could unlock **at the earliest after ~10 cycles (≈2.5 days)**.
+- **④Measurement command contract**: the default runner requires the command to contain the `{jsonOutputFile}` token, **fail-closed if missing** (the error message includes the correct form); the run-ledger `command` field records **the effective command after substitution** (the actual execution surface, recomputable verbatim, not the author's manuscript).
 
 ## [6.5.0] - 2026-10-13
 
 ### Added
 
-- **可重复评估基线 harness（δ 标定协议，`src/replay/calibrator.ts` 纯模块）**：**block bootstrap 为主**（`blockLength` 缺省 5）+ **plain bootstrap 对照**；`δ = max(std, (p95−p5)/2)` **跨采样法 ∧ 跨候选取大**（保守取大，宁宽勿窄）；内联 `mulberry32` 确定性 PRNG ⇒ **同输入同 seed ⇒ δ 逐字可复算**。常量面（`CALIBRATION_N_DEFAULT=1000`／`BLOCK_LENGTH_DEFAULT=5`／`SEED_DEFAULT=0x9e3779b9`／`MIN_SAMPLES=30`）标「保守默认，待数据回填」。
-- **标定账本（`.devclaw/rsi-calibration.json`，append-only）**：记录自包含 `{calibrationSource, n, blockLength, window, blockSpread, plainSpread, deltaCalib, seedSet, costCaliber, generatedAt}`；`resolveCalibrationDelta(costCaliber)` 直读唤醒；**两成本口径（`rsi-native` / `host-tokens`）分别标定、从不混用**；样本 < `MIN_SAMPLES` ⇒ `insufficient`（记录「样本不足」，**不冒充 δ**，维持 DESIGN + degraded）。
-- **三级 δ 诚实制（ruling R1）**：`DESIGN`（缺省常量；reason `selection:noise-floor-uncalibrated`，`degraded`）→ `resample-model`（账本注入 δ，**改进运行时 δ 但仍 `degraded`**，reason `selection:noise-floor-resample-model`）→ `observed`（**唯一清除 `degraded` 的层级**；待 T3 回填）。
-- **噪声地板唤醒（验收侧）**：`aggregateAppliedScore` 从**应用后** `effect.delta` 主键聚合真源 S′；`evaluateAcceptanceNoiseFloor` 为验收侧入口——`noiseFloorGate(sPrime, deltaCalibrated, delta, calibrationSource)` **仅 +2 optional 参数**，**缺省逐字等于 E3**（门的存在/顺序/合取/`degraded` 语义零改动）；pre-selection 恒 `degraded`（不接 ProposalScorer）。
-- **测试**：新增 4 测试文件（`tests/replay/`：`acceptance-score` / `calibrator` / `calibration-ledger` / `baseline_harness_golden`）——共 **40 用例**（三态、确定性可复算、非法扰动负向四锁、golden 字节锁）。
+- **Repeatable evaluation baseline harness (δ calibration protocol, `src/replay/calibrator.ts` pure module)**: **block bootstrap as primary** (`blockLength` defaults to 5) + **plain bootstrap as control**; `δ = max(std, (p95−p5)/2)` **maximized across sampling methods ∧ across candidates** (conservative maximum, better wide than narrow); inline `mulberry32` deterministic PRNG ⇒ **same input, same seed ⇒ δ recomputable verbatim**. The constants (`CALIBRATION_N_DEFAULT=1000`／`BLOCK_LENGTH_DEFAULT=5`／`SEED_DEFAULT=0x9e3779b9`／`MIN_SAMPLES=30`) are marked "conservative defaults, pending data backfill".
+- **Calibration ledger (`.devclaw/rsi-calibration.json`, append-only)**: self-contained records `{calibrationSource, n, blockLength, window, blockSpread, plainSpread, deltaCalib, seedSet, costCaliber, generatedAt}`; `resolveCalibrationDelta(costCaliber)` reads directly on wake-up; **the two cost calibers (`rsi-native` / `host-tokens`) are calibrated separately and never mixed**; samples < `MIN_SAMPLES` ⇒ `insufficient` (records "insufficient samples", **does not masquerade as δ**, stays DESIGN + degraded).
+- **Three-tier δ honesty scheme (ruling R1)**: `DESIGN` (default constant; reason `selection:noise-floor-uncalibrated`, `degraded`) → `resample-model` (δ injected from the ledger, **improves the runtime δ but still `degraded`**, reason `selection:noise-floor-resample-model`) → `observed` (**the only tier that clears `degraded`**; pending T3 backfill).
+- **Noise-floor wake-up (acceptance side)**: `aggregateAppliedScore` aggregates the true source S′ by primary key from **post-application** `effect.delta`; `evaluateAcceptanceNoiseFloor` is the acceptance-side entry point — `noiseFloorGate(sPrime, deltaCalibrated, delta, calibrationSource)` adds **only +2 optional parameters**, **defaults equal E3 verbatim** (zero changes to the gate's existence/order/conjunction/`degraded` semantics); pre-selection is always `degraded` (not wired into ProposalScorer).
+- **Tests**: 4 new test files (`tests/replay/`: `acceptance-score` / `calibrator` / `calibration-ledger` / `baseline_harness_golden`) — **40 cases** in total (three states, deterministic recomputability, four negative locks against illegal perturbation, golden byte lock).
 
 ### Changed
 
-- `noiseFloorGate` 增 `calibrationSource` 入参；导出 `RESAMPLE_MODEL_SOURCE` / `OBSERVED_SOURCE` / `CalibrationSource` 与标定面（`src/index.ts` / `src/replay/index.ts`）。
-- **仓库卫生（OBS-BH-1）**：`520e05d` `git rm --cached docs/.DS_Store` + `.gitignore`（沿 devclaw CX-7.1 先例）。
+- `noiseFloorGate` gains a `calibrationSource` input parameter; exports `RESAMPLE_MODEL_SOURCE` / `OBSERVED_SOURCE` / `CalibrationSource` and the calibration surface (`src/index.ts` / `src/replay/index.ts`).
+- **Repo hygiene (OBS-BH-1)**: `520e05d` `git rm --cached docs/.DS_Store` + `.gitignore` (following the devclaw CX-7.1 precedent).
 
 ### Verification
 
-- 全量 `npx vitest run` **666 passed / 65 files / 0 failed**（= v6.4.0 基线 626 + 新增 40）；`tests/replay` 面单跑 **89/89**；`npx tsc --noEmit` rc=0；`npm run build` rc=0；**零新依赖**。
-- 独立验收 **7/7 PASS** + **「δ 三级诚实制可宣称落地」销项判定**（`inbox/inbox-results/task-edith-baselineharness-acceptance-20261013.md`，含 18 组自建探针 18/18）；`git diff 10d210c`：E1 两 fixture 与 `package.json`/lock 0 diff。
+- Full `npx vitest run` **666 passed / 65 files / 0 failed** (= v6.4.0 baseline 626 + 40 new); `tests/replay` surface run alone **89/89**; `npx tsc --noEmit` rc=0; `npm run build` rc=0; **zero new dependencies**.
+- Independent acceptance **7/7 PASS** + **the "δ three-tier honesty regime can be claimed as landed" close-out verdict** (`inbox/inbox-results/task-edith-baselineharness-acceptance-20261013.md`, including 18 self-built probes 18/18); `git diff 10d210c`: E1's two fixtures and `package.json`/lock 0 diff.
 
-### Known limitations（诚实条目，随版声明）
+### Known limitations (honest entries, declared per release)
 
-- **①标定器输入序敏感（F1）**：block bootstrap 依**输入数组序**分块 ⇒ 同记录集、同 seed、仅顺序不同 ⇒ δ 不同（Edith 以 3 seed 实证全部不等）。设计 §2.4 的「输入序扰动无效」论证在 `evaluateReplay` 层成立（已实证 JSON 逐字同），**在校准器层不成立**。**v6.5.1 修复候选**（重采样前按 `streamOrder` 规范排序，或将「输入须规范序」钉入接口与 provenance）。
-- **②标定记录未含 β 集（F2）**：δ 随 `betas.throughput` 变化（0.05→0.5 ⇒ δ 0.2729→0.4797），而 `CalibrationRecord` 仅有 `costCaliber`、**无 β 字段** ⇒ 同口径不同 β 的标定记录在账本中**不可区分**，取 latest 时无法察觉 β 已变。建议记录 β 集（至少 `throughput`）或固化 β 并标注。
-- **③`δ_resample-model` 为合成模型噪声**：block/plain bootstrap 注入的是**模型噪声**、**非观测噪声**——记录级自披露（`calibrationSource` 字段即为此设计），故其**不清 `degraded`**。
-- **④`δ_observed` 待 T3 回填**：`observed` 层级已就位但**今日无源**；四步计划第 ② 步（T3 回填）升态③。
+- **① Calibrator is sensitive to input order (F1)**: block bootstrap chunks by **input array order** ⇒ same record set, same seed, only the order differs ⇒ different δ (Edith empirically confirmed all unequal across 3 seeds). The design §2.4 argument that "input-order perturbation has no effect" holds at the `evaluateReplay` layer (empirically confirmed byte-identical JSON), but **does not hold at the calibrator layer**. **v6.5.1 fix candidate** (canonically sort by `streamOrder` before resampling, or nail "input must be in canonical order" into the interface and provenance).
+- **② Calibration records do not include the β set (F2)**: δ varies with `betas.throughput` (0.05→0.5 ⇒ δ 0.2729→0.4797), yet `CalibrationRecord` has only `costCaliber` and **no β field** ⇒ calibration records with the same caliber but different β are **indistinguishable** in the ledger, and taking latest cannot detect that β has changed. Recommend recording the β set (at least `throughput`) or freezing β and annotating it.
+- **③ `δ_resample-model` is synthetic model noise**: what block/plain bootstrap injects is **model noise**, **not observed noise** — self-disclosed at the record level (the `calibrationSource` field is designed for exactly this), so it **does not clear `degraded`**.
+- **④ `δ_observed` awaits T3 backfill**: the `observed` tier is in place but **has no source today**; step ② of the four-step plan (T3 backfill) promotes it to state ③.
 
 ## [6.4.0] - 2026-10-12
 
 ### Added
 
-- **结构剪枝建议（`RSIConfig.structuralPruning`，缺省关）**：**报告面 only** —— `evaluatePruning` 纯函数产出结构化剪枝**建议**（`pruningSuggestions` 挂 `EvolveReport` / `CycleRecord`），**全仓无自动删除执行路径**（`_apply` 仍 v0.1 no-op；建议仅设置/导出、无消费方）。合格判定：窗口内**有效应记录 < 3**（`PRUNE_MIN_SAMPLES`）⇒ `insufficient-samples`（null）；**零 effect 记录** ⇒ null（**走 E2 探索预留**，纪律对称）；**任一正增益**（`effect === "improved"` ∨ 主键 delta > ε）⇒ 不合格（**保守：任一增益迹象即挡剪枝**）。
-- **停滞定向探索联动（探索先行、剪枝后置）**：`_exploreReserveSet` 复用 E2 `isStagnant`；集合内 target 的剪枝建议标 `suppressed:true`（`suppressed ⇒ null`）——先探索、后剪枝、互为对冲。
-- **自包含建议行（审计链）**：`{target, component, window{sampleCount,minSamples,windowSize}, evidenceRefs, gainSummary}`——`evidenceRefs` 为**真实记录 id**，`component = TARGET_TO_COMPONENT[target]`（不硬造组件级聚合）。
-- **测试与夹具**：新增三测试文件——共 **27 用例**（合格判定正负向/审计链字段/抑制对照/golden 字节锁）。
+- **Structural pruning suggestions (`RSIConfig.structuralPruning`, off by default)**: **report surface only** —— the pure function `evaluatePruning` produces structured pruning **suggestions** (`pruningSuggestions` attached to `EvolveReport` / `CycleRecord`), **no automatic deletion execution path anywhere in the repo** (`_apply` remains a v0.1 no-op; suggestions are only set/exported, with no consumer). Eligibility rules: **fewer than 3 valid effect records within the window** (`PRUNE_MIN_SAMPLES`) ⇒ `insufficient-samples` (null); **zero effect records** ⇒ null (**routed to the E2 exploration reserve**, symmetric discipline); **any positive gain** (`effect === "improved"` ∨ primary-key delta > ε) ⇒ ineligible (**conservative: any sign of gain blocks pruning**).
+- **Stagnation-directed exploration linkage (explore first, prune later)**: `_exploreReserveSet` reuses E2's `isStagnant`; pruning suggestions for targets in the set are marked `suppressed:true` (`suppressed ⇒ null`) —— explore first, prune later, mutually hedging.
+- **Self-contained suggestion rows (audit chain)**: `{target, component, window{sampleCount,minSamples,windowSize}, evidenceRefs, gainSummary}` —— `evidenceRefs` are **real record ids**, `component = TARGET_TO_COMPONENT[target]` (no fabricated component-level aggregation).
+- **Tests and fixtures**: three new test files —— **27 cases** in total (positive/negative eligibility checks / audit-chain fields / suppression controls / golden byte lock).
 
 ### Changed
 
-- 新增 flag `RSIConfig.structuralPruning`（缺省 `false`）；导出面沿 **`candidateEvidence` ∧ `structuralPruning` 双 flag**（与 E2 `rejections` 同规：证据面附加键共用导出开关）。
-- 常量集中面显式标「**保守默认，待数据回填**」：`PRUNE_WINDOW=10`、`PRUNE_MIN_SAMPLES=3`、`PRUNE_GAIN_EPS=0.0`（count 窗口径与 E2 `isStagnant` 先例一致）。
-- **OFF 态零分支**：flag 假 ⇒ 无 `pruningSuggestions` 键、`gates[]` 恒三门 → **关闭态输出与 6.3.0 逐字节等价**。
+- New flag `RSIConfig.structuralPruning` (default `false`); the export surface follows the **`candidateEvidence` ∧ `structuralPruning` dual-flag** rule (same convention as E2's `rejections`: evidence-surface extra keys share the export switch).
+- The centralized constants surface explicitly marks "**conservative defaults, pending data backfill**": `PRUNE_WINDOW=10`, `PRUNE_MIN_SAMPLES=3`, `PRUNE_GAIN_EPS=0.0` (count-window semantics consistent with the E2 `isStagnant` precedent).
+- **Zero branching in the OFF state**: flag false ⇒ no `pruningSuggestions` key, `gates[]` always three gates → **output in the off state is byte-for-byte equivalent to 6.3.0**.
 
 ### Verification
 
-- 全量 `npx vitest run` **626 passed / 61 files / 0 failed**（= v6.3.0 基线 599 + 新增 27）；`npx tsc --noEmit` rc=0；`npm run build` rc=0；**零新依赖**。
-- 独立验收 **7/7 PASS**（`inbox/inbox-results/task-edith-v640e4-acceptance-20261012.md`，含 12 组自建探针 12/12）；相对 `26fb9fb`：E1 两 fixture 与 `package.json`/lock 0 diff。
+- Full `npx vitest run` **626 passed / 61 files / 0 failed** (= v6.3.0 baseline 599 + 27 new); `npx tsc --noEmit` rc=0; `npm run build` rc=0; **zero new dependencies**.
+- Independent acceptance **7/7 PASS** (`inbox/inbox-results/task-edith-v640e4-acceptance-20261012.md`, including 12 self-built probe sets 12/12); relative to `26fb9fb`: E1's two fixtures and `package.json`/lock 0 diff.
 
-### E 线收官（E1–E4 → v6.1.0–v6.4.0）
+### E-line wrap-up (E1–E4 → v6.1.0–v6.4.0)
 
-- **正则可进化（Regularized Evolution）引擎侧四期交付完毕**：E1 证据六元组（v6.1.0）→ E2 退火编辑预算 + Leakage Critic（v6.2.0）→ E3 选择侧三门 × ModularRSI 验证门（v6.3.0）→ **E4 结构剪枝建议 + 定向探索深化（v6.4.0，本版）**。
-- 四期共同纪律逐期确认：**feature flag 分层（缺省关）+ 关闭态 golden 链锁定（rc.3 → v6.1.0 → v6.2.0 → v6.3.0 → v6.4.0）+ GAI 只读 + 零新依赖 + 常量面标「保守默认待回填」**。
-- **登记项**：「反向探索优先级」未实现（Friday 裁为范围削减，T3 数据回填后如需激活，`_exploreReserveSet` 优先级一行级改动；不构成判据缺口）。
-- **`v7.0.0` 号保留**（版本重编号备案 `042e338`）：仅未来的架构级变更使用 7.x。
+- **Regularized Evolution engine-side delivery complete across all four phases**: E1 evidence sextuple (v6.1.0) → E2 annealed edit budget + Leakage Critic (v6.2.0) → E3 selection-side three gates × ModularRSI verification gate (v6.3.0) → **E4 structural pruning suggestions + deepened directed exploration (v6.4.0, this release)**.
+- Shared discipline confirmed phase by phase across all four: **layered feature flags (off by default) + golden-chain locking in the OFF state (rc.3 → v6.1.0 → v6.2.0 → v6.3.0 → v6.4.0) + GAI read-only + zero new dependencies + constants surface marked "conservative defaults pending backfill"**.
+- **Registered item**: "reverse-exploration priority" not implemented (Friday ruled it a scope cut; if activation is needed after T3 data backfill, `_exploreReserveSet` priority is a one-line change; does not constitute an acceptance-criteria gap).
+- **`v7.0.0` number reserved** (version renumbering filed at `042e338`): 7.x is used only for future architecture-level changes.
 
 ## [6.3.0] - 2026-10-12
 
 ### Added
 
-- **选择侧三门（`RSIConfig.selectionGates`，缺省关）**：**非补偿性布尔合取** `floor(S′ ≥ S★−δ) ∧ c ∧ DomainGuard`——三门**独立否决**、**分数不可买成本豁免**；门面插入 E2 预留的 DomainGuard 位之后、既有三门之前（终序 `[leakage?] → [domainGuard?] → [noiseFloor, shaping, cost?] → safety → plausibility → governance`）。子门：①**δ 噪声地板** `noiseFloor`（`S′ < S★−δ` ⇒ 拒，**等号落通过侧**；`S′` 无源 ⇒ `skip-degraded`；δ 未标定 ⇒ `degraded` + `selection:noise-floor-uncalibrated`）；②**within-band 塑形分** `shaping`（`w_s·ΔS − w_c·ΔC + w_n·ν > 0`，ν = 结构新颖性 `component ∈ Kstr`，**`cog` → context-management 类编辑 ν 恒 0**）；③**超带成本约束** `cost`（`ΔC ≤ β0 + β1·ΔS`，rsi-native 口径 `AcceptanceCost.cycles+attempts`；**β-involved 通过标 `provisional`**）。
-- **DomainGuard（`RSIConfig.domainGuard`，缺省关）**：ModularRSI 验证门三件套合并为**单一门、三段**——`programCheck`（程序检查）/ `generalizationReview`（泛化 diff review；`CrossProjectValidator` **未接线**，R5） / `executionVerification`（执行验证）；段级 `pass`/`skipped-degraded`/`fail` **透明**进 `segments`；**fail-open**（仅显式结构失败才拒），**只读**（GAI 红线）。
-- **门名 additive 扩展**：`GateName` 增 `"domainGuard"|"noiseFloor"|"shaping"|"cost"`；`GateResult` 增 `segments?`/`degraded?`/`provisional?`（仅 E3 门携带，E1/E2 三门不带）。消费方读已知门名、忽略未知（rc.2 容忍解析精神）。
-- **拒收落账面扩展**：`rejections` 顶层键由 `leakageCritic` 单 flag 扩为**任一拒收型 flag**（`leakageCritic` / `selectionGates` / `domainGuard`）——全关 ⇒ 键缺席 ⇒ **与 E2 逐字节等价**。
-- **测试与夹具**：新增 `tests/selection_gates.test.ts`（327 行）、`tests/noise_floor_calibration.test.ts`（54 行）、`tests/rsi_loop_e3_golden.test.ts`（145 行）——共 **34 用例**（独立否决/ν 判例/标定三态/golden 字节锁）。
+- **Selection-side three gates (`RSIConfig.selectionGates`, off by default)**: **non-compensatory Boolean conjunction** `floor(S′ ≥ S★−δ) ∧ c ∧ DomainGuard` — the three gates **veto independently**, **scores cannot buy cost exemptions**; the facade is inserted after the DomainGuard slot reserved in E2 and before the existing three gates (final order `[leakage?] → [domainGuard?] → [noiseFloor, shaping, cost?] → safety → plausibility → governance`). Sub-gates: ① **δ noise floor** `noiseFloor` (`S′ < S★−δ` ⇒ reject, **equality falls on the pass side**; `S′` has no source ⇒ `skip-degraded`; δ uncalibrated ⇒ `degraded` + `selection:noise-floor-uncalibrated`); ② **within-band shaping score** `shaping` (`w_s·ΔS − w_c·ΔC + w_n·ν > 0`, ν = structural novelty `component ∈ Kstr`, **`cog` → context-management-class edits always have ν = 0**); ③ **out-of-band cost constraint** `cost` (`ΔC ≤ β0 + β1·ΔS`, rsi-native accounting `AcceptanceCost.cycles+attempts`; **β-involved passes are marked `provisional`**).
+- **DomainGuard (`RSIConfig.domainGuard`, off by default)**: the ModularRSI verification-gate trio merged into a **single gate with three segments** — `programCheck` (program check) / `generalizationReview` (generalization diff review; `CrossProjectValidator` **not wired up**, R5) / `executionVerification` (execution verification); segment-level `pass`/`skipped-degraded`/`fail` surfaced **transparently** into `segments`; **fail-open** (rejects only on explicit structural failure), **read-only** (GAI red line).
+- **Additive gate-name extension**: `GateName` adds `"domainGuard"|"noiseFloor"|"shaping"|"cost"`; `GateResult` adds `segments?`/`degraded?`/`provisional?` (carried only by E3 gates; the three E1/E2 gates do not carry them). Consumers read known gate names and ignore unknown ones (rc.2 tolerant-parsing spirit).
+- **Rejection bookkeeping surface extension**: the top-level `rejections` key expands from the single `leakageCritic` flag to **any rejection-type flag** (`leakageCritic` / `selectionGates` / `domainGuard`) — all off ⇒ key absent ⇒ **byte-for-byte equivalent to E2**.
+- **Tests and fixtures**: added `tests/selection_gates.test.ts` (327 lines), `tests/noise_floor_calibration.test.ts` (54 lines), `tests/rsi_loop_e3_golden.test.ts` (145 lines) — **34 cases** in total (independent veto / ν precedents / three calibration states / golden byte lock).
 
 ### Changed
 
-- 新增两 flag（`RSIConfig.selectionGates` / `RSIConfig.domainGuard`，均缺省 `false`，沿 `evidenceExport` 分层先例）；`candidateGateInputs` **接线缝**——门**随源喂入唤醒**（零门码改动）。
-- 常量集中面显式标 **「DESIGN constant, NOT a measured value」**：`SELECTION_S_STAR=0`、`NOISE_FLOOR_DELTA=0.02`、`SHAPING_W_S/W_C/W_N=1.0`、`COST_BETA0=0.0`、`COST_BETA1=0.1`、`MODULE_SCOPE_WINDOW=1`、`STRUCTURAL_NOVELTY_COMPONENTS`。
-- **OFF 态零分支**：两 flag 假 ⇒ 均不加入 `gates[]` → **关闭态输出与 6.2.0 E2 OFF 逐字节等价**（E1 两 fixture 与 `package.json`/lock 相对 `b6d555f` 0 diff）。
-- **不重复造门**：回归检测复用既有 `auto_rollback`（事前门 vs 事后回归，互补不重叠）；泛化判定只声明 `CrossProjectValidator` 接线位（pattern 级 → diff 级升级列 R5，不预实现）。
+- Two new flags (`RSIConfig.selectionGates` / `RSIConfig.domainGuard`, both defaulting to `false`, following the `evidenceExport` layering precedent); `candidateGateInputs` **wiring seam** — gates **wake up as sources are fed in** (zero gate-code changes).
+- The centralized constants surface explicitly marked **"DESIGN constant, NOT a measured value"**: `SELECTION_S_STAR=0`, `NOISE_FLOOR_DELTA=0.02`, `SHAPING_W_S/W_C/W_N=1.0`, `COST_BETA0=0.0`, `COST_BETA1=0.1`, `MODULE_SCOPE_WINDOW=1`, `STRUCTURAL_NOVELTY_COMPONENTS`.
+- **Zero branching in the OFF state**: both flags false ⇒ neither is added to `gates[]` → **OFF-state output is byte-for-byte equivalent to 6.2.0 E2 OFF** (E1's two fixtures and `package.json`/lock show 0 diff relative to `b6d555f`).
+- **No duplicate gate building**: regression detection reuses the existing `auto_rollback` (ex-ante gate vs ex-post regression, complementary and non-overlapping); generalization judgment only declares the `CrossProjectValidator` wiring slot (pattern-level → diff-level upgrade listed as R5, not pre-implemented).
 
 ### Verification
 
-- 全量 `npx vitest run` **599 passed / 58 files / 0 failed**（= v6.2.0 基线 565 + 新增 34）；`npx tsc --noEmit` rc=0；`npm run build` rc=0；**零新依赖**。
-- 独立验收 **7/7 PASS**（`inbox/inbox-results/task-edith-v630e3-acceptance-20261012.md`，含 14 组自建探针 14/14）。
+- Full `npx vitest run` **599 passed / 58 files / 0 failed** (= v6.2.0 baseline 565 + 34 new); `npx tsc --noEmit` rc=0; `npm run build` rc=0; **zero new dependencies**.
+- Independent acceptance **7/7 PASS** (`inbox/inbox-results/task-edith-v630e3-acceptance-20261012.md`, including 14 self-built probe groups 14/14).
 
-### 诚实条目（S′ 与标定源今日「待具备」）
+### Honesty items (S′ and calibration sources "not yet available" today)
 
-- 候选级 `ΔS`（S′）**今日无源** ⇒ 门 1 无源即降级（不猜、不伪造候选分）；`δ`/`β0`/`β1` 为 **DESIGN 常量非测量值**；**ProposalScorer 未接线** —— **门骨架先行，源建成后按配置唤醒**（零门码改动）。
+- Candidate-level `ΔS` (S′) has **no source today** ⇒ Gate 1 degrades when unsourced (no guessing, no fabricated candidate scores); `δ`/`β0`/`β1` are **DESIGN constants, not measured values**; **ProposalScorer is not wired up** —— **gate skeleton first, awakened by configuration once the source is built** (zero gate-code changes).
 
 ## [6.2.0] - 2026-10-12
 
 ### Added
 
-- **退火编辑预算（`RSIConfig.annealingBudget`，缺省关）**：`annealingBudget(t, bMax, bMin, horizon)` 纯函数——余弦退火 `b_t = b_min + 0.5·(b_max−b_min)·(1+cos(π·min(t,T)/T))`；`t=0 ⇒ b_max`、`t=T ⇒ b_min`、`t>T` 保持 `b_min`、`[0,T]` **单调不增**；每轮编辑数 `effectiveN = min(maxN, floor(b_t))`——**与既有 `maxN` 取交，硬上限不放松**。轮次 `t` 由 `_evolve` 单调轮计数器喂入（R1）；`horizon ≤ 0` 防御性返回 `b_min`。
-- **停滞检测 + 未探索组件预留（RRSI 补条 4）**：`isStagnant(recentProgress, w, δ)`——近 w 轮进展 ≤ δ 为真；**数据不足（< w 轮）⇒ false，不伪装停滞**。停滞且 flag 开时，自 `effectiveN` 划出 `floor(b_t·exploreReserve)` 名额定向探索**未探索 target**——纯**选择面保护**：在自然候选池内优先占位，**不合成无源候选**（空名额当轮弃用，A1）；预留候选仍须过 critic 与既有三门。
-- **事前 Leakage Critic（`RSIConfig.leakageCritic`，缺省关）**：`validate()` 新增**第 4 门**并置于 **`gates[0]`（评分前）**；两组结构性规则——**A. 基准特有内容**（`rationale`/`title` 命中基准标记词表 `benchmark`/`held-out`/`test set`/`eval set`/`evaluation set`/`leaderboard`）⇒ `leakage:benchmark-specific`；**B. 惰性机关**（`action ∈ {disable, remove}`）⇒ `leakage:lazy-mechanism`。**fail-open**：仅显式结构命中才拒、不命中一律放行（不猜、不编造指控）；**只读**候选（GAI 红线），不改写被评估内容。
-- **结构化拒因落账（R5 = B2'）**：`EvolveReport.rejections?: CandidateRejection[]`（自包含行 `{proposalId, component, hypothesis, gate, reason}`，gate/reason 取**首个失败门**）→ `CycleRecord.rejections?` 顶层 additive 键（挂 `candidateEvidence` **同 flag**、空则整键省略；claw-graph 未知键，`importRunLedger` **容忍导入**）。**E1 六元组六字段零改动**，E1 两 fixture（`rsi-cycle-minimal.json` / `rsi-cycle-candidates.json`）未触碰（验收方 git 实证）。
-- **测试与夹具**：新增 `tests/proposal_generator_budget.test.ts`（206 行）、`tests/proposal_validator_leakage.test.ts`（162 行）、`tests/rsi_loop_e2_budget_leakage.test.ts`（246 行）——共 **41 用例**（退火曲线/取交/四态矩阵/字节锁/门序/词表）。
+- **Annealed edit budget (`RSIConfig.annealingBudget`, off by default)**: `annealingBudget(t, bMax, bMin, horizon)` pure function——cosine annealing `b_t = b_min + 0.5·(b_max−b_min)·(1+cos(π·min(t,T)/T))`; `t=0 ⇒ b_max`, `t=T ⇒ b_min`, `t>T` holds at `b_min`, **monotonically non-increasing** on `[0,T]`; edits per round `effectiveN = min(maxN, floor(b_t))`——**intersected with the existing `maxN`, the hard cap is never relaxed**. Round `t` is fed by `_evolve`'s monotonic round counter (R1); `horizon ≤ 0` defensively returns `b_min`.
+- **Stagnation detection + unexplored-component reservation (RRSI supplementary item 4)**: `isStagnant(recentProgress, w, δ)`——true when progress over the last w rounds ≤ δ; **insufficient data (< w rounds) ⇒ false, never faking stagnation**. When stagnant and the flag is on, `floor(b_t·exploreReserve)` slots are carved out of `effectiveN` for targeted exploration of **unexplored targets**——pure **selection-surface protection**: priority placement within the natural candidate pool, **no synthesis of unsourced candidates** (empty slots are dropped for that round, A1); reserved candidates must still pass the critic and the three existing gates.
+- **Ex-ante Leakage Critic (`RSIConfig.leakageCritic`, off by default)**: `validate()` adds a **4th gate**, placed at **`gates[0]` (before scoring)**; two groups of structural rules——**A. Benchmark-specific content** (`rationale`/`title` hits the benchmark marker word list `benchmark`/`held-out`/`test set`/`eval set`/`evaluation set`/`leaderboard`) ⇒ `leakage:benchmark-specific`; **B. Lazy mechanisms** (`action ∈ {disable, remove}`) ⇒ `leakage:lazy-mechanism`. **fail-open**: rejects only on explicit structural hits, passes everything else (no guessing, no fabricated accusations); **read-only** on candidates (GAI red line), never rewriting the evaluated content.
+- **Structured rejection reasons recorded (R5 = B2')**: `EvolveReport.rejections?: CandidateRejection[]` (self-contained rows `{proposalId, component, hypothesis, gate, reason}`, gate/reason taken from the **first failing gate**) → `CycleRecord.rejections?` top-level additive key (attached under the **same flag** as `candidateEvidence`, whole key omitted when empty; unknown key to claw-graph, `importRunLedger` **tolerates it on import**). **E1's six-tuple/six fields unchanged**, E1's two fixtures (`rsi-cycle-minimal.json` / `rsi-cycle-candidates.json`) untouched (git-verified by the acceptor).
+- **Tests and fixtures**: added `tests/proposal_generator_budget.test.ts` (206 lines), `tests/proposal_validator_leakage.test.ts` (162 lines), `tests/rsi_loop_e2_budget_leakage.test.ts` (246 lines)——**41 cases** in total (annealing curve/intersection/four-state matrix/byte lock/gate order/word list).
 
 ### Changed
 
-- 新增两个 flag（`RSIConfig.annealingBudget` / `RSIConfig.leakageCritic`，均缺省 `false`，沿 `evidenceExport` 分层先例）；`GateName` 并集 additive 扩展 `"leakage"`；`EvoTarget` 增运行时枚举 `EVO_TARGETS`（单一事实源）。
-- 六常量集中面并显式标注「**保守默认，待数据回填**」：`EDIT_BUDGET_B_MAX=3`、`EDIT_BUDGET_B_MIN=1`、`EDIT_BUDGET_HORIZON=20`、`STAGNATION_WINDOW_W=3`、`STAGNATION_DELTA=0.02`、`EXPLORE_RESERVE=0.2`（与既有 `BUDGET_WINDOW`/`CONVERGENCE_WINDOW` **并列不混**，语义独立）。
-- **OFF 态零分支**：`annealingBudget` 假 ⇒ `generate` 直用 `maxN`（不进退火计算）；`leakageCritic` 假 ⇒ `gates[]` 恰为 v6.1.0 三门 → **关闭态输出与 6.1.0 逐字节等价**。
+- Two new flags (`RSIConfig.annealingBudget` / `RSIConfig.leakageCritic`, both defaulting to `false`, following the `evidenceExport` layering precedent); `GateName` union additively extended with `"leakage"`; `EvoTarget` gains the runtime enum `EVO_TARGETS` (single source of truth).
+- Six constants centralized and explicitly labeled "**conservative defaults, pending data backfill**": `EDIT_BUDGET_B_MAX=3`, `EDIT_BUDGET_B_MIN=1`, `EDIT_BUDGET_HORIZON=20`, `STAGNATION_WINDOW_W=3`, `STAGNATION_DELTA=0.02`, `EXPLORE_RESERVE=0.2` (**side by side with, not mixed into**, the existing `BUDGET_WINDOW`/`CONVERGENCE_WINDOW`; semantically independent).
+- **Zero branching in the OFF state**: `annealingBudget` false ⇒ `generate` uses `maxN` directly (no annealing computation); `leakageCritic` false ⇒ `gates[]` is exactly v6.1.0's three gates → **output in the disabled state is byte-for-byte equivalent to 6.1.0**.
 
 ### Verification
 
-- 全量 `npx vitest run` **565 passed / 55 files / 0 failed**；`npx tsc --noEmit` rc=0；`npm run build` rc=0；**零新依赖**（`package.json`/lock 0 行 diff）。
-- 独立验收 **8/8 PASS**（`inbox/inbox-results/task-edith-v620e2-acceptance-20261012.md`，含 14 组自建探针）；D 组真包 interop `rejections` 键容忍导入。
+- Full `npx vitest run` **565 passed / 55 files / 0 failed**; `npx tsc --noEmit` rc=0; `npm run build` rc=0; **zero new dependencies** (`package.json`/lock: 0 lines of diff).
+- Independent acceptance **8/8 PASS** (`inbox/inbox-results/task-edith-v620e2-acceptance-20261012.md`, including 14 sets of self-built probes); group D real-package interop tolerates importing the `rejections` key.
 
 ## [6.1.0] - 2026-10-12
 
 ### Added
 
-- **E1 证据六元组（`candidateEvidence`，缺省关）**：`CycleRecord` 新增顶层 additive 键 `candidates?` —— 每行恒在键 `component`/`hypothesis`/`accepted`，可选 `diffRef`/`scoreDelta`/`costDelta`。**不编造**语义（设计 §4）：无源 ⇒ **省略键**；有记录无值 ⇒ **显式 `null` + warning**；NaN/∞ ⇒ `null`；**从不 0 填充**。**负证据保留**：遍历 `evolve.proposals` 全候选（非仅 validated），被拒候选以 `accepted:false` 落账；`evolve === null` 或空候选 ⇒ 整键省略。保序确定性。
-- **组件分类学**：`ComponentTag` 9 值闭集白名单 + `isComponentTag` 守卫 + 全函数映射 `TARGET_TO_COMPONENT`（mem→memory / cog→context-management / rl→control-flow / harness|protocol→config），标注「保守默认，待数据回填」；`SCORE_DELTA_PRIMARY_KEYS` 同口径（标准快照三键优先）。
-- **flag 分层**：外层 `RSIConfig.evidenceExport`（rc.2 既有）+ 内层 `RSIConfig.candidateEvidence`（缺省 `false`）；**cand-off 输出与 6.0.0 逐字节相同**（C1′ 字节锁 `tests/fixtures/rsi-cycle-minimal.json` 未触碰，验收方独立核实）。
-- **测试与夹具**：`tests/cycle-evidence-candidates.test.ts`（A–C 组）+ ON 态锁 `tests/fixtures/rsi-cycle-candidates.json`（含 anchors 说明）；D 组真包 interop smoke 扩展——`candidates` 顶层键经真 `claw-graph` `importRunLedger` **容忍导入**（`status=imported`，未泄入 run-root attrs）。
+- **E1 evidence sextuple (`candidateEvidence`, off by default)**: `CycleRecord` gains a top-level additive key `candidates?` — every row always carries the keys `component`/`hypothesis`/`accepted`, with optional `diffRef`/`scoreDelta`/`costDelta`. **No fabrication** semantics (design §4): no source ⇒ **omit the key**; record present but value missing ⇒ **explicit `null` + warning**; NaN/∞ ⇒ `null`; **never zero-fill**. **Negative evidence retained**: iterate all candidates in `evolve.proposals` (not just validated ones), rejected candidates are logged with `accepted:false`; `evolve === null` or empty candidates ⇒ omit the whole key. Order-preserving determinism.
+- **Component taxonomy**: `ComponentTag` closed-set whitelist of 9 values + `isComponentTag` guard + total-function mapping `TARGET_TO_COMPONENT` (mem→memory / cog→context-management / rl→control-flow / harness|protocol→config), annotated "conservative defaults, pending data backfill"; `SCORE_DELTA_PRIMARY_KEYS` follows the same convention (standard snapshot's three keys take priority).
+- **Flag layering**: outer `RSIConfig.evidenceExport` (existing since rc.2) + inner `RSIConfig.candidateEvidence` (default `false`); **cand-off output is byte-for-byte identical to 6.0.0** (C1′ byte lock `tests/fixtures/rsi-cycle-minimal.json` untouched, independently verified by the acceptor).
+- **Tests and fixtures**: `tests/cycle-evidence-candidates.test.ts` (groups A–C) + ON-state lock `tests/fixtures/rsi-cycle-candidates.json` (with anchors notes); group D real-package interop smoke extended — the top-level `candidates` key is **tolerated on import** by the real `claw-graph` `importRunLedger` (`status=imported`, not leaked into run-root attrs).
 
 ### Changed
 
-- **版本重编号备案**（Peter 2026-10-12 裁定）：E1–E4 留在 **6.x** 线（v6.1.0 / v6.2.0 / v6.3.0 / v6.4.0），`v7.0.0` 预留给未来的架构级变更；历史回执中的 `v7 E1` / `v7-e1` 标识映射到本 6.1.0 线，排期文档头已备案（`042e338`）。
-- 两个调用点（`src/scheduler.ts`、`src/capability/rsi-capability.ts`）透传 `includeCandidates: config.candidateEvidence`。
+- **Version renumbering on record** (Peter's ruling, 2026-10-12): E1–E4 stay on the **6.x** line (v6.1.0 / v6.2.0 / v6.3.0 / v6.4.0), `v7.0.0` reserved for future architecture-level changes; the `v7 E1` / `v7-e1` identifiers in historical receipts map to this 6.1.0 line, recorded in the schedule document header (`042e338`).
+- Both call sites (`src/scheduler.ts`, `src/capability/rsi-capability.ts`) pass through `includeCandidates: config.candidateEvidence`.
 
 ### Verification
 
-- 全量 `npx vitest run` **524 passed / 52 files / 0 failed**；`npx tsc --noEmit` rc=0；`npm run build` rc=0；**零新依赖**。
-- 独立验收 **8/8 PASS**（`inbox/inbox-results/task-edith-v7e1-acceptance-20261012.md`）；D 组真包 smoke `RESULT: PASS`。
+- Full `npx vitest run` **524 passed / 52 files / 0 failed**; `npx tsc --noEmit` rc=0; `npm run build` rc=0; **zero new dependencies**.
+- Independent acceptance **8/8 PASS** (`inbox/inbox-results/task-edith-v7e1-acceptance-20261012.md`); group D real-package smoke `RESULT: PASS`.
 
 ## [5.5.5] - 2026-09-06
 
 ### Fixed
 
-- **发布包 dangling re-export 修复**（issue #1）：删除 `src/index.ts` 中对已移除实现（v4.1.0）的 NeoclawBridge 悬空 re-export 及其孤儿手写声明——顶层 `import ... from "claw-rsi"` 运行时 module-not-found。claw_rsi_plugin 与 pi_plugin 两侧插件入口改用既有优雅降级模式（动态 import），`rsi_pull_signals` 在桥缺失时返回 `{ available: false }` 而非抛错；随返工轮 R1 一并切除无主构建树 dist_ts/（files/bin 指向 dist/，8 处 tarball 残留归零）。
+- **Dangling re-export fix in the published package** (issue #1): removed the dangling NeoclawBridge re-export in `src/index.ts` pointing at an implementation deleted in v4.1.0, along with its orphaned hand-written declarations — top-level `import ... from "claw-rsi"` hit module-not-found at runtime. The plugin entry points on both the claw_rsi_plugin and pi_plugin sides now use the existing graceful-degradation pattern (dynamic import), so `rsi_pull_signals` returns `{ available: false }` instead of throwing when the bridge is missing; rework round R1 also excised the ownerless build tree dist_ts/ (files/bin point at dist/, 8 tarball leftovers reduced to zero).
 
 ## [5.5.4] - 2026-08-30
 
 ### Changed
 
-- **依赖声明清理**：`claw-mem` 从 `file:../claw-mem` 转 `npm:@opensourceclaw/claw-mem@^7.4.2`（registry 化，对齐 claw-cog/claw-ctx 模式）；`neoclaw` 从 `file:../../neoclaw` 删除，转为 optional peerDependencies（`>=6.20.0`，`peerDependenciesMeta.optional`），消费者不再被连带拉取本地文件依赖。
+- **Dependency declaration cleanup**: `claw-mem` switched from `file:../claw-mem` to `npm:@opensourceclaw/claw-mem@^7.4.2` (registry-based, aligned with the claw-cog/claw-ctx pattern); `neoclaw` removed from `file:../../neoclaw` and moved to optional peerDependencies (`>=6.20.0`, `peerDependenciesMeta.optional`), so consumers no longer pull in local file dependencies transitively.
 
 ## [5.5.0] - 2026-08-23
 
 ### Added
 
-- **`rsi_run_cycle` 可选参数 `includeProposals`**（`pi_plugin/`）: `true` 时透出完整 `proposals` 数组（`ImprovementProposal[]`，含 id/domain/riskLevel/description），供消费方（如 matrix-pi 决策循环）做真实提案归一化；缺省/`false` 返回形状零变化。新增 `tests/pi-run-cycle-include-proposals.test.ts` 4 用例。
+- **`rsi_run_cycle` optional parameter `includeProposals`** (`pi_plugin/`): when `true`, exposes the full `proposals` array (`ImprovementProposal[]`, including id/domain/riskLevel/description) so consumers (e.g. the matrix-pi decision loop) can perform real proposal normalization; omitted/`false` returns an unchanged shape. Added `tests/pi-run-cycle-include-proposals.test.ts` with 4 cases.
 
 ## [5.4.0] - 2026-08-22
 
 ### Added
 
-- **pi agent adapter** (`pi_plugin/`): tools wrapped as pi `AgentTool` definitions（TypeBox schema），`package.json` exports `./pi`，`tsconfig.pi.json` 隔离类型检查。依赖 `@earendil-works/pi-agent-core >= 0.84.2`（peer），`@sinclair/typebox`（dev）。
+- **pi agent adapter** (`pi_plugin/`): tools wrapped as pi `AgentTool` definitions (TypeBox schema), `package.json` exports `./pi`, `tsconfig.pi.json` isolates type checking. Depends on `@earendil-works/pi-agent-core >= 0.84.2` (peer), `@sinclair/typebox` (dev).
 
 # Changelog
 
