@@ -7,7 +7,7 @@
 *Observe · Analyze · Propose · Verify — improvement you can replay, and prove.*
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![Version](https://img.shields.io/badge/Version-6.12.0-blue.svg)](https://github.com/opensourceclaw/claw-rsi/releases/tag/v6.12.0)
+[![Version](https://img.shields.io/badge/Version-6.13.2-blue.svg)](https://github.com/opensourceclaw/claw-rsi/releases/tag/v6.13.2)
 [![CI](https://github.com/opensourceclaw/claw-rsi/actions/workflows/ci.yml/badge.svg)](https://github.com/opensourceclaw/claw-rsi/actions/workflows/ci.yml)
 
 </div>
@@ -154,7 +154,11 @@ unproven guidance never enters the model context.
 
 | Version | Date | Theme | Status |
 |---------|------|-------|--------|
-| v6.11.0 | 2026-10-20 | devclaw pipeline import adapter + substage-failure experience cards + verification loop v0.11 + behavior-vector monitor — first real devclaw corpus through the loop | Current |
+| v6.13.2 | 2026-12-13 | Tool payload now survives the `details` envelope | Current |
+| v6.13.1 | 2026-12-04 | Lockfile pinned claw-mem below the required floor |  |
+| v6.13.0 | 2026-12-04 | Mem-RSI SIM attempt triplet (V8 2.4) |  |
+| v6.12.0 | 2026-11-30 | reload.turnHandover (#7) |  |
+| v6.11.0 | 2026-10-20 | devclaw pipeline import adapter + substage-failure experience cards + verification loop v0.11 + behavior-vector monitor — first real devclaw corpus through the loop | |
 | v6.10.0 | 2026-10-20 | Content-addressed ProfileRegistry + deterministic routers + JsonTaskBank (first real TaskSupplyFace) + leakage screen + stability floor + CostGate (DISABLED) | |
 | v6.9.0 | 2026-10-19 | Experience persistence (4-layer classifier, human-confirmed promotion) + pattern store + S4 Environment abstraction + ContainerEnvironment | |
 | v6.8.0 | 2026-10-19 | Paired Hoeffding admission bound + evaluator-immutability gate + human-ruling channel | |
