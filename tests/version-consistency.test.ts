@@ -13,9 +13,9 @@ describe("version consistency (four manifests + two locks)", () => {
   const rootPkg = readJson("../package.json");
   const rootPlugin = readJson("../openclaw.plugin.json");
   const rootLock = readJson("../package-lock.json");
-  const subPkg = readJson("../claw_rsi_plugin/package.json");
-  const subPlugin = readJson("../claw_rsi_plugin/openclaw.plugin.json");
-  const subLock = readJson("../claw_rsi_plugin/package-lock.json");
+  const subPkg = readJson("../openclaw_plugin/package.json");
+  const subPlugin = readJson("../openclaw_plugin/openclaw.plugin.json");
+  const subLock = readJson("../openclaw_plugin/package-lock.json");
 
   it("four manifests in lockstep (root pkg / root manifest / plugin pkg / plugin manifest)", () => {
     // Semver, allowing prerelease/build (v6 introduced the beta/rc sequence; before that
