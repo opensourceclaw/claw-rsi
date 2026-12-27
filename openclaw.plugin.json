@@ -17,9 +17,9 @@
     "evolution-cycle",
     "health-check"
   ],
-  "entry": "./claw_rsi_plugin/dist/index.js",
+  "entry": "./openclaw_plugin/dist/index.js",
   "exports": {
-    ".": "./claw_rsi_plugin/index.ts",
+    ".": "./openclaw_plugin/index.ts",
     "./types": "./src/types.ts"
   },
   "configSchema": {

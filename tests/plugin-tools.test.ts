@@ -11,7 +11,7 @@ import { describe, it, expect } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-const PLUGIN_SRC = path.resolve(__dirname, "../claw_rsi_plugin/src/index.ts");
+const PLUGIN_SRC = path.resolve(__dirname, "../openclaw_plugin/src/index.ts");
 const MANIFEST = path.resolve(__dirname, "../openclaw.plugin.json");
 const PI_SRC = path.resolve(__dirname, "../pi_plugin/index.ts");
 const TOOLS = ["rsi_run_cycle", "rsi_status"];
@@ -47,8 +47,8 @@ describe("RSI plugin registration contract", () => {
     const manifest = JSON.parse(fs.readFileSync(MANIFEST, "utf-8"));
     // Source-install fix (2026-11-30): the nested plugin is built by the root
     // build, and runtime activation loads the built ESM entry.
-    expect(manifest.entry).toBe("./claw_rsi_plugin/dist/index.js");
-    expect(fs.existsSync(path.resolve(__dirname, "../claw_rsi_plugin/dist/index.js"))).toBe(true);
+    expect(manifest.entry).toBe("./openclaw_plugin/dist/index.js");
+    expect(fs.existsSync(path.resolve(__dirname, "../openclaw_plugin/dist/index.js"))).toBe(true);
   });
 
   it("every tool execute wraps its payload in the MCP content envelope", () => {

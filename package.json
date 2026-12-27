@@ -5,12 +5,12 @@
   "description": "Recursive Self-Improvement loop for OpenClaw agents — observe, analyze, propose, verify",
   "files": [
     "dist/",
-    "claw_rsi_plugin/index.ts",
-    "claw_rsi_plugin/openclaw.plugin.json",
-    "claw_rsi_plugin/src/",
+    "openclaw_plugin/index.ts",
+    "openclaw_plugin/openclaw.plugin.json",
+    "openclaw_plugin/src/",
     "openclaw.plugin.json",
     "CHANGELOG.md",
-    "claw_rsi_plugin/dist/"
+    "openclaw_plugin/dist/"
   ],
   "bin": {
     "rsi": "./dist/cli.js"
@@ -21,8 +21,8 @@
     ".": "./dist/index.js"
   },
   "scripts": {
-    "postinstall": "npm --prefix claw_rsi_plugin install --no-audit --no-fund",
-    "build": "tsc && npm --prefix claw_rsi_plugin run build",
+    "postinstall": "npm --prefix openclaw_plugin install --no-audit --no-fund",
+    "build": "tsc && npm --prefix openclaw_plugin run build",
     "typecheck": "tsc --noEmit && npm run typecheck:replay-guards",
     "typecheck:replay-guards": "tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution bundler --skipLibCheck tests/replay/additive-type-guards.ts",
     "replay:coverage": "node dist/replay/coverage-cli.js",
@@ -39,7 +39,7 @@
   },
   "openclaw": {
     "extensions": [
-      "./claw_rsi_plugin/dist/index.js"
+      "./openclaw_plugin/dist/index.js"
     ],
     "compat": {
       "pluginApi": ">=2026.3.28",

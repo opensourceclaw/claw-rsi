@@ -8,7 +8,7 @@
  * jsonResult (`{ content, details: payload }`).
  */
 import { describe, it, expect } from "vitest";
-import rsiPlugin from "../claw_rsi_plugin/src/index";
+import rsiPlugin from "../openclaw_plugin/src/index";
 import { rsiTools } from "../pi_plugin/index";
 
 interface ToolResponse {

@@ -208,7 +208,7 @@ npm run build
 ### As OpenClaw Plugin
 
 The plugin **id** is `claw-rsi` (kind `rsi`), entry
-`./claw_rsi_plugin/index.ts`, `activation.onStartup: true` — the
+`./openclaw_plugin/index.ts`, `activation.onStartup: true` — the
 `rsi_run_cycle` and `rsi_status` tools register automatically at gateway
 startup. Plugin config schema: `{ "dryRun": boolean (default false),
 "workspaceDir": string }`.

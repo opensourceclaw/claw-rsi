@@ -42,23 +42,25 @@ function runNode(code, cwd = ROOT) {
   }).trim();
 }
 
-// Plugin entry resolution (rc.3): the 2026-08 harness face is the legacy
-// gitignored `openclaw_plugin/` dir. It is absent in this tree (and its
-// `dist_ts` runtime layout is retired by the v6 build layout change), so the
-// legacy anchors are unmeasurable here — sections 1/2 skip with a notice and
-// the baseline doc records the comparison gap honestly (design §4 "或如实标注").
-// The stale `claw_rsi_plugin/dist` is deliberately NOT used as a stand-in: it
-// would report numbers for an artifact unrelated to the recorded baseline.
+// Plugin entry resolution (rc.3): the 2026-08 harness face measured the
+// pre-v6 plugin via the retired `dist_ts` runtime layout, which the v6 build
+// layout change removed (build output is `dist/`). So the legacy anchors are
+// unmeasurable here — sections 1/2 skip with a notice and the baseline doc
+// records the comparison gap honestly (design §4 "或如实标注"). Since the
+// 2026-12-27 `claw_rsi_plugin/` → `openclaw_plugin/` rename the path name is
+// the v6 plugin dir again, so the guard keys on `dist_ts` (not on the dir):
+// without it the legacy anchor is still unmeasurable.
 function resolvePluginEntry() {
+  if (!fs.existsSync(path.join(ROOT, "dist_ts"))) return null;
   const legacy = path.join(ROOT, "openclaw_plugin", "index.ts");
   if (fs.existsSync(legacy)) return compilePlugin();
   return null;
 }
 
 // Compile openclaw_plugin/index.ts (gitignored, not in tsconfig include).
-// outDir stays inside the repo root because claw_rsi_plugin/src imports
+// outDir stays inside the repo root because openclaw_plugin/src imports
 // "../../dist_ts/src" (build output) — a tmp outDir would break that path.
-// tsc follows imports, pulling claw_rsi_plugin/src into the same outDir.
+// tsc follows imports, pulling openclaw_plugin/src into the same outDir.
 const OUT = path.join(ROOT, ".perf-tmp");
 function compilePlugin() {
   fs.rmSync(OUT, { recursive: true, force: true });
@@ -218,7 +220,7 @@ async function main() {
   let load = null;
   let tools = null;
   if (entry === null) {
-    console.log("[1/3] Plugin cold load — SKIPPED (no plugin entry: legacy openclaw_plugin/ absent, claw_rsi_plugin/dist missing)");
+    console.log("[1/3] Plugin cold load — SKIPPED (legacy dist_ts layout retired in v6)");
     console.log("[2/3] Tool calls — SKIPPED (same reason)");
   } else {
     console.log(`[1/3] Plugin cold load (10 subprocess samples) — entry: ${path.relative(ROOT, entry)} ...`);
